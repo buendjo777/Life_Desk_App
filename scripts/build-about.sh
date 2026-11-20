@@ -15,6 +15,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/screens"
 cp "$BIN" "$APP/Contents/MacOS/AboutJose"
 cp scripts/AboutJose-Info.plist "$APP/Contents/Info.plist"
 cp about/story.json "$APP/Contents/Resources/story.json"
+cp -R about/thesis "$APP/Contents/Resources/thesis"
 
 # The Desk screens the story names, light and dark, at half size: the app shows them small.
 for FILE in $(sed -n 's/.*"file": *"\([^"]*\)".*/\1/p' about/story.json); do

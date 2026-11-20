@@ -14,7 +14,11 @@ final class StoryTests: XCTestCase {
         let story = try story()
         XCTAssertFalse(story.name.isEmpty)
         for chapter in Chapter.allCases { XCTAssertFalse(story.rail(chapter).isEmpty) }
-        XCTAssertEqual(story.thesis.steps.count, 3)
+        XCTAssertEqual(story.thesis.stations.map(\.kind), ["signal", "transform", "generator", "classifier"])
+        // Every thesis figure the story names is in the repo.
+        for name in story.thesis.transform.images + story.thesis.generator.epochs.map(\.file) {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: Resources.thesis(name).path), name)
+        }
     }
 
     /// Links are https only, and every Desk screen the story names exists in both schemes.

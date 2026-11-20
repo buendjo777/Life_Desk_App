@@ -35,9 +35,9 @@ struct DeskChapter: View {
                                     selection: Binding(get: { shown }, set: { screen = $0 }))
                         Spacer(minLength: 0)
                     }
-                    DeskScreen(url: Resources.screen(shown, dark: scheme == .dark))
+                    DeskScreen(url: Resources.screen(shown, dark: scheme == .dark), other: Resources.screen(shown, dark: scheme != .dark))
                         .frame(width: t.screenHeight * t.screenAspect, height: t.screenHeight)
-                    Text(verbatim: desk.screensNote).style(\.caption, \.inkMuted)
+                    Text(verbatim: "\(desk.screensNote) \(desk.lensNote)").style(\.caption, \.inkMuted)
                 }
                 .reveal(2)
             }
@@ -80,11 +80,27 @@ struct DeskChapter: View {
 private struct DeskScreen: View {
     @Environment(\.theme) private var t
     let url: URL
+    /// The same screen in the other appearance, shown through a lens under the pointer.
+    let other: URL
+    @State private var lens: CGPoint?
 
     var body: some View {
         Group {
-            if let image = ScreenCache.shared.image(url) {
+            if let image = ImageCache.shared.image(url) {
                 Image(nsImage: image).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+                    .overlay {
+                        if let lens, let image = ImageCache.shared.image(other) {
+                            Image(nsImage: image).resizable().interpolation(.high)
+                                .mask { Circle().frame(width: t.lens, height: t.lens).position(lens) }
+                                .overlay { Circle().strokeBorder(t.glassEdge, lineWidth: t.hairline).frame(width: t.lens, height: t.lens).position(lens) }
+                        }
+                    }
+                    .onContinuousHover(coordinateSpace: .local) { phase in
+                        switch phase {
+                        case .active(let point): lens = point
+                        case .ended: lens = nil
+                        }
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: t.radiusNav))
                     .accessibilityLabel(Text(verbatim: "A screenshot of Desk"))
             } else {
@@ -93,23 +109,9 @@ private struct DeskScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(t.sp4)
-        .glass(radius: t.radiusRow)
+        .glass(radius: t.radiusRow, lifts: false)
         .id(url)
         .transition(.opacity)
         .deskAnimation(url)
-    }
-}
-
-/// Each picture is read from disk once.
-@MainActor
-private final class ScreenCache {
-    static let shared = ScreenCache()
-    private var images: [URL: NSImage] = [:]
-
-    func image(_ url: URL) -> NSImage? {
-        if let image = images[url] { return image }
-        let image = NSImage(contentsOf: url)
-        images[url] = image
-        return image
     }
 }

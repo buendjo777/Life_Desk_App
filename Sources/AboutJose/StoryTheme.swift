@@ -58,6 +58,27 @@ extension Theme {
     var benchHeight: CGFloat { 250 }
     var dotWide: CGFloat { 22 }
 
+    // MARK: Thesis lab
+
+    var labHeight: CGFloat { 292 }
+    var labWords: CGFloat { 250 }
+    var stationHeight: CGFloat { 84 }
+    var wipeHandle: CGFloat { 30 }
+    var scrubDot: CGFloat { 14 }
+    var scrubStep: Double { 1.1 }
+    var metricName: CGFloat { 84 }
+    var metricValue: CGFloat { 52 }
+
+    // MARK: Small tricks
+
+    var mapSize: CGSize { CGSize(width: 300, height: 190) }
+    var mapDot: CGFloat { 9 }
+    var mapPad: CGFloat { 34 }
+    var lens: CGFloat { 170 }
+    var tiltDegrees: Double { 9 }
+    var timelineHeight: CGFloat { 64 }
+    var timelineBar: CGFloat { 22 }
+
     // MARK: Story
 
     /// The tide on the first scene; it reaches 1 on the last.

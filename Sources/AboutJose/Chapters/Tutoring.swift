@@ -31,7 +31,8 @@ struct TutoringChapter: View {
                         }
                         .padding(t.sp16)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .glass()
+                        .glass(lifts: false)
+                        .tilt()
                         .accessibilityElement(children: .combine)
                     }
                 }

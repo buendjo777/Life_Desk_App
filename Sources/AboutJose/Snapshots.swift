@@ -16,6 +16,15 @@ enum Snapshots {
                     try Snapshot.render(StoryView().environment(reader), scheme: scheme, to: folder.appendingPathComponent(name))
                 }
             }
+            // The Thesis lab at each of its other stops.
+            for (index, stop) in story.thesis.stations.enumerated().dropFirst() {
+                for scheme in [ColorScheme.light, .dark] {
+                    let reader = Reader(story: story, chapter: .thesis, isSnapshot: true)
+                    reader.station = index
+                    try Snapshot.render(StoryView().environment(reader), scheme: scheme,
+                                        to: folder.appendingPathComponent("\(Chapter.thesis.number)-thesis-\(stop.kind)-\(scheme == .dark ? "dark" : "light").png"))
+                }
+            }
             // The ICAI chapter twice more: another project facing the reader, and a bench open.
             for scheme in [ColorScheme.light, .dark] {
                 let tone = scheme == .dark ? "dark" : "light"
@@ -29,7 +38,7 @@ enum Snapshots {
                 try Snapshot.render(StoryView().environment(opened), scheme: scheme,
                                     to: folder.appendingPathComponent("\(Chapter.icai.number)-icai-open-\(tone).png"))
             }
-            print("Rendered \(Chapter.allCases.count * 2 + 4) snapshots to \(folder.path)")
+            print("Rendered \(Chapter.allCases.count * 2 + 4 + (story.thesis.stations.count - 1) * 2) snapshots to \(folder.path)")
         } catch {
             fail("Snapshot failed: \((error as? StoryError)?.message ?? error.localizedDescription)")
         }

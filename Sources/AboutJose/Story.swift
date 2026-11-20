@@ -33,12 +33,16 @@ struct Story: Decodable {
         let lived: [Place]
         let languagesTitle: String
         let languages: [Language]
+        let mapNote: String
 
         struct Place: Decodable, Hashable {
             let place: String
             let value: String
             var unit: String?
             let caption: String
+            /// Where it is, for the small map.
+            let lat: Double
+            let lon: Double
         }
 
         struct Language: Decodable, Hashable {
@@ -53,12 +57,63 @@ struct Story: Decodable {
         let headline: String
         let context: String
         let strip: Strip
-        let steps: [Item]
+        let stations: [Station]
+        let transform: Transform
+        let generator: Generator
+        let classifier: Classifier
         let resultTitle: String
         let figures: [Figure]
         let finding: String
         let repoLabel: String
         let repoUrl: String
+
+        /// One stop of the pipeline: "signal", "transform", "generator" or "classifier".
+        struct Station: Decodable, Hashable {
+            let kind: String
+            let title: String
+            let detail: String
+        }
+
+        /// Two real scalograms to compare. `images` are names in `about/thesis/`, without ".jpg".
+        struct Transform: Decodable {
+            let left: String
+            let right: String
+            let hint: String
+            let caption: String
+            let figures: [Figure]
+            let images: [String]
+        }
+
+        /// The generator's output at a few epochs of training.
+        struct Generator: Decodable {
+            let epochs: [Epoch]
+            let play: String
+            let hint: String
+            let caption: String
+            let finding: String
+            let figures: [Figure]
+
+            struct Epoch: Decodable, Hashable {
+                let label: String
+                let file: String
+            }
+        }
+
+        /// The augmentation experiment: each metric with real data only and with synthetic data added.
+        struct Classifier: Decodable {
+            let real: String
+            let synthetic: String
+            let metrics: [Metric]
+            let caption: String
+            let baselineTitle: String
+            let baseline: String
+
+            struct Metric: Decodable, Hashable {
+                let name: String
+                let real: Double
+                let synthetic: Double
+            }
+        }
 
         struct Strip: Decodable {
             let normal: String
@@ -106,6 +161,7 @@ struct Story: Decodable {
         let summary: String
         let figures: [Figure]
         let screensNote: String
+        let lensNote: String
         let screens: [Screen]
         let architectureTitle: String
         let architectureNote: String
@@ -141,7 +197,23 @@ struct Story: Decodable {
         let headline: String
         let goals: [Goal]
         let contactTitle: String
+        let timeline: Timeline
         let contact: [Contact]
+
+        /// Months as "2026-12". A span marked `open` has no end yet: it fades out.
+        struct Timeline: Decodable {
+            let from: String
+            let to: String
+            let today: String
+            let spans: [Span]
+
+            struct Span: Decodable, Hashable {
+                let label: String
+                let from: String
+                let to: String
+                var open: Bool?
+            }
+        }
 
         struct Goal: Decodable, Hashable {
             let title: String
@@ -193,6 +265,11 @@ enum Resources {
     }
 
     static var story: URL { find(bundled: "story.json", repo: "about/story.json") }
+
+    /// A figure from the thesis, kept in `about/thesis/`.
+    static func thesis(_ file: String) -> URL {
+        find(bundled: "thesis/\(file).jpg", repo: "about/thesis/\(file).jpg")
+    }
 
     static func screen(_ file: String, dark: Bool) -> URL {
         let name = "\(file)-\(dark ? "dark" : "light").png"

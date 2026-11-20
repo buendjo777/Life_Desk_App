@@ -27,6 +27,10 @@ final class Reader {
     /// The ICAI chapter: which project faces the reader, and whether its bench is open.
     var project: Int
     var projectOpen = false
+    /// The Thesis chapter: which stop of the pipeline is on the bench.
+    var station = 0
+    /// The day the timeline marks as today. Fixed in snapshots, so they do not change overnight.
+    let today: Date
     /// False until the window is on screen, so the first scene plays its entrance too.
     var started = false
     var palette: Palette {
@@ -48,6 +52,7 @@ final class Reader {
         self.chapter = chapter
         self.isSnapshot = isSnapshot
         self.defaults = defaults
+        today = isSnapshot ? Date(timeIntervalSince1970: 1_794_787_200) : Date()
         // The middle project faces the reader first, so there is one waiting on each side.
         project = story.icai.projects.count / 2
         palette = defaults?.string(forKey: Keys.palette).flatMap(Palette.init(rawValue:)) ?? .ember

@@ -5,11 +5,13 @@ import DeskKit
 struct OpeningChapter: View {
     @Environment(\.theme) private var t
     let story: Story
-
+    /// The city under the pointer, on its card or on the map.
+    @State private var city: String?
 
     var body: some View {
         let opening = story.opening
         VStack(alignment: .leading, spacing: t.sp32) {
+            HStack(alignment: .bottom, spacing: t.sp24) {
             VStack(alignment: .leading, spacing: t.sp12) {
                 Eyebrow(chapter: .opening).reveal(0)
                 Text(verbatim: story.name).style(\.hero, \.ink).lineLimit(1).minimumScaleFactor(t.tightScale).reveal(1)
@@ -18,6 +20,9 @@ struct OpeningChapter: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .reveal(2)
                 Text(verbatim: opening.degree).style(\.body, \.inkMuted).reveal(3)
+            }
+            Spacer(minLength: 0)
+            CityMap(places: opening.lived, chosen: $city).reveal(4)
             }
             HStack(alignment: .top, spacing: t.sp24) {
                 VStack(alignment: .leading, spacing: t.sp8) {
@@ -28,6 +33,8 @@ struct OpeningChapter: View {
                                 Spacer(minLength: 0)
                                 Figure(place.value, unit: place.unit.map { " \($0)" }, caption: place.caption)
                             }
+                            .overlay(RoundedRectangle(cornerRadius: t.radiusCard).strokeBorder(city == place.place ? t.focus : .clear, lineWidth: t.hairline))
+                            .onHover { city = $0 ? place.place : city == place.place ? nil : city }
                         }
                     }
                     .frame(height: t.cardTall)
