@@ -11,6 +11,8 @@ BIN="$(swift build --show-bin-path)/AboutJose"
 OUT="docs"
 rm -rf "$OUT"
 mkdir -p "$OUT/screens"
+# The real figures from the thesis.
+cp -R about/thesis "$OUT/thesis"
 cp web/index.html "$OUT/index.html"
 # GitHub Pages would otherwise run the folder through Jekyll.
 touch "$OUT/.nojekyll"

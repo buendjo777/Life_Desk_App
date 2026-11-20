@@ -12,18 +12,24 @@ window.STORY = {
         "place": "Basel",
         "value": "8",
         "unit": "years",
-        "caption": "Switzerland"
+        "caption": "Switzerland",
+        "lat": 47.56,
+        "lon": 7.59
       },
       {
         "place": "Brussels",
         "value": "3",
         "unit": "years",
-        "caption": "Belgium"
+        "caption": "Belgium",
+        "lat": 50.85,
+        "lon": 4.35
       },
       {
         "place": "Madrid",
         "value": "ICAI",
-        "caption": "University"
+        "caption": "University",
+        "lat": 40.42,
+        "lon": -3.7
       }
     ],
     "languagesTitle": "Languages",
@@ -48,7 +54,8 @@ window.STORY = {
         "name": "German",
         "level": "C1"
       }
-    ]
+    ],
+    "mapNote": "Hover a city."
   },
   "thesis": {
     "rail": "Thesis",
@@ -61,20 +68,6 @@ window.STORY = {
       "afNote": "Uneven beats, no P wave, a restless baseline.",
       "disclaimer": "Illustrative trace drawn by this app. Not patient data."
     },
-    "steps": [
-      {
-        "title": "Wavelet domain",
-        "detail": "The ECG is moved into an invertible wavelet domain, so whatever is generated there converts back to a signal."
-      },
-      {
-        "title": "WGAN-GP",
-        "detail": "A WGAN-GP learns to generate synthetic ECG in that domain."
-      },
-      {
-        "title": "EfficientNet-B0",
-        "detail": "A transfer-learning classifier for atrial fibrillation, on the MIT-BIH AF Database."
-      }
-    ],
     "resultTitle": "Result",
     "figures": [
       {
@@ -90,7 +83,114 @@ window.STORY = {
     ],
     "finding": "The synthetic data gave no detectable gain. The classifier works; the generated heartbeats did not make it better. That is the result.",
     "repoLabel": "Open the repo",
-    "repoUrl": "https://github.com/buendjo777/ecg-timescale-gan"
+    "repoUrl": "https://github.com/buendjo777/ecg-timescale-gan",
+    "stations": [
+      {
+        "kind": "signal",
+        "title": "ECG",
+        "detail": "Ten-second windows, normal or in atrial fibrillation."
+      },
+      {
+        "kind": "transform",
+        "title": "Wavelet transform",
+        "detail": "Each window becomes an invertible Morlet scalogram."
+      },
+      {
+        "kind": "generator",
+        "title": "WGAN-GP",
+        "detail": "A Wasserstein GAN learns to generate new scalograms."
+      },
+      {
+        "kind": "classifier",
+        "title": "CNN",
+        "detail": "EfficientNet-B0, fine-tuned to tell atrial fibrillation from normal rhythm."
+      }
+    ],
+    "transform": {
+      "left": "Normal rhythm",
+      "right": "Atrial fibrillation",
+      "hint": "Drag the line to compare two real windows.",
+      "caption": "Real scalograms from the MIT-BIH AF Database. Time runs left to right, ten seconds; low frequencies at the top. Each spike is a heartbeat: evenly spaced, or not.",
+      "figures": [
+        {
+          "value": "0.9976",
+          "caption": "Correlation after\nthe round trip"
+        },
+        {
+          "value": "83 150",
+          "caption": "Windows from\n23 records"
+        }
+      ],
+      "images": [
+        "scalogram-normal",
+        "scalogram-afib"
+      ]
+    },
+    "generator": {
+      "epochs": [
+        {
+          "label": "Epoch 0",
+          "file": "gan-0000"
+        },
+        {
+          "label": "100",
+          "file": "gan-0100"
+        },
+        {
+          "label": "500",
+          "file": "gan-0500"
+        },
+        {
+          "label": "1000",
+          "file": "gan-1000"
+        }
+      ],
+      "play": "Play",
+      "hint": "Drag through training.",
+      "caption": "The generator's own output on the same noise as training goes on, real and imaginary parts. Figures saved by the training run.",
+      "finding": "It learned scalogram-like texture, not valid transforms. Inverted and transformed again, real windows agree with themselves at 0.9986; generated ones at 0.9439.",
+      "figures": [
+        {
+          "value": "10.68",
+          "unit": "×",
+          "caption": "Further from real data\nthan real patients are\nfrom each other"
+        }
+      ]
+    },
+    "classifier": {
+      "real": "Real data only",
+      "synthetic": "With synthetic data",
+      "metrics": [
+        {
+          "name": "Accuracy",
+          "real": 0.854,
+          "synthetic": 0.84
+        },
+        {
+          "name": "Sensitivity",
+          "real": 0.804,
+          "synthetic": 0.714
+        },
+        {
+          "name": "Specificity",
+          "real": 0.888,
+          "synthetic": 0.925
+        },
+        {
+          "name": "F1",
+          "real": 0.816,
+          "synthetic": 0.782
+        },
+        {
+          "name": "AUC",
+          "real": 0.9319,
+          "synthetic": 0.9279
+        }
+      ],
+      "caption": "EfficientNet-B0 under cross-validation grouped by patient: no record is in both training and test.",
+      "baselineTitle": "The baseline that won",
+      "baseline": "Fourteen R-R interval statistics, with no wavelet transform, reach an AUC of 0.9767 and beat the CNN. Atrial fibrillation is irregular timing, and those statistics measure it directly."
+    }
   },
   "icai": {
     "rail": "ICAI",
@@ -289,7 +389,8 @@ window.STORY = {
     ],
     "platformNote": "This portfolio runs on the same theme, glass and motion code as Desk.",
     "repoLabel": "Open the repo",
-    "repoUrl": "https://github.com/buendjo777/Life_Desk_App"
+    "repoUrl": "https://github.com/buendjo777/Life_Desk_App",
+    "lensNote": "Move the pointer over the screen to see the other appearance."
   },
   "tutoring": {
     "rail": "Tutoring",
@@ -374,7 +475,25 @@ window.STORY = {
         "url": "https://github.com/buendjo777",
         "symbol": "chevron.left.forwardslash.chevron.right"
       }
-    ]
+    ],
+    "timeline": {
+      "from": "2026-11",
+      "to": "2027-11",
+      "today": "Today",
+      "spans": [
+        {
+          "label": "Internship",
+          "from": "2026-12",
+          "to": "2027-09"
+        },
+        {
+          "label": "Master's",
+          "from": "2027-09",
+          "to": "2027-11",
+          "open": true
+        }
+      ]
+    }
   }
 }
 ;

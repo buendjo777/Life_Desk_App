@@ -120,7 +120,60 @@
   .languages { width: 330px; flex: none; }
   .strip-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .strip-head .caption { margin-left: auto; }
-  #ecg { display: block; width: 100%; height: 150px; border-radius: 15px; }
+  #ecg { display: block; width: 100%; flex: 1 1 auto; min-height: 150px; border-radius: 15px; }
+  /* The thesis lab: the pipeline is the navigation. */
+  .stations { display: flex; gap: 8px; align-items: stretch; }
+  .station { flex: 1 1 0; min-width: 0; padding: 12px; border: 0; border-radius: var(--r-row); text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+  .station .head { display: flex; align-items: center; gap: 8px; }
+  .station .n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); font-size: 13px; font-weight: 700; }
+  .station[aria-pressed="true"] { background: var(--raised); box-shadow: inset 0 0 0 1px var(--focus); }
+  .station[aria-pressed="true"] .n { background: var(--focus); color: var(--on-focus); }
+  .lab { height: 292px; padding: 16px; }
+  .lab > .panel { display: none; height: 100%; gap: 16px; }
+  .lab > .panel.shown { display: flex; animation: fade .3s ease-out; }
+  @keyframes fade { from { opacity: 0; } }
+  .lab .words { width: 250px; flex: none; display: flex; flex-direction: column; gap: 10px; }
+  .lab .words .spring { flex: 1 1 auto; }
+  .lab .words .go { font-size: 10px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; color: var(--focus); }
+  .wipe { position: relative; flex: 1 1 0; min-width: 0; border-radius: 15px; overflow: hidden; cursor: ew-resize; touch-action: none; }
+  .wipe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+  .wipe .top { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+  .wipe .line { position: absolute; top: 0; bottom: 0; left: var(--split); width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .7); }
+  .wipe .handle { position: absolute; top: 50%; left: var(--split); width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--focus); color: var(--on-focus); display: grid; place-items: center; font-weight: 700; }
+  .wipe .tag { position: absolute; top: 8px; font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 99px; background: rgba(0, 0, 0, .45); color: #fff; }
+  .epochs { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .epochs .frame { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; }
+  .epochs .frame img { max-width: 100%; max-height: 100%; border-radius: var(--r-nav); }
+  .scrub { display: flex; align-items: center; gap: 12px; }
+  .scrub input { flex: 1 1 auto; accent-color: var(--focus); }
+  .scrub .at { font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 64px; }
+  .bars { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .bar { display: grid; grid-template-columns: 84px 1fr 52px 64px; align-items: center; gap: 10px; }
+  .bar .track { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar .track i { display: block; height: 100%; border-radius: 99px; background: var(--focus); transition: width .5s cubic-bezier(.25, 1.15, .4, 1); }
+  .bar .v { font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .bar .chip { justify-self: start; transition: opacity .2s; }
+  .baseline { width: 282px; flex: none; padding: 16px; border-radius: var(--r-row); display: flex; flex-direction: column; gap: 8px; }
+  /* Small tricks */
+  .opening-head { display: flex; align-items: flex-end; gap: 24px; }
+  .opening-head .stack { flex: 1 1 auto; }
+  .map { flex: none; width: 300px; height: 190px; }
+  .map line { stroke: var(--line); stroke-dasharray: 4 4; }
+  .map circle { fill: var(--muted); transition: fill .18s, r .18s; }
+  .map .halo { fill: var(--focus); opacity: 0; transition: opacity .18s; }
+  .map text { fill: var(--muted); font: 500 12px var(--font); transition: fill .18s; }
+  .map g.on circle { fill: var(--focus); } .map g.on .halo { opacity: .32; } .map g.on text { fill: var(--ink); }
+  .lived .stat.on { box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--focus); }
+  .screen { position: relative; }
+  .screen .lens { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); border-radius: var(--r-nav); object-fit: cover; pointer-events: none; clip-path: circle(0 at 50% 50%); }
+  .subject { transform-style: preserve-3d; transition: transform .3s cubic-bezier(.3, 1.3, .5, 1); }
+  .timeline { position: relative; height: 64px; }
+  .timeline .rail, .timeline .span { position: absolute; top: 20px; height: 22px; border-radius: 99px; }
+  .timeline .rail { left: 0; right: 0; background: var(--line); }
+  .timeline .span { background: var(--focus); color: var(--on-focus); font-size: 11.5px; font-weight: 600; padding-left: 10px; line-height: 22px; white-space: nowrap; overflow: hidden; }
+  .timeline .span.open { background: linear-gradient(90deg, var(--focus), transparent); }
+  .timeline .today { position: absolute; top: 0; width: 64px; margin-left: -32px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .timeline .today i { width: 2px; height: 30px; background: var(--ink); }
   .steps { display: flex; gap: 8px; align-items: stretch; }
   .step { flex: 1 1 0; padding: 16px; border-radius: var(--r-row); display: flex; flex-direction: column; gap: 6px; }
   .step .head { display: flex; align-items: center; gap: 8px; }
@@ -195,6 +248,12 @@
     #look { top: 12px; right: 12px; gap: 6px; }
     #look .mode { width: 36px; height: 36px; margin-left: 2px; }
     #look .swatch { width: 22px; height: 22px; }
+    .stations { display: grid; grid-template-columns: 1fr 1fr; } .station .small, .stations .arrow { display: none; }
+    #pager { overflow-x: hidden; }
+    .lab { height: auto; } .lab > .panel.shown { flex-direction: column; } .lab .words, .baseline { width: auto; }
+    .wipe { flex: none; height: 180px; } .epochs .frame { min-height: 120px; }
+    .bar { grid-template-columns: 74px 1fr 44px; } .bar .chip { display: none; }
+    .opening-head { flex-direction: column; align-items: stretch; } .map { width: 100%; height: 150px; }
     .opening-grid, .desk-grid, .tutoring-grid, .steps, .arch, .facts, .goals, .result, .subjects { flex-direction: column; align-items: stretch; }
     .lived { flex-wrap: wrap; } .lived .stat { min-height: 136px; flex-basis: 30%; }
     .languages, .desk-screens, .tutoring-grid > .stat { width: auto; }
@@ -309,16 +368,39 @@
 
   function opening() {
     const o = story.opening;
+    // The cities by their real longitude and latitude, joined in order. The one under the pointer lights up here and on its card.
+    const map = document.createElementNS(NS, "svg");
+    map.setAttribute("class", "map"); map.setAttribute("viewBox", "0 0 300 190"); map.setAttribute("aria-hidden", "true"); map.dataset.reveal = ""; map.style.setProperty("--i", 4);
+    const lons = o.lived.map((p) => p.lon), lats = o.lived.map((p) => p.lat);
+    const west = Math.min(...lons), east = Math.max(...lons), south = Math.min(...lats), north = Math.max(...lats);
+    const spot = (p) => [17 + (p.lon - west) / Math.max(east - west, 0.01) * 198, 17 + (north - p.lat) / Math.max(north - south, 0.01) * 156];
+    const svgEl = (tag, attrs) => { const node = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v); return node; };
+    o.lived.slice(1).forEach((p, i) => { const [x1, y1] = spot(o.lived[i]), [x2, y2] = spot(p); map.append(svgEl("line", { x1, y1, x2, y2 })); });
+    const dots = o.lived.map((p) => {
+      const [x, y] = spot(p), g = svgEl("g", {});
+      g.append(svgEl("circle", { class: "halo", cx: x, cy: y, r: 13 }), svgEl("circle", { cx: x, cy: y, r: 4.5 }));
+      const label = svgEl("text", { x: x + 11, y: y + 4 }); label.textContent = p.place; g.append(label);
+      map.append(g);
+      return g;
+    });
+    const cards = o.lived.map((p) => el("div", { class: "glass lifts stat" }, el("div", { class: "card-title", text: p.place }), figure(p)));
+    const light = (i) => { dots.forEach((g, j) => g.classList.toggle("on", i === j)); cards.forEach((c, j) => c.classList.toggle("on", i === j)); };
+    [...dots, ...cards].forEach((node, k) => {
+      const i = k % o.lived.length;
+      node.addEventListener("pointerenter", () => light(i)); node.addEventListener("pointerleave", () => light(-1));
+    });
     return [
-      el("div", { class: "stack opening-top" },
-        el("div", { class: "eyebrow", reveal: 0, text: number(0) + " · " + o.rail }),
-        el("h1", { class: "hero", reveal: 1, text: story.name }),
-        el("p", { class: "lead", reveal: 2, text: o.line }),
-        el("p", { class: "muted", reveal: 3, text: o.degree })),
+      el("div", { class: "opening-head" },
+        el("div", { class: "stack opening-top" },
+          el("div", { class: "eyebrow", reveal: 0, text: number(0) + " · " + o.rail }),
+          el("h1", { class: "hero", reveal: 1, text: story.name }),
+          el("p", { class: "lead", reveal: 2, text: o.line }),
+          el("p", { class: "muted", reveal: 3, text: o.degree })),
+        map),
       el("div", { class: "opening-grid" },
         el("div", { class: "stack gap8 grow", reveal: 4 },
           el("div", { class: "label", text: o.livedTitle }),
-          el("div", { class: "lived" }, o.lived.map((p) => el("div", { class: "glass lifts stat" }, el("div", { class: "card-title", text: p.place }), figure(p))))),
+          el("div", { class: "lived" }, cards)),
         el("div", { class: "stack gap8 languages", reveal: 5 },
           el("div", { class: "label", text: o.languagesTitle }),
           o.languages.map((l) => el("div", { class: "item" }, el("span", { class: "badge", text: l.code }),
@@ -331,18 +413,85 @@
     const t = story.thesis;
     const note = el("span", { class: "small", text: t.strip.afNote });
     const canvas = el("canvas", { id: "ecg", "aria-hidden": "true" });
+    const words = (caption, strong, list, hint) => el("div", { class: "words" },
+      strong ? el("div", { class: "small strong", text: strong }) : null,
+      el("div", { class: "small muted", text: caption }), el("div", { class: "spring" }),
+      list.length ? figures(list) : null, el("div", { class: "go", text: hint }));
+
+    // 1. The ECG strip, drawn by the page.
+    const signal = el("div", { class: "panel stack gap12" },
+      el("div", { class: "strip-head" },
+        tabs([{ id: "normal", title: t.strip.normal }, { id: "af", title: t.strip.af }], rhythm, (id) => {
+          rhythm = id; note.textContent = id === "normal" ? t.strip.normalNote : t.strip.afNote; drawEcg();
+        }),
+        note, el("span", { class: "caption", text: t.strip.disclaimer })),
+      canvas);
+    signal.style.flexDirection = "column";
+
+    // 2. Two real scalograms under one line: drag it across.
+    const tr = t.transform, wipe = el("div", { class: "wipe", role: "slider", "aria-label": tr.left + ", " + tr.right, "aria-valuemin": "0", "aria-valuemax": "100", tabindex: "0" },
+      el("img", { src: "thesis/" + tr.images[1] + ".jpg", alt: tr.right }),
+      el("img", { class: "top", src: "thesis/" + tr.images[0] + ".jpg", alt: tr.left }),
+      el("span", { class: "line" }), el("span", { class: "handle", text: "↔" }),
+      el("span", { class: "tag", style: "left:8px", text: tr.left }), el("span", { class: "tag", style: "right:8px", text: tr.right }));
+    const setSplit = (v) => { v = Math.max(4, Math.min(96, v)); wipe.style.setProperty("--split", v + "%"); wipe.setAttribute("aria-valuenow", Math.round(v)); };
+    setSplit(50);
+    const follow = (e) => { const r = wipe.getBoundingClientRect(); setSplit((e.clientX - r.left) / r.width * 100); };
+    wipe.addEventListener("pointerdown", (e) => { wipe.setPointerCapture(e.pointerId); follow(e); });
+    wipe.addEventListener("pointermove", (e) => { if (wipe.hasPointerCapture(e.pointerId)) follow(e); });
+    wipe.addEventListener("keydown", (e) => { const step = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (step) { e.stopPropagation(); e.preventDefault(); setSplit(parseFloat(wipe.style.getPropertyValue("--split")) + step); } });
+    const transform = el("div", { class: "panel" }, wipe, words(tr.caption, null, tr.figures, tr.hint));
+
+    // 3. The generator's own output, scrubbed through training.
+    const g = t.generator, last = g.epochs.length - 1;
+    const frame = el("img", { alt: "Generator output" }), at = el("span", { class: "at" });
+    const slider = el("input", { type: "range", min: "0", max: String(last), step: "1", value: String(last), "aria-label": g.hint });
+    const showEpoch = (k) => { frame.src = "thesis/" + g.epochs[k].file + ".jpg"; at.textContent = g.epochs[k].label; slider.value = String(k); };
+    g.epochs.forEach((e) => { const pre = new Image(); pre.src = "thesis/" + e.file + ".jpg"; });
+    let playing = 0;
+    slider.addEventListener("input", () => { clearInterval(playing); showEpoch(+slider.value); });
+    slider.addEventListener("keydown", (e) => e.stopPropagation());
+    const play = el("button", { class: "btn quiet", type: "button", text: g.play, onclick: () => {
+      clearInterval(playing); let k = 0; showEpoch(k);
+      playing = setInterval(() => { k += 1; if (k > last) { clearInterval(playing); return; } showEpoch(k); }, 1100);
+    } });
+    showEpoch(last);
+    const generator = el("div", { class: "panel" },
+      el("div", { class: "epochs" }, el("div", { class: "frame" }, frame), el("div", { class: "scrub" }, play, slider, at)),
+      words(g.caption, g.finding, g.figures, g.hint));
+
+    // 4. The augmentation experiment: switch synthetic data in and watch how little moves.
+    const c = t.classifier;
+    const rows = c.metrics.map((m) => {
+      const fill = el("i"), v = el("span", { class: "v" }), change = el("span", { class: "chip", text: (m.synthetic - m.real >= 0 ? "+" : "") + (m.synthetic - m.real).toFixed(3) });
+      return { m, fill, v, change, row: el("div", { class: "bar" }, el("span", { class: "small strong", text: m.name }), el("span", { class: "track" }, fill), v, change) };
+    });
+    const showBars = (synthetic) => rows.forEach(({ m, fill, v, change }) => {
+      const value = synthetic ? m.synthetic : m.real;
+      fill.style.width = value * 100 + "%"; v.textContent = value.toFixed(3); change.style.opacity = synthetic ? 1 : 0;
+    });
+    showBars(false);
+    const classifier = el("div", { class: "panel" },
+      el("div", { class: "bars" }, tabs([{ id: false, title: c.real }, { id: true, title: c.synthetic }], false, showBars),
+        rows.map((r) => r.row), el("div", { class: "spring" }), el("div", { class: "small muted", text: c.caption })),
+      el("div", { class: "glass raised baseline" }, el("div", { class: "eyebrow", text: c.baselineTitle }), el("p", { text: c.baseline })));
+    classifier.querySelector(".bars").lastElementChild.previousElementSibling.style.flex = "1 1 auto";
+
+    const panels = { signal, transform, generator, classifier };
+    const lab = el("div", { class: "glass lab", reveal: 2 }, Object.values(panels));
+    const buttons = t.stations.map((st, k) => el("button", { class: "glass station", type: "button", "aria-pressed": String(k === 0), onclick: () => choose(k) },
+      el("div", { class: "head" }, el("span", { class: "n", text: String(k + 1) }), el("span", { class: "card-title", text: st.title })),
+      el("div", { class: "small muted", text: st.detail })));
+    function choose(k) {
+      buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === k)));
+      Object.entries(panels).forEach(([kind, panel]) => panel.classList.toggle("shown", kind === t.stations[k].kind));
+      drawEcg();
+    }
+    choose(0);
     return [
       header("thesis", t.headline, t.context),
-      el("div", { class: "glass pad16 stack gap12", reveal: 1 },
-        el("div", { class: "strip-head" },
-          tabs([{ id: "normal", title: t.strip.normal }, { id: "af", title: t.strip.af }], rhythm, (id) => {
-            rhythm = id; note.textContent = id === "normal" ? t.strip.normalNote : t.strip.afNote; drawEcg();
-          }),
-          note, el("span", { class: "caption", text: t.strip.disclaimer })),
-        canvas),
-      el("div", { class: "steps", reveal: 2 }, withArrows(t.steps.map((s, i) => el("div", { class: "glass lifts step" },
-        el("div", { class: "head" }, el("span", { class: "n", text: String(i + 1) }), el("span", { class: "card-title", text: s.title })),
-        el("div", { class: "small muted", text: s.detail }))))),
+      el("div", { class: "stations", reveal: 1 }, withArrows(buttons)),
+      lab,
       el("div", { class: "glass lifts pad20 result", reveal: 3 },
         el("span", { class: "eyebrow", text: t.resultTitle }), figures(t.figures),
         el("p", { class: "finding", text: t.finding }), link(t.repoLabel, t.repoUrl)),
@@ -530,11 +679,19 @@
   }
 
   let screen = null, showScreen = () => {};
+  // The same screen in the other appearance, seen through a round lens under the pointer.
+  function lensFrame(image, lens) {
+    const frame = el("div", { class: "glass screen" }, image, lens);
+    frame.addEventListener("pointermove", (e) => { const r = frame.getBoundingClientRect(); lens.style.clipPath = "circle(85px at " + (e.clientX - r.left - 4) + "px " + (e.clientY - r.top - 4) + "px)"; });
+    frame.addEventListener("pointerleave", () => { lens.style.clipPath = ""; });
+    return frame;
+  }
   function desk() {
     const d = story.desk;
     screen = d.screens[0] && d.screens[0].file;
     const image = el("img", { alt: "A screenshot of Desk", loading: "lazy", decoding: "async" });
-    showScreen = () => { if (screen) image.src = "screens/" + screen + "-" + scheme() + ".jpg"; };
+    const lens = el("img", { class: "lens", alt: "", "aria-hidden": "true" });
+    showScreen = () => { if (!screen) return; image.src = "screens/" + screen + "-" + scheme() + ".jpg"; lens.src = "screens/" + screen + "-" + (scheme() === "dark" ? "light" : "dark") + ".jpg"; };
     return [
       header("desk", d.headline),
       el("div", { class: "desk-grid" },
@@ -543,13 +700,23 @@
           el("p", { class: "small muted", text: d.platformNote }), link(d.repoLabel, d.repoUrl)),
         el("div", { class: "desk-screens", reveal: 2 },
           tabs(d.screens.map((s) => ({ id: s.file, title: s.label })), screen, (id) => { screen = id; showScreen(); }),
-          el("div", { class: "glass lifts screen" }, image),
-          el("div", { class: "caption", text: d.screensNote }))),
+          lensFrame(image, lens),
+          el("div", { class: "caption", text: d.screensNote + " " + d.lensNote }))),
       el("div", { class: "glass pad16 stack gap12", reveal: 3 },
         el("div", { class: "arch-head" }, el("span", { class: "eyebrow", text: d.architectureTitle }), el("span", { class: "small muted", text: d.architectureNote })),
         el("div", { class: "arch" }, withArrows(d.architecture.map((b) => el("div", { class: "glass lifts raised box" },
           el("div", { class: "strong", text: b.title }), el("div", { class: "small muted", text: b.detail })))))),
     ];
+  }
+
+  function tilting(card) {
+    card.addEventListener("pointermove", (e) => {
+      if (still.matches) return;
+      const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
+      card.style.transform = "perspective(700px) rotateY(" + x * 9 + "deg) rotateX(" + -y * 9 + "deg)";
+    });
+    card.addEventListener("pointerleave", () => { card.style.transform = ""; });
+    return card;
   }
 
   function tutoring() {
@@ -558,14 +725,26 @@
       header("tutoring", t.headline),
       el("div", { class: "tutoring-grid", reveal: 1 },
         el("div", { class: "glass lifts stat" }, el("div", { class: "card-title", text: t.rail }), figures(t.figures)),
-        el("div", { class: "subjects" }, t.subjects.map((s) => el("div", { class: "glass lifts subject" },
+        el("div", { class: "subjects" }, t.subjects.map((s) => tilting(el("div", { class: "glass subject" },
           el("span", { class: "badge" }, icon(s.symbol)), el("div", { class: "spring" }),
-          el("div", {}, el("div", { class: "card-title", text: s.name }), s.detail ? el("div", { class: "small muted", text: s.detail }) : null))))),
+          el("div", {}, el("div", { class: "card-title", text: s.name }), s.detail ? el("div", { class: "small muted", text: s.detail }) : null)))))),
       el("div", { class: "stack gap8", reveal: 2 },
         el("div", { class: "label", text: t.factsTitle }),
         el("div", { class: "facts" }, t.facts.map((f) => el("div", { class: "item" }, el("span", { class: "badge" }, icon(f.symbol)),
           el("div", { class: "titles" }, el("span", { class: "title", text: f.title }), el("span", { class: "small muted", text: f.detail })))))),
     ];
+  }
+
+  // The months ahead as one bar, with a marker for today.
+  function timeline(tl) {
+    const month = (text) => { const [y, m] = text.split("-").map(Number); return y * 12 + m - 1; };
+    const start = month(tl.from), end = Math.max(month(tl.to), start + 1), pct = (v) => (v - start) / (end - start) * 100 + "%";
+    const box = el("div", { class: "timeline", reveal: 2, role: "img", "aria-label": tl.spans.map((x) => x.label).join(", ") }, el("span", { class: "rail" }));
+    tl.spans.forEach((x) => box.append(el("span", { class: "span" + (x.open ? " open" : ""), text: x.label,
+      style: "left:" + pct(month(x.from)) + ";width:calc(" + ((month(x.to) - month(x.from)) / (end - start) * 100) + "% - 2px)" })));
+    const d = new Date(), now = d.getFullYear() * 12 + d.getMonth() + (d.getDate() - 1) / 30;
+    if (now >= start && now <= end) box.append(el("span", { class: "today", style: "left:" + pct(now) }, el("span", { class: "caption", text: tl.today }), el("i")));
+    return box;
   }
 
   function next() {
@@ -575,7 +754,8 @@
       el("div", { class: "goals", reveal: 1 }, n.goals.map((g) => el("div", { class: "glass lifts stat" },
         el("div", { class: "card-title", text: g.title }),
         el("div", {}, el("div", { class: "value", text: g.value }), el("div", { text: g.detail }))))),
-      el("div", { class: "stack gap8 contact", reveal: 2 },
+      timeline(n.timeline),
+      el("div", { class: "stack gap8 contact", reveal: 3 },
         el("div", { class: "label", text: n.contactTitle }),
         n.contact.map((c) => {
           const empty = !c.value, url = web(c.url);
