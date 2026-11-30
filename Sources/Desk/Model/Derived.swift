@@ -17,6 +17,10 @@ struct Derived {
     var cal: DeskCalendar { data.cal }
     var today: Date { cal.startOfDay(now) }
 
+    /// Whole days from today to `date`, or -1 once `date` has passed, to the minute. Every countdown uses it,
+    /// so a deadline leaves the countdowns the moment it closes, not at midnight.
+    func countdown(to date: Date) -> Int { date <= now ? -1 : cal.days(from: today, to: date) }
+
     // MARK: Decisions
 
     /// The last click per row id. A row is decided unless its last click is `reopen`.
@@ -94,7 +98,7 @@ struct Derived {
             let isExam = row.source?.hasPrefix("study/") == true
             let first = row.title.split(separator: " ").first.map(String.init) ?? row.title
             return Deadline(id: row.id, title: row.title, short: isExam ? "Exam" : first, date: date,
-                            daysLeft: cal.days(from: today, to: date), isExam: isExam)
+                            daysLeft: countdown(to: date), isExam: isExam)
         }
         .filter { $0.daysLeft >= 0 }
         .sorted { $0.date < $1.date }

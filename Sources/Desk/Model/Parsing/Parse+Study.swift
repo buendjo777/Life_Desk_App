@@ -45,7 +45,8 @@ extension Parse {
             theory: group("Theory"), problems: group("Problems"), papers: papers,
             lists: lists,
             counts: studyCounts(fields["counts"]),
-            review: studyReview(lines, from: bodyStart)
+            review: studyReview(lines, from: bodyStart),
+            expected: fields["expected"].flatMap { $0.isEmpty ? nil : $0 }
         )
     }
 

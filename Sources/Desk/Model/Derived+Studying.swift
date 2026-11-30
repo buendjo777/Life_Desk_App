@@ -6,6 +6,8 @@ extension Derived {
 
     var examDate: Date? { study?.date ?? deadlines.first(where: \.isExam)?.date }
     var examDaysLeft: Int? { examDate.map { cal.days(from: today, to: $0) } }
+    /// The exam has started or passed: Studying folds it into one card, "Expecting results", until a new exam is set.
+    var examDone: Bool { examDate.map { $0 <= now } ?? false }
 
     struct Progress: Hashable {
         let done: Int
@@ -240,7 +242,7 @@ extension Derived {
     /// Today's target. Until a list's due day, its share for today; otherwise the paper plan, and before
     /// `plan_start` the next open topics.
     var studyTarget: StudyTarget? {
-        guard let study else { return nil }
+        guard let study, !examDone else { return nil }
         if let list = activeList, let due = list.due {
             let share = todaysShare(list)
             let video = share.compactMap(Self.minutes).reduce(0, +)
@@ -308,7 +310,12 @@ extension Derived {
     }
 
     var studyingSummary: [Phrase] {
-        guard study != nil else { return [] }
+        guard let study else { return [] }
+        if examDone, let date = examDate {
+            return [Phrase(text: "Exam done", strong: true), Phrase(text: " on \(cal.format(date, "EEEE d MMMM")). "),
+                    Phrase(text: "Expecting results", strong: true),
+                    Phrase(text: (study.expected.map { ", about \($0)." } ?? ".") + " Nothing else to study yet.")]
+        }
         var phrases: [Phrase] = []
         if let days = examDaysLeft, let date = examDate {
             phrases += [Phrase(text: "\(Self.plural(days, "day")) to the exam", strong: true),

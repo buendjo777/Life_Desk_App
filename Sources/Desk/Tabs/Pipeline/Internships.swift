@@ -102,6 +102,7 @@ struct TargetRow: View {
                     .help(target.url ?? "")
             }
         }
+        .opacity(d.lapsed(target) && store.selection != .target(target.id) ? t.pastOpacity : 1)
     }
 }
 

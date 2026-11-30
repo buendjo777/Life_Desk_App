@@ -76,7 +76,7 @@ A JSON array of rows. The web Desk reads the same file.
 
 ### Jose's files
 - `TASKS.md`: Markdown checkboxes under `##` sections. Due date as `📅 YYYY-MM-DD` (Obsidian Tasks format).
-- The study file (path in `settings.exam.file`): front matter `exam, date, plan_per_day, plan_start` and optional `counts` (`Carnicero = Hoja, Vídeos = Sesión`: an extra figure on the exam card per pair, counting list items whose title starts with the prefix); sections `## Theory` and `## Problems` (one checkbox per topic) and `## Past papers` (`- [x] June 2025 — 2026-11-08 — 6.5/10`; unticked papers have no date or score). Optional `## Review`: concepts to practise through the papers, one checkbox each, with indented bullets as notes; shown first on Studying and kept out of every progress figure.
+- The study file (path in `settings.exam.file`): front matter `exam, date, plan_per_day, plan_start` and optional `counts` (`Carnicero = Hoja, Vídeos = Sesión`: an extra figure on the exam card per pair, counting list items whose title starts with the prefix); sections `## Theory` and `## Problems` (one checkbox per topic) and `## Past papers` (`- [x] June 2025 — 2026-11-08 — 6.5/10`; unticked papers have no date or score). Optional `## Review`: concepts to practise through the papers, one checkbox each, with indented bullets as notes; shown first on Studying and kept out of every progress figure. Optional `expected: 7/10`: the grade Jose expects. Once the exam has started, Studying folds into one "Expecting results" card (with `expected`, coverage and papers) until `settings.exam.file` points at a new study file.
 - `projects/<slug>.md`: front matter `title, status (active|waiting|frozen|idea), next, next_date?, doc?` (`doc` is a vault path, e.g. `Research/EMG project.md`). Body: sub-items as checkboxes. Never restates the doc's facts.
 - `uni/<slug>.md`: front matter `title, deadline_row` (a snapshot `deadline` id) and `comparison_heading` (a `###` heading in `Masters/Programme comparison.md`). Body: the checklist (portal, CV, statement, letters, transcript, fee, submitted).
 - `internships/board.json` (Jose's, edited from Desk): `{openings: [{id, order, company, title, location, start, duration, language, eligType (graduate|convenio), eligibility, fit, url, status, notes, added}], targets: [{id, name, kind, track, place, placeOrder, priority, status, url, why, notes}]}`. Status words: Not started, Researching, Applied, Interviewing, Offer, Rejected / closed.
@@ -97,6 +97,8 @@ Inside the vault folder, so Obsidian sees it; listed in the vault's `.gitignore`
 
 ## Tabs
 A custom three-part layout (floating sidebar · content · right rail or inspector), not `NavigationSplitView`. See DESIGN.md and `design/mockup/`. ⌘1–⌘9 in this order; ⌘0 opens Portfolio.
+
+Every countdown closes at the deadline's exact time, not at midnight, and follows the clock while the app is open. Once past, a deadline leaves Today's deadlines and the runway; a programme card or an opening still marked open moves behind the others and fades. A tick inside the inspector keeps the inspector on its item.
 
 1. **Today**
    - The greeting and one summary sentence built by code, e.g. "4 due today, 3 leftovers, 2 to confirm. 16 days to the exam, 19 to Alpine Tech."

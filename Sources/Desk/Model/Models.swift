@@ -166,6 +166,8 @@ struct StudyFile {
     var counts: [Count] = []
     /// `## Review`: concepts to practise through the papers, ticked once they feel solid. Not part of any progress.
     var review: [Concept] = []
+    /// `expected: 7/10`: the grade Jose expects, shown once the exam is over.
+    var expected: String?
 
     struct Count: Hashable {
         var caption: String

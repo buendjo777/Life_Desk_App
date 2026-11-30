@@ -26,6 +26,23 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(Derived(data: decided, now: demoNow).toConfirm.count, 2)
     }
 
+    func testPastDeadlinesMoveBack() throws {
+        // A minute after the exam starts it has left every countdown, to the minute, not at midnight.
+        let after = at("2026-11-27T10:31:00+01:00")
+        XCTAssertEqual(after.countdown(to: try XCTUnwrap(Parse.stamp("2026-11-27T10:30:00+01:00", cal)).date), -1)
+        XCTAssertFalse(after.deadlines.contains(where: \.isExam))
+        // Studying folds into "Expecting results": no target, a short summary.
+        XCTAssertFalse(d.examDone)
+        XCTAssertTrue(after.examDone)
+        XCTAssertNil(after.studyTarget)
+        XCTAssertEqual(after.studyingSummary.first?.text, "Exam done")
+        // Closed programmes sit behind the open ones.
+        let cards = at("2027-01-20T12:00:00+01:00").uniCards
+        let firstClosed = try XCTUnwrap(cards.firstIndex(where: \.isClosed))
+        XCTAssertGreaterThan(firstClosed, 0)
+        XCTAssertTrue(cards[firstClosed...].allSatisfy(\.isClosed))
+    }
+
     func testDeadlines() {
         XCTAssertEqual(d.deadlines.prefix(3).map(\.short), ["Exam", "Alpine", "Lakeside"])
         XCTAssertEqual(d.deadlines.prefix(3).map(\.daysLeft), [16, 19, 34])

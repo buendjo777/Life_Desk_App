@@ -1,5 +1,46 @@
 import SwiftUI
 
+/// Shows its content only until the exam starts; after that the tab is one "Expecting results" card.
+struct WhileStudying<Content: View>: View {
+    @Environment(Store.self) private var store
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if !store.d.examDone { content }
+    }
+}
+
+/// The exam is over: the whole study plan folded into one card until the next exam is set.
+struct FinishedExam: View {
+    @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
+
+    var body: some View {
+        let d = store.d
+        if d.examDone, let study = d.study {
+            SurfaceCard {
+                HStack(alignment: .center, spacing: t.sp24) {
+                    VStack(alignment: .leading, spacing: t.sp8) {
+                        Text(verbatim: "Expecting results").style(\.label, \.inkMuted)
+                        Text(verbatim: study.exam.isEmpty ? d.data.settings.exam?.title ?? "Exam" : study.exam).style(\.section, \.ink)
+                        if let date = d.examDate {
+                            Text(verbatim: "Exam on \(d.cal.format(date, "EEE d MMM"))").style(\.small, \.inkMuted)
+                        }
+                        Text(verbatim: "For the next thing to study, point exam.file in desk/settings.json at a new study file.")
+                            .style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    HStack(alignment: .top, spacing: t.sp20) {
+                        if let expected = study.expected { Figure(expected, caption: "Expected") }
+                        Figure(d.studyProgress.percent, caption: "Covered")
+                        Figure(d.papersProgress.text, caption: "Papers")
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The hero card (caution): countdown and the overall progress ring.
 struct StudyHero: View {
     @Environment(Store.self) private var store
@@ -263,6 +304,7 @@ struct CheckLine: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.inInspector) private var inInspector
     /// Bumped on each tick: the sparks play once.
     @State private var ticks = 0
     let path: String
@@ -273,7 +315,7 @@ struct CheckLine: View {
         let selected = store.selection == item
         HStack(spacing: t.sp8) {
             Button {
-                store.selection = item
+                if !inInspector { store.selection = item }
                 if !check.done, store.motion, !reduceMotion { ticks += 1 }
                 store.toggleCheck(path: path, line: check.line)
             } label: {
@@ -297,8 +339,8 @@ struct CheckLine: View {
         .padding(.horizontal, t.sp6)
         .background(selected ? t.selection : .clear, in: RoundedRectangle(cornerRadius: t.radiusSmall))
         .contentShape(Rectangle())
-        .onTapGesture { store.selection = item }
-        .accessibilityAction { store.selection = item }
+        .onTapGesture { if !inInspector { store.selection = item } }
+        .accessibilityAction { if !inInspector { store.selection = item } }
     }
 }
 

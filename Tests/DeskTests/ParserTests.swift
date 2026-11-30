@@ -278,6 +278,7 @@ final class ParserTests: XCTestCase {
         XCTAssertEqual(review.review.map(\.check.title), ["Mohr", "Units"])
         XCTAssertEqual(review.review.map(\.notes), [["Plot γ/2", "Practise: sheet 2"], []])
         XCTAssertEqual(review.review.map(\.check.done), [false, true])
+        XCTAssertEqual(Parse.study("---\nexpected: 7/10\n---\n- [ ] A", cal)?.expected, "7/10")
         // Checkboxes, by hand: indented, starred, or not a box at all.
         XCTAssertEqual(Parse.checkbox("  * [X] Done")?.done, true)
         XCTAssertEqual(Parse.checkbox("- [ ] Spaced  ")?.title, "Spaced")
