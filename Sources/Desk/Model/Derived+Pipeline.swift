@@ -44,12 +44,12 @@ extension Derived {
         return (openings.isEmpty ? data.targets ?? [] : openings).filter { $0.status == status }
     }
 
-    /// Openings to apply to first, nearest deadline first; then interviews and applications; closed ones last.
-    /// Ties keep the board's own order.
+    /// Openings to apply to first, nearest deadline first; then interviews and applications; closed ones last,
+    /// and after them openings whose deadline passed. Ties keep the board's own order.
     var applyNow: [Target] {
         (data.targets ?? []).filter { $0.list == .applyNow }.sorted {
-            ($0.status.sortRank, $0.deadline?.date ?? .distantFuture, $0.order ?? 0, $0.company)
-                < ($1.status.sortRank, $1.deadline?.date ?? .distantFuture, $1.order ?? 0, $1.company)
+            (lapsed($0) ? 1 : 0, $0.status.sortRank, $0.deadline?.date ?? .distantFuture, $0.order ?? 0, $0.company)
+                < (lapsed($1) ? 1 : 0, $1.status.sortRank, $1.deadline?.date ?? .distantFuture, $1.order ?? 0, $1.company)
         }
     }
 
@@ -68,10 +68,13 @@ extension Derived {
     }
 
     private func sortedTargets(_ targets: [Target]) -> [Target] {
-        targets.sorted { ($0.deadline?.date ?? .distantFuture, $0.company) < ($1.deadline?.date ?? .distantFuture, $1.company) }
+        targets.sorted { (lapsed($0) ? 1 : 0, $0.deadline?.date ?? .distantFuture, $0.company) < (lapsed($1) ? 1 : 0, $1.deadline?.date ?? .distantFuture, $1.company) }
     }
 
-    func daysLeft(_ stamp: Stamp?) -> Int? { stamp.map { cal.days(from: today, to: $0.date) } }
+    func daysLeft(_ stamp: Stamp?) -> Int? { stamp.map { countdown(to: closing($0)) } }
+
+    /// An opening still marked open whose deadline has passed: it moves to the back of the list and fades.
+    func lapsed(_ target: Target) -> Bool { target.status == .open && (daysLeft(target.deadline) ?? 0) < 0 }
 
     var internshipsSummary: [Phrase] {
         guard let targets = data.targets else { return [] }
@@ -140,22 +143,23 @@ extension Derived {
         let next: String?
         var id: String { programme.id }
         var isSubmitted: Bool { programme.isSubmitted }
+        /// Its deadline has passed: the card moves behind the open ones and fades.
+        var isClosed: Bool { (daysLeft ?? 0) < 0 }
     }
 
     var uniCards: [UniCard] {
         data.unis.map { programme in
-            let deadline = data.masterDeadline(for: programme)?.date
-                ?? data.rows.first { $0.id == programme.deadlineRow }?.when?.date
+            let deadline = (data.masterDeadline(for: programme) ?? data.rows.first { $0.id == programme.deadlineRow }?.when).map(closing)
             let parts = programme.title.components(separatedBy: " · ")
             let progress = Self.progress(programme.items)
             return UniCard(
                 programme: programme, school: parts[0], degree: parts.dropFirst().joined(separator: " · "),
-                deadline: deadline, daysLeft: deadline.map { cal.days(from: today, to: $0) }, progress: progress,
+                deadline: deadline, daysLeft: deadline.map(countdown), progress: progress,
                 status: programme.isSubmitted ? "Submitted" : progress.done == 0 ? "Not started" : "In progress",
                 next: programme.items.first { !$0.done }?.title
             )
         }
-        .sorted { ($0.deadline ?? .distantFuture) < ($1.deadline ?? .distantFuture) }
+        .sorted { ($0.isClosed ? 1 : 0, $0.deadline ?? .distantFuture) < ($1.isClosed ? 1 : 0, $1.deadline ?? .distantFuture) }
     }
 
     /// The runway spans at least 90 days and always reaches the last programme deadline.

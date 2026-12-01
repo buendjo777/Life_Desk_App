@@ -25,7 +25,10 @@ extension Parse {
         let all = checks(lines, from: bodyStart)
         guard !fields.isEmpty || !all.isEmpty else { return nil }
         func group(_ name: String) -> [Check] { all.filter { $0.section == name }.map(\.check) }
-        let papers = group("Past papers").map { check -> StudyFile.Paper in
+        let lists = studyLists(lines, from: bodyStart, cal)
+        // Papers may also sit in a list, as a `### Past papers` group (numbered or not), so they show as overdue there.
+        let listed = lists.flatMap(\.groups).filter(isPapersGroup).flatMap(\.items)
+        let papers = (group("Past papers") + listed).map { check -> StudyFile.Paper in
             // "June 2025 — 2026-11-08 — 6.5/10"; an unticked paper is the title alone.
             let parts = check.title.components(separatedBy: " — ").map { $0.trimmingCharacters(in: .whitespaces) }
             let score = parts.dropFirst().compactMap { $0.wholeMatch(of: /([\d.]+)\s*\/\s*([\d.]+)/) }.first
@@ -40,11 +43,58 @@ extension Parse {
             exam: fields["exam"] ?? "", date: day(fields["date"], cal),
             planPerDay: min(maxPlanPerDay, max(0, fields["plan_per_day"].flatMap(Int.init) ?? 0)), planStart: day(fields["plan_start"], cal),
             theory: group("Theory"), problems: group("Problems"), papers: papers,
-            lists: studyLists(lines, from: bodyStart, cal)
+            lists: lists,
+            counts: studyCounts(fields["counts"]),
+            review: studyReview(lines, from: bodyStart),
+            expected: fields["expected"].flatMap { $0.isEmpty ? nil : $0 }
         )
     }
 
-    static let studySections: Set<String> = ["Theory", "Problems", "Past papers"]
+    /// `## Review`: each checkbox is a concept, and the indented bullets under it are its notes.
+    static func studyReview(_ lines: [String], from start: Int) -> [StudyFile.Concept] {
+        var concepts: [StudyFile.Concept] = []
+        var inReview = false
+        for index in lines.indices.dropFirst(start) {
+            let line = lines[index]
+            if let title = heading(line) {
+                inReview = title == "Review"
+            } else if inReview, let box = checkbox(line) {
+                concepts.append(StudyFile.Concept(check: Check(title: box.title, done: box.done, line: index), notes: []))
+            } else if inReview, !concepts.isEmpty, let note = reviewNote(line) {
+                concepts[concepts.count - 1].notes.append(note)
+            }
+        }
+        return concepts
+    }
+
+    /// "  - Practise: sheet 2" → "Practise: sheet 2". Only an indented bullet is a note.
+    private static func reviewNote(_ line: String) -> String? {
+        guard line.first?.isWhitespace == true else { return nil }
+        let rest = line.drop(while: \.isWhitespace)
+        guard let bullet = rest.first, "-*·".contains(bullet) else { return nil }
+        let text = rest.dropFirst().trimmingCharacters(in: .whitespaces)
+        return text.isEmpty ? nil : text
+    }
+
+    /// More extra figures than the exam card has room for.
+    static let maxStudyCounts = 4
+
+    /// `Carnicero = Hoja, Vídeos = Sesión` → caption and title prefix pairs; malformed pairs are skipped.
+    static func studyCounts(_ field: String?) -> [StudyFile.Count] {
+        let pairs = (field ?? "").split(separator: ",").compactMap { pair -> StudyFile.Count? in
+            let sides = pair.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard sides.count == 2, !sides[0].isEmpty, !sides[1].isEmpty else { return nil }
+            return StudyFile.Count(caption: sides[0], prefix: sides[1])
+        }
+        return Array(pairs.prefix(maxStudyCounts))
+    }
+
+    static let studySections: Set<String> = ["Theory", "Problems", "Past papers", "Review"]
+
+    /// "Past papers", "6 · Past papers": a list group that holds the paper plan.
+    static func isPapersGroup(_ group: StudyList.Group) -> Bool {
+        group.title.wholeMatch(of: /(?:\d+\s*·\s*)?Past papers/) != nil
+    }
 
     /// The study file's own lists: each other `##` section with checkboxes, its `###` headings as groups.
     /// "This weekend — due 2026-11-15" gives the title "This weekend" and the due day.

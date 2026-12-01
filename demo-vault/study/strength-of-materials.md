@@ -3,6 +3,7 @@ exam: Strength of Materials — retake
 date: 2026-11-27T10:30:00+01:00
 plan_per_day: 3
 plan_start: 2026-11-16
+counts: Sheets = Sheet, Lectures = Lecture
 ---
 
 ## This week — due 2026-11-15
@@ -51,3 +52,13 @@ plan_start: 2026-11-16
 - [ ] January 2021
 - [ ] June 2020
 - [ ] January 2020
+
+## Review
+- [x] Units before every exam
+  - kN·m to N·mm is ×10⁶; cm⁴ to mm⁴ is ×10⁴
+- [ ] Mohr's circle for strain
+  - Plot γ/2, not γ
+  - Practise: Sheet 2 and the strain gauge questions
+- [ ] Buckling inside a frame
+  - Check the weak axis first
+  - Practise: the buckling questions in June 2023

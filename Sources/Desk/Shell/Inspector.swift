@@ -1,5 +1,17 @@
 import SwiftUI
 
+private struct InInspectorKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True inside the inspector: a tick there must not move the selection, or the panel would swap to the tick.
+    var inInspector: Bool {
+        get { self[InInspectorKey.self] }
+        set { self[InInspectorKey.self] = newValue }
+    }
+}
+
 /// The raised panel that slides over the right rail when a row is opened. Esc closes it.
 struct Inspector: View {
     @Environment(Store.self) private var store
@@ -29,6 +41,8 @@ struct Inspector: View {
                     content
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // Ticks in here keep the panel on its item.
+                .environment(\.inInspector, true)
             }
         }
         .padding(t.sp16)

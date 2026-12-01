@@ -1,5 +1,46 @@
 import SwiftUI
 
+/// Shows its content only until the exam starts; after that the tab is one "Expecting results" card.
+struct WhileStudying<Content: View>: View {
+    @Environment(Store.self) private var store
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if !store.d.examDone { content }
+    }
+}
+
+/// The exam is over: the whole study plan folded into one card until the next exam is set.
+struct FinishedExam: View {
+    @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
+
+    var body: some View {
+        let d = store.d
+        if d.examDone, let study = d.study {
+            SurfaceCard {
+                HStack(alignment: .center, spacing: t.sp24) {
+                    VStack(alignment: .leading, spacing: t.sp8) {
+                        Text(verbatim: "Expecting results").style(\.label, \.inkMuted)
+                        Text(verbatim: study.exam.isEmpty ? d.data.settings.exam?.title ?? "Exam" : study.exam).style(\.section, \.ink)
+                        if let date = d.examDate {
+                            Text(verbatim: "Exam on \(d.cal.format(date, "EEE d MMM"))").style(\.small, \.inkMuted)
+                        }
+                        Text(verbatim: "For the next thing to study, point exam.file in desk/settings.json at a new study file.")
+                            .style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    HStack(alignment: .top, spacing: t.sp20) {
+                        if let expected = study.expected { Figure(expected, caption: "Expected") }
+                        Figure(d.studyProgress.percent, caption: "Covered")
+                        Figure(d.papersProgress.text, caption: "Papers")
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The hero card (caution): countdown and the overall progress ring.
 struct StudyHero: View {
     @Environment(Store.self) private var store
@@ -26,6 +67,9 @@ struct StudyHero: View {
                         Figure(d.theoryProgress.text, caption: "Theory")
                         Figure(d.problemsProgress.text, caption: "Problems")
                         Figure(d.papersProgress.text, caption: "Papers")
+                        ForEach(d.extraCounts, id: \.caption) { count in
+                            Figure(count.progress.text, caption: count.caption)
+                        }
                     }
                 }
                 Spacer(minLength: 0)
@@ -103,6 +147,74 @@ struct StudyTargetCard: View {
                         })
                     }
                 }
+            }
+        }
+    }
+}
+
+/// `## Review`: concepts to practise through the papers, in two columns. Ticked when solid; not in the meter.
+struct StudyReview: View {
+    @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
+
+    var body: some View {
+        let d = store.d
+        if let path = d.data.settings.exam?.file, let review = d.study?.review, !review.isEmpty {
+            let half = (review.count + 1) / 2
+            VStack(alignment: .leading, spacing: t.sp8) {
+                SectionHeader(title: "Review", subtitle: "\(d.reviewProgress.text) solid · practise in the papers · not in the meter")
+                SurfaceCard {
+                    HStack(alignment: .top, spacing: t.sp16) {
+                        column(review.prefix(half), path)
+                        column(review.dropFirst(half), path)
+                    }
+                }
+            }
+        }
+    }
+
+    private func column(_ concepts: ArraySlice<StudyFile.Concept>, _ path: String) -> some View {
+        VStack(alignment: .leading, spacing: t.sp4) {
+            ForEach(concepts) { concept in
+                ConceptRow(path: path, concept: concept)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// One review concept: its tick, and its notes behind a chevron.
+private struct ConceptRow: View {
+    @Environment(\.theme) private var t
+    @State private var open = false
+    let path: String
+    let concept: StudyFile.Concept
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: t.sp2) {
+            HStack(spacing: t.sp4) {
+                CheckLine(path: path, check: concept.check)
+                if !concept.notes.isEmpty {
+                    Button { open.toggle() } label: {
+                        Image(systemName: open ? "chevron.up" : "chevron.down")
+                            .font(.system(size: t.symbolSmall, weight: .bold))
+                            .foregroundStyle(t.inkMuted)
+                            .frame(width: t.symbol, height: t.symbol)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(open ? "Hide notes" : "Show notes")
+                    .accessibilityLabel(Text(verbatim: (open ? "Hide notes for " : "Show notes for ") + concept.check.title))
+                }
+            }
+            if open {
+                VStack(alignment: .leading, spacing: t.sp2) {
+                    ForEach(Array(concept.notes.enumerated()), id: \.offset) { _, note in
+                        Text(verbatim: note).style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.leading, t.symbol + t.sp8 + t.sp6)
+                .padding(.bottom, t.sp4)
             }
         }
     }
@@ -192,6 +304,7 @@ struct CheckLine: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.inInspector) private var inInspector
     /// Bumped on each tick: the sparks play once.
     @State private var ticks = 0
     let path: String
@@ -202,7 +315,7 @@ struct CheckLine: View {
         let selected = store.selection == item
         HStack(spacing: t.sp8) {
             Button {
-                store.selection = item
+                if !inInspector { store.selection = item }
                 if !check.done, store.motion, !reduceMotion { ticks += 1 }
                 store.toggleCheck(path: path, line: check.line)
             } label: {
@@ -226,8 +339,8 @@ struct CheckLine: View {
         .padding(.horizontal, t.sp6)
         .background(selected ? t.selection : .clear, in: RoundedRectangle(cornerRadius: t.radiusSmall))
         .contentShape(Rectangle())
-        .onTapGesture { store.selection = item }
-        .accessibilityAction { store.selection = item }
+        .onTapGesture { if !inInspector { store.selection = item } }
+        .accessibilityAction { if !inInspector { store.selection = item } }
     }
 }
 
@@ -319,7 +432,7 @@ struct PaperList: View {
                 ForEach(papers.prefix(shown)) { paper in
                     let item = DeskItem.check(path: path, line: paper.line)
                     ListRow(leading: .tick(done: paper.done, toggle: { store.toggleCheck(path: path, line: paper.line) }),
-                            title: paper.title, subtitle: paper.date.map { "Done \(d.cal.weekdayDay($0))" } ?? "Not done yet",
+                            title: paper.title, subtitle: subtitle(paper, d),
                             selected: store.selection == item, action: { store.selection = item }) { selected in
                         if let score = paper.score, let outOf = paper.outOf {
                             Chip(text: "\(Parse.number(score))/\(Parse.number(outOf))",
@@ -333,5 +446,13 @@ struct PaperList: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    /// "Done Tue 17", "Planned Mon 16 · late", "Planned today", "Planned Wed 25".
+    private func subtitle(_ paper: StudyFile.Paper, _ d: Derived) -> String {
+        if paper.done { return paper.date.map { "Done \(d.cal.weekdayDay($0))" } ?? "Done" }
+        guard let day = d.plannedDay(paper) else { return "Not done yet" }
+        if d.cal.startOfDay(day) == d.today { return "Planned today" }
+        return "Planned \(d.cal.weekdayDay(day))" + (day < d.today ? " · late" : "")
     }
 }

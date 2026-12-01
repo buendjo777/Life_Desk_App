@@ -6,6 +6,8 @@ extension Derived {
 
     var examDate: Date? { study?.date ?? deadlines.first(where: \.isExam)?.date }
     var examDaysLeft: Int? { examDate.map { cal.days(from: today, to: $0) } }
+    /// The exam has started or passed: Studying folds it into one card, "Expecting results", until a new exam is set.
+    var examDone: Bool { examDate.map { $0 <= now } ?? false }
 
     struct Progress: Hashable {
         let done: Int
@@ -25,10 +27,36 @@ extension Derived {
         Progress(done: study?.papers.filter(\.done).count ?? 0, total: study?.papers.count ?? 0)
     }
 
-    /// Theory, problems and past papers together.
+    /// Every checkbox in Jose's own lists (overdue work, videos, exercise sheets), done or not.
+    var listsProgress: Progress { Self.progress(listItems) }
+
+    /// List items other than papers kept in a list, which count as papers.
+    private var listItems: [Check] {
+        let paperLines = Set((study?.papers ?? []).map(\.line))
+        return (study?.lists ?? []).flatMap(\.items).filter { !paperLines.contains($0.line) }
+    }
+
+    /// The papers sit in a list (`### Past papers`), so that list's order is the plan.
+    var papersInList: Bool {
+        let paperLines = Set((study?.papers ?? []).map(\.line))
+        return (study?.lists ?? []).flatMap(\.items).contains { paperLines.contains($0.line) }
+    }
+
+    /// Review concepts ticked as solid. Kept out of `studyProgress` on purpose.
+    var reviewProgress: Progress { Self.progress((study?.review ?? []).map(\.check)) }
+
+    /// The extra figures from `counts:`, each over every list item whose title starts with its prefix.
+    var extraCounts: [(caption: String, progress: Progress)] {
+        let items = listItems
+        return (study?.counts ?? []).map { count in
+            (count.caption, Self.progress(items.filter { $0.title.hasPrefix(count.prefix) }))
+        }
+    }
+
+    /// Everything in the study file together: theory, problems, past papers and his own lists.
     var studyProgress: Progress {
-        Progress(done: theoryProgress.done + problemsProgress.done + papersProgress.done,
-                 total: theoryProgress.total + problemsProgress.total + papersProgress.total)
+        let parts = [theoryProgress, problemsProgress, papersProgress, listsProgress]
+        return Progress(done: parts.map(\.done).reduce(0, +), total: parts.map(\.total).reduce(0, +))
     }
 
     /// Papers the plan expects done by the end of `day`: `plan_per_day` from `plan_start`, capped at the total.
@@ -36,6 +64,23 @@ extension Derived {
         guard let study, let start = study.planStart, study.planPerDay > 0 else { return 0 }
         let days = min(Self.maxChartDays, max(0, cal.days(from: start, to: day) + 1))
         return min(study.papers.count, days * study.planPerDay)
+    }
+
+    /// The day the plan gives a paper: `plan_per_day` papers a day from `plan_start`, in file order.
+    func plannedDay(_ paper: StudyFile.Paper) -> Date? {
+        guard let study, let start = study.planStart, study.planPerDay > 0,
+              let index = study.papers.firstIndex(where: { $0.line == paper.line }) else { return nil }
+        return cal.startOfDay(cal.add(days: index / study.planPerDay, to: start))
+    }
+
+    /// Open papers whose planned day has passed.
+    var latePapers: [StudyFile.Paper] {
+        (study?.papers ?? []).filter { paper in !paper.done && plannedDay(paper).map { $0 < today } == true }
+    }
+
+    /// Open papers planned for today.
+    var todaysPapers: [StudyFile.Paper] {
+        (study?.papers ?? []).filter { paper in !paper.done && plannedDay(paper).map { cal.startOfDay($0) == today } == true }
     }
 
     /// Papers done by the end of `day`. A ticked paper with no date counts from today.
@@ -197,7 +242,7 @@ extension Derived {
     /// Today's target. Until a list's due day, its share for today; otherwise the paper plan, and before
     /// `plan_start` the next open topics.
     var studyTarget: StudyTarget? {
-        guard let study else { return nil }
+        guard let study, !examDone else { return nil }
         if let list = activeList, let due = list.due {
             let share = todaysShare(list)
             let video = share.compactMap(Self.minutes).reduce(0, +)
@@ -211,14 +256,18 @@ extension Derived {
                 checks: share
             )
         }
-        let papers = paperTarget(study)
+        // Papers kept in a list are worked through in that list's order, not a separate daily share.
+        let papers = papersInList ? StudyTarget(headline: "", detail: "") : paperTarget(study)
         // Past its due day, a list comes first, in file order; today's papers follow it.
         guard let late = overdueLists.first, let next = late.open.first else { return papers }
         let group = late.groups.first { $0.items.contains(next) }?.title ?? late.title
+        let latePaperCount = papersInList ? 0 : latePapers.count
+        let then = papersInList ? "" : latePaperCount > 0 ? " Then \(Self.plural(latePaperCount, "late paper")) and today's \(todaysPapers.count)."
+            : papers.checks.isEmpty ? " Then the past papers." : " Then \(Self.plural(papers.checks.count, "paper")) today."
         return StudyTarget(
-            headline: "\(late.open.count) overdue",
-            detail: "Next: \(group). " + (papers.checks.isEmpty ? "Then the past papers." : "Then \(Self.plural(papers.checks.count, "paper")) today."),
-            checks: Array(late.open.prefix(Self.overdueShown)) + papers.checks
+            headline: "\(late.open.count + latePaperCount) overdue",
+            detail: "Next: \(group)." + then,
+            checks: Array(late.open.prefix(Self.overdueShown)) + papers.checks.prefix(2)
         )
     }
 
@@ -239,8 +288,8 @@ extension Derived {
                 items: Array(openTopics.prefix(3))
             )
         }
-        let gap = plannedPapers(by: today) - papersProgress.done
-        let count = min(openPapers.count, max(gap, 0))
+        let late = latePapers
+        let due = late + todaysPapers
         if study.papers.isEmpty {
             return StudyTarget(headline: "No past papers listed", detail: "Add them under ## Past papers in the study file.",
                                items: Array(openTopics.prefix(3)))
@@ -248,18 +297,25 @@ extension Derived {
         if openPapers.isEmpty {
             return StudyTarget(headline: "All papers done", detail: "Review the weakest topics.", items: Array(openTopics.prefix(3)))
         }
-        // Today's papers are ticked straight from the card (and from Today); on plan, the next one is a hint.
-        let next = openPapers.prefix(max(count, 1))
+        // Late papers first, then today's, ticked straight from the card (and from Today); on plan, the next one is a hint.
+        if due.isEmpty {
+            return StudyTarget(headline: "On plan", detail: "\(study.planPerDay) a day keeps the plan.",
+                               items: openPapers.prefix(1).map { "Next: \($0.title)" })
+        }
         return StudyTarget(
-            headline: count == 0 ? "On plan" : "\(Self.plural(count, "paper")) today",
-            detail: gap > study.planPerDay ? "Behind the plan by \(gap - study.planPerDay)." : "\(study.planPerDay) a day keeps the plan.",
-            items: count == 0 ? next.map { "Next: \($0.title)" } : [],
-            checks: count == 0 ? [] : next.map { Check(title: $0.title, done: $0.done, line: $0.line) }
+            headline: late.isEmpty ? "\(Self.plural(due.count, "paper")) today" : "\(Self.plural(late.count, "paper")) late",
+            detail: late.isEmpty ? "\(study.planPerDay) a day keeps the plan." : "Then today's \(todaysPapers.count).",
+            checks: due.prefix(Self.overdueShown).map { Check(title: $0.title, done: $0.done, line: $0.line) }
         )
     }
 
     var studyingSummary: [Phrase] {
-        guard study != nil else { return [] }
+        guard let study else { return [] }
+        if examDone, let date = examDate {
+            return [Phrase(text: "Exam done", strong: true), Phrase(text: " on \(cal.format(date, "EEEE d MMMM")). "),
+                    Phrase(text: "Expecting results", strong: true),
+                    Phrase(text: (study.expected.map { ", about \($0)." } ?? ".") + " Nothing else to study yet.")]
+        }
         var phrases: [Phrase] = []
         if let days = examDaysLeft, let date = examDate {
             phrases += [Phrase(text: "\(Self.plural(days, "day")) to the exam", strong: true),

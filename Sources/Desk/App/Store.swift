@@ -49,6 +49,7 @@ final class Store {
     @ObservationIgnored private var dirty: Set<String> = []
     @ObservationIgnored private var syncTimer: Task<Void, Never>?
     @ObservationIgnored private var quitObserver: NSObjectProtocol?
+    @ObservationIgnored private var zoneObserver: NSObjectProtocol?
     /// How long Desk waits after the last change before it commits and pushes.
     static let syncPause: Duration = .seconds(2)
     /// Why the live calendar is empty, if it is.
@@ -97,6 +98,11 @@ final class Store {
         resolveMode()
         quitObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.commitBeforeQuit() }
+        }
+        // The Mac changed zone (Jose landed somewhere): re-read so days, countdowns and times follow at once.
+        zoneObserver = NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { [weak self] _ in
+            NSTimeZone.resetSystemTimeZone()
+            MainActor.assumeIsolated { self?.reload() }
         }
         // In exam mode Studying is the first screen.
         tab = d.examMode ? .studying : .today

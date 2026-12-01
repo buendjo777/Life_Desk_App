@@ -8,13 +8,14 @@ enum Parse {
     /// `2026-11-12`, `2026-11-30 11:59 CET` (wall-clock time in the vault's zone) or a full ISO 8601 datetime.
     static func stamp(_ raw: String, _ cal: DeskCalendar) -> Stamp? {
         let text = raw.trimmingCharacters(in: .whitespaces)
-        if let match = text.wholeMatch(of: /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?: [A-Z]{2,5})?)?/) {
+        if let match = text.wholeMatch(of: /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?: ([A-Z]{2,5}))?)?/) {
             guard let year = Int(match.1), let month = Int(match.2), let day = Int(match.3),
                   (1...12).contains(month), (1...31).contains(day) else { return nil }
             let hour = match.4.flatMap { Int($0) }
             let minute = match.5.flatMap { Int($0) }
             guard (0...23).contains(hour ?? 0), (0...59).contains(minute ?? 0) else { return nil }
-            guard let date = cal.date(year: year, month: month, day: day, hour: hour ?? 0, minute: minute ?? 0) else { return nil }
+            guard let date = cal.date(year: year, month: month, day: day, hour: hour ?? 0, minute: minute ?? 0,
+                                      in: hour == nil ? nil : cal.zone(for: match.6)) else { return nil }
             return Stamp(date: date, hasTime: hour != nil)
         }
         for fractional in [false, true] {
@@ -29,19 +30,20 @@ enum Parse {
         raw.flatMap { stamp($0, cal) }?.date
     }
 
-    /// A date as people write it in a doc: ISO, or "3 Nov 2026" / "**30 Nov 2026, 11:59 CET**" (wall-clock
-    /// time in the vault's zone). Bold markers and trailing words are ignored.
+    /// A date as people write it in a doc: ISO, or "3 Nov 2026" / "**30 Nov 2026, 11:59 CET**" (wall-clock time in
+    /// the zone its letters name, else the vault's home zone). Bold markers and other trailing words are ignored.
     static func looseDate(_ raw: String, _ cal: DeskCalendar) -> Stamp? {
         let text = raw.replacingOccurrences(of: "**", with: "")
-        if let iso = text.firstMatch(of: /\d{4}-\d{2}-\d{2}(?:[ T]\d{1,2}:\d{2})?/), let stamp = stamp(String(iso.0), cal) {
+        if let iso = text.firstMatch(of: /\d{4}-\d{2}-\d{2}(?:[ T]\d{1,2}:\d{2}(?: [A-Z]{2,5}\b)?)?/), let stamp = stamp(String(iso.0), cal) {
             return stamp
         }
-        guard let match = text.firstMatch(of: /(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2}))?/),
+        guard let match = text.firstMatch(of: /(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?:\s+([A-Z]{2,5})\b)?)?/),
               let day = Int(match.1), (1...31).contains(day), let year = Int(match.3),
               let month = monthNumbers[match.2.lowercased()] else { return nil }
         let hour = match.4.flatMap { Int($0) }, minute = match.5.flatMap { Int($0) }
         guard (0...23).contains(hour ?? 0), (0...59).contains(minute ?? 0),
-              let date = cal.date(year: year, month: month, day: day, hour: hour ?? 0, minute: minute ?? 0) else { return nil }
+              let date = cal.date(year: year, month: month, day: day, hour: hour ?? 0, minute: minute ?? 0,
+                                  in: hour == nil ? nil : cal.zone(for: match.6)) else { return nil }
         return Stamp(date: date, hasTime: hour != nil)
     }
 

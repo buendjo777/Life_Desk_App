@@ -26,6 +26,40 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(Derived(data: decided, now: demoNow).toConfirm.count, 2)
     }
 
+    func testPastDeadlinesMoveBack() throws {
+        // A minute after the exam starts it has left every countdown, to the minute, not at midnight.
+        let after = at("2026-11-27T10:31:00+01:00")
+        XCTAssertEqual(after.countdown(to: try XCTUnwrap(Parse.stamp("2026-11-27T10:30:00+01:00", cal)).date), -1)
+        XCTAssertFalse(after.deadlines.contains(where: \.isExam))
+        // Studying folds into "Expecting results": no target, a short summary.
+        XCTAssertFalse(d.examDone)
+        XCTAssertTrue(after.examDone)
+        XCTAssertNil(after.studyTarget)
+        XCTAssertEqual(after.studyingSummary.first?.text, "Exam done")
+        // Closed programmes sit behind the open ones.
+        let cards = at("2027-01-20T12:00:00+01:00").uniCards
+        let firstClosed = try XCTUnwrap(cards.firstIndex(where: \.isClosed))
+        XCTAssertGreaterThan(firstClosed, 0)
+        XCTAssertTrue(cards[firstClosed...].allSatisfy(\.isClosed))
+    }
+
+    func testTimeZones() throws {
+        // Shown in Miami, with Madrid as home: a written time keeps its own zone, a day stays that day in Miami.
+        let miami = DeskCalendar(timeZone: "America/New_York", home: "Europe/Madrid")
+        let eth = try XCTUnwrap(Parse.looseDate("**30 Nov 2026, 11:59 CET**", miami))
+        XCTAssertEqual(eth.date, try XCTUnwrap(Parse.stamp("2026-11-30T11:59:00+01:00", miami)).date)
+        let imperial = try XCTUnwrap(Parse.looseDate("6 Jan 2027, 23:59 UK", miami))
+        XCTAssertEqual(imperial.date, try XCTUnwrap(Parse.stamp("2027-01-06T23:59:00Z", miami)).date)
+        let bare = try XCTUnwrap(Parse.looseDate("15 Dec 2026, 18:00", miami))
+        XCTAssertEqual(bare.date, try XCTUnwrap(Parse.stamp("2026-12-15T18:00:00+01:00", miami)).date)
+        XCTAssertEqual(miami.format(try XCTUnwrap(Parse.day("2026-12-15", miami)), "d MMM HH:mm"), "15 Dec 00:00")
+        // A day-only deadline is open all that day, and closes when it ends.
+        let d = Derived(data: data, now: try XCTUnwrap(Parse.stamp("2026-12-15T22:00:00+01:00", cal)).date)
+        let day = Stamp(date: try XCTUnwrap(Parse.day("2026-12-15", cal)), hasTime: false)
+        XCTAssertEqual(d.daysLeft(day), 0)
+        XCTAssertEqual(Derived(data: data, now: try XCTUnwrap(Parse.stamp("2026-12-16T00:01:00+01:00", cal)).date).daysLeft(day), -1)
+    }
+
     func testDeadlines() {
         XCTAssertEqual(d.deadlines.prefix(3).map(\.short), ["Exam", "Alpine", "Lakeside"])
         XCTAssertEqual(d.deadlines.prefix(3).map(\.daysLeft), [16, 19, 34])
@@ -115,6 +149,15 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(d.problemsProgress.text, "2/8")
         XCTAssertEqual(d.papersProgress.text, "3/12")
         XCTAssertEqual(d.studyProgress.percent, "29%")
+        // Overall counts his own lists too: 3 + 2 + 3 + 2 done of 8 + 8 + 12 + 7.
+        XCTAssertEqual(d.listsProgress.text, "2/7")
+        XCTAssertEqual(d.studyProgress.text, "10/35")
+        // `## Review` concepts are tracked apart and stay out of the meter.
+        XCTAssertEqual(d.reviewProgress.text, "1/3")
+        // `counts: Sheets = Sheet, Lectures = Lecture` adds figures over the lists.
+        XCTAssertEqual(d.extraCounts.map(\.caption), ["Sheets", "Lectures"])
+        XCTAssertEqual(d.extraCounts.map(\.progress.text), ["1/4", "1/3"])
+        XCTAssertEqual(Parse.studyCounts("A = x, broken, = y, B=z").map(\.caption), ["A", "B"])
         // The plan: 3 a day from 16 Nov, capped at the 12 papers.
         XCTAssertEqual(d.plannedPapers(by: demoNow), 0)
         XCTAssertEqual(at("2026-11-17T09:00:00+01:00").plannedPapers(by: Parse.day("2026-11-17", cal)!), 6)
@@ -132,7 +175,14 @@ final class DerivedTests: XCTestCase {
         // A list left unfinished past its due day leads the card, and the day's papers follow it.
         let late = at("2026-11-17T09:00:00+01:00").studyTarget
         XCTAssertEqual(late?.headline, "5 overdue")
-        XCTAssertEqual(late?.checks.count, 6)
+        XCTAssertEqual(late?.checks.count, 5)
+        // Each paper has a day: 3 a day from Mon 16 in file order. On Wed 18 Tuesday's three are late.
+        let wednesday = plainAt("2026-11-18T09:00:00+01:00")
+        XCTAssertEqual(wednesday.latePapers.map(\.title), ["January 2024", "June 2023", "January 2023"])
+        XCTAssertEqual(wednesday.todaysPapers.count, 3)
+        XCTAssertEqual(wednesday.studyTarget?.headline, "3 papers late")
+        XCTAssertEqual(wednesday.studyTarget?.detail, "Then today's 3.")
+        XCTAssertEqual(wednesday.study?.papers.last.flatMap(wednesday.plannedDay).map { cal.isoDay($0) }, "2026-11-19")
         var noPapers = data
         noPapers.study?.papers = []
         noPapers.study?.lists = []

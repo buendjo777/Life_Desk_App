@@ -84,7 +84,7 @@ struct UniRunway: View {
     }
 }
 
-/// The programme cards, three to a row, nearest deadline first.
+/// The programme cards, three to a row, nearest deadline first; closed ones behind, faded.
 struct UniGrid: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -137,6 +137,7 @@ struct UniCardView: View {
                     }
                 }
             }
+            .opacity(card.isClosed && !selected ? t.pastOpacity : 1)
             .contentShape(RoundedRectangle(cornerRadius: t.radiusCard))
             .onTapGesture { store.open(.uni(path)) }
             .accessibilityAction { store.open(.uni(path)) }

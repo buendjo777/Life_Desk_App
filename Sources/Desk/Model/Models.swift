@@ -161,6 +161,25 @@ struct StudyFile {
     var papers: [Paper]
     /// Jose's own lists: every other `##` section with checkboxes, e.g. "This weekend — due 2026-11-15".
     var lists: [StudyList] = []
+    /// Extra figures on the exam card, from `counts: Carnicero = Hoja, Vídeos = Sesión`:
+    /// each counts the list items whose title starts with its prefix.
+    var counts: [Count] = []
+    /// `## Review`: concepts to practise through the papers, ticked once they feel solid. Not part of any progress.
+    var review: [Concept] = []
+    /// `expected: 7/10`: the grade Jose expects, shown once the exam is over.
+    var expected: String?
+
+    struct Count: Hashable {
+        var caption: String
+        var prefix: String
+    }
+
+    struct Concept: Identifiable, Hashable {
+        var check: Check
+        /// The indented bullets under it: what to remember, where to practise.
+        var notes: [String]
+        var id: Int { check.line }
+    }
 
     struct Paper: Identifiable, Hashable {
         var title: String
