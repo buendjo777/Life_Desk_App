@@ -21,6 +21,11 @@ struct Derived {
     /// so a deadline leaves the countdowns the moment it closes, not at midnight.
     func countdown(to date: Date) -> Int { date <= now ? -1 : cal.days(from: today, to: date) }
 
+    /// When a deadline closes: its time, or the end of its day when it has none ("15 Dec 2026" is open all that day).
+    func closing(_ stamp: Stamp) -> Date {
+        stamp.hasTime ? stamp.date : cal.add(days: 1, to: cal.startOfDay(stamp.date)).addingTimeInterval(-60)
+    }
+
     // MARK: Decisions
 
     /// The last click per row id. A row is decided unless its last click is `reopen`.
@@ -94,7 +99,8 @@ struct Derived {
     var deadlines: [Deadline] {
         data.rows(.deadline).compactMap { row -> Deadline? in
             let uni = data.unis.first { $0.deadlineRow == row.id }
-            guard let date = uni.flatMap(data.masterDeadline)?.date ?? row.when?.date else { return nil }
+            guard let stamp = uni.flatMap(data.masterDeadline) ?? row.when else { return nil }
+            let date = closing(stamp)
             let isExam = row.source?.hasPrefix("study/") == true
             let first = row.title.split(separator: " ").first.map(String.init) ?? row.title
             return Deadline(id: row.id, title: row.title, short: isExam ? "Exam" : first, date: date,

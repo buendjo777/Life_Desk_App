@@ -10,7 +10,8 @@ final class StarterVaultTests: XCTestCase {
     func testStarterVaultCarriesTheNameAndLoads() throws {
         let folder = scratch().appendingPathComponent("Desk")
         defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
-        let cal = DeskCalendar(timeZone: "Europe/Madrid")
+        // A real vault follows the Mac's zone, wherever the Mac is.
+        let cal = DeskCalendar(timeZone: TimeZone.current.identifier)
         let today = try XCTUnwrap(Parse.day("2027-01-15", cal))
         try StarterVault.create(at: folder, name: "  Ana \"Quote\" ", today: today)
         XCTAssertTrue(StarterVault.isVault(folder))

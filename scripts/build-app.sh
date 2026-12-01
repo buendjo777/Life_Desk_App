@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds Desk in release, assembles Desk.app, signs it ad hoc and installs it to ~/Applications.
+# Builds Desk in release, assembles Desk.app, signs it ad hoc and installs it to ~/Applications (an older
+# copy in /Applications goes to the Trash, so only one Desk is left).
 # Zero cost: no Apple Developer Program, no notarisation.
 #   DESK_DIST=<dir>   write <dir>/Desk.zip instead of installing (scripts/release.sh)
 #   DESK_UNIVERSAL=1  build for Apple silicon and Intel
@@ -52,3 +53,9 @@ rm -rf "$HOME/Applications/Desk.app"
 ditto --norsrc --noextattr "$APP" "$HOME/Applications/Desk.app"
 codesign --verify --deep --strict "$HOME/Applications/Desk.app"
 echo "Installed $HOME/Applications/Desk.app"
+
+# One Desk only: an older copy from the installer in /Applications would sit beside this one and open stale.
+# It goes to the Trash, not deleted, so it can be put back.
+if [ -d /Applications/Desk.app ]; then
+  mv /Applications/Desk.app "$HOME/.Trash/Desk $(date '+%Y-%m-%d %H.%M.%S').app" && echo "Moved the old /Applications/Desk.app to the Trash"
+fi

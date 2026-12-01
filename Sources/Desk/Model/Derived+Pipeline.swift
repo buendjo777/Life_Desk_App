@@ -71,7 +71,7 @@ extension Derived {
         targets.sorted { (lapsed($0) ? 1 : 0, $0.deadline?.date ?? .distantFuture, $0.company) < (lapsed($1) ? 1 : 0, $1.deadline?.date ?? .distantFuture, $1.company) }
     }
 
-    func daysLeft(_ stamp: Stamp?) -> Int? { stamp.map { countdown(to: $0.date) } }
+    func daysLeft(_ stamp: Stamp?) -> Int? { stamp.map { countdown(to: closing($0)) } }
 
     /// An opening still marked open whose deadline has passed: it moves to the back of the list and fades.
     func lapsed(_ target: Target) -> Bool { target.status == .open && (daysLeft(target.deadline) ?? 0) < 0 }
@@ -149,8 +149,7 @@ extension Derived {
 
     var uniCards: [UniCard] {
         data.unis.map { programme in
-            let deadline = data.masterDeadline(for: programme)?.date
-                ?? data.rows.first { $0.id == programme.deadlineRow }?.when?.date
+            let deadline = (data.masterDeadline(for: programme) ?? data.rows.first { $0.id == programme.deadlineRow }?.when).map(closing)
             let parts = programme.title.components(separatedBy: " · ")
             let progress = Self.progress(programme.items)
             return UniCard(

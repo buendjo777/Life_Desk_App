@@ -1,15 +1,31 @@
 import Foundation
 
-/// Calendar maths and date formatting in the vault's time zone (`settings.timezone`).
+/// Calendar maths and date formatting. Live, the zone is the Mac's, so days and times follow Jose when he travels;
+/// the demo keeps `settings.timezone` so its pinned clock reads the same anywhere.
 /// Weeks start on Monday and week numbers are ISO 8601, as in the design.
 struct DeskCalendar {
     let calendar: Calendar
+    /// The vault's home zone (`settings.timezone`): a time written without a zone ("11:59") is read in it.
+    let home: TimeZone
 
-    init(timeZone identifier: String) {
+    init(timeZone identifier: String, home: String? = nil) {
         var calendar = Calendar(identifier: .iso8601)
         calendar.timeZone = TimeZone(identifier: identifier) ?? .current
         calendar.locale = Locale(identifier: "en_GB")
         self.calendar = calendar
+        self.home = home.flatMap(TimeZone.init(identifier:)) ?? calendar.timeZone
+    }
+
+    /// Zone letters people write after a time: "11:59 CET", "23:59 UK", "23:59 ET".
+    static let zoneWords: [String: String] = [
+        "CET": "Europe/Paris", "CEST": "Europe/Paris", "UK": "Europe/London", "GMT": "Europe/London", "BST": "Europe/London",
+        "ET": "America/New_York", "EST": "America/New_York", "EDT": "America/New_York",
+        "PT": "America/Los_Angeles", "PST": "America/Los_Angeles", "PDT": "America/Los_Angeles", "UTC": "UTC",
+    ]
+
+    /// The zone for a written time: its letters when known, else the home zone.
+    func zone(for letters: Substring?) -> TimeZone {
+        letters.flatMap { Self.zoneWords[String($0)] }.flatMap(TimeZone.init(identifier:)) ?? home
     }
 
     func startOfDay(_ date: Date) -> Date { calendar.startOfDay(for: date) }
@@ -47,8 +63,11 @@ struct DeskCalendar {
         date.timeIntervalSince(startOfDay(date)) / 3600
     }
 
-    func date(year: Int, month: Int, day: Int, hour: Int = 0, minute: Int = 0) -> Date? {
-        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))
+    /// A day (in the display zone, so it is that day wherever the Mac is) or, with `zone`, a wall-clock time there.
+    func date(year: Int, month: Int, day: Int, hour: Int = 0, minute: Int = 0, in zone: TimeZone? = nil) -> Date? {
+        var calendar = calendar
+        if let zone { calendar.timeZone = zone }
+        return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))
     }
 
     /// Formats with a fixed pattern, e.g. `"EEE d MMM"` → "Wed 11 Nov".

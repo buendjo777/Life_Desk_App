@@ -117,7 +117,10 @@ extension VaultData {
         if let text = read(settingsFile) {
             if let settings = Parse.json(DeskSettings.self, text, data.cal) { data.settings = settings } else { malformed(settingsFile) }
         }
-        let cal = DeskCalendar(timeZone: data.settings.timezone)
+        // Live follows the Mac's zone, which moves on its own when Jose travels; times written without a zone stay
+        // in the vault's home zone. The demo keeps its own zone so its pinned clock reads the same anywhere.
+        let shown = data.settings.demoToday == nil ? TimeZone.current.identifier : data.settings.timezone
+        let cal = DeskCalendar(timeZone: shown, home: data.settings.timezone)
         data.cal = cal
 
         if let text = read(snapshotFile) {

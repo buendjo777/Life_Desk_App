@@ -43,6 +43,23 @@ final class DerivedTests: XCTestCase {
         XCTAssertTrue(cards[firstClosed...].allSatisfy(\.isClosed))
     }
 
+    func testTimeZones() throws {
+        // Shown in Miami, with Madrid as home: a written time keeps its own zone, a day stays that day in Miami.
+        let miami = DeskCalendar(timeZone: "America/New_York", home: "Europe/Madrid")
+        let eth = try XCTUnwrap(Parse.looseDate("**30 Nov 2026, 11:59 CET**", miami))
+        XCTAssertEqual(eth.date, try XCTUnwrap(Parse.stamp("2026-11-30T11:59:00+01:00", miami)).date)
+        let imperial = try XCTUnwrap(Parse.looseDate("6 Jan 2027, 23:59 UK", miami))
+        XCTAssertEqual(imperial.date, try XCTUnwrap(Parse.stamp("2027-01-06T23:59:00Z", miami)).date)
+        let bare = try XCTUnwrap(Parse.looseDate("15 Dec 2026, 18:00", miami))
+        XCTAssertEqual(bare.date, try XCTUnwrap(Parse.stamp("2026-12-15T18:00:00+01:00", miami)).date)
+        XCTAssertEqual(miami.format(try XCTUnwrap(Parse.day("2026-12-15", miami)), "d MMM HH:mm"), "15 Dec 00:00")
+        // A day-only deadline is open all that day, and closes when it ends.
+        let d = Derived(data: data, now: try XCTUnwrap(Parse.stamp("2026-12-15T22:00:00+01:00", cal)).date)
+        let day = Stamp(date: try XCTUnwrap(Parse.day("2026-12-15", cal)), hasTime: false)
+        XCTAssertEqual(d.daysLeft(day), 0)
+        XCTAssertEqual(Derived(data: data, now: try XCTUnwrap(Parse.stamp("2026-12-16T00:01:00+01:00", cal)).date).daysLeft(day), -1)
+    }
+
     func testDeadlines() {
         XCTAssertEqual(d.deadlines.prefix(3).map(\.short), ["Exam", "Alpine", "Lakeside"])
         XCTAssertEqual(d.deadlines.prefix(3).map(\.daysLeft), [16, 19, 34])
