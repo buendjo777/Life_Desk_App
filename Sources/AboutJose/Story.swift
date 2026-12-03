@@ -271,6 +271,9 @@ enum Resources {
         find(bundled: "thesis/\(file).jpg", repo: "about/thesis/\(file).jpg")
     }
 
+    /// The 3D scalogram scene (groundwork for the launch sequence), shared with the web copy.
+    static var terrain: URL { find(bundled: "terrain.html", repo: "web/terrain.html") }
+
     static func screen(_ file: String, dark: Bool) -> URL {
         let name = "\(file)-\(dark ? "dark" : "light").png"
         return find(bundled: "screens/\(name)", repo: "design/screenshots/\(name)")
