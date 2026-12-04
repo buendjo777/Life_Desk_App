@@ -3,6 +3,8 @@
 # signs it ad hoc and installs it to ~/Applications. The sibling of build-app.sh, at the same zero cost.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# The repo is in iCloud Drive, which moves old build files off the Mac; a build would then wait for each of them.
+export SWIFTPM_BUILD_DIR="${SWIFTPM_BUILD_DIR:-$HOME/Library/Caches/AboutJose}"
 
 swift build -c release --product AboutJose
 BIN="$(swift build -c release --show-bin-path)/AboutJose"

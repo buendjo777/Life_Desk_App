@@ -29,7 +29,8 @@ struct Camera: Equatable {
 
     /// Where a place on the screen stands in a view of `size`.
     func place(_ at: [Double], in size: CGSize) -> CGPoint {
-        CGPoint(x: (at[0] - x) / w * size.width, y: (at[1] - y) / w * size.height)
+        guard at.count == 2 else { return .zero }
+        return CGPoint(x: (at[0] - x) / w * size.width, y: (at[1] - y) / w * size.height)
     }
 }
 
@@ -72,7 +73,7 @@ struct DemoShot {
             dissolve = Self.ease(part, 0.05, 0.15)
         }
         if last.tick == true, dissolve < 1 { (tick, tickSize) = (last.tap, 1) }
-        guard let tap = now.tap else { return }
+        guard let tap = now.tap, tap.count == 2 else { return }
         // There, the click, and a little way back, so what it did can be seen.
         let way = Self.ease(part, 0.36, 0.58) - 0.14 * Self.ease(part, 0.72, 0.84)
         let start = [camera.x + camera.w * 0.9, camera.y + camera.w * 0.92]
@@ -156,13 +157,14 @@ struct DeskStage: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.motionOn) private var motionOn
     @Environment(\.sceneActive) private var active
+    @Environment(\.controlActiveState) private var activeState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lens: CGPoint?
     let desk: Story.DeskCase
 
     var body: some View {
         let size = CGSize(width: t.screenHeight * t.screenAspect, height: t.screenHeight)
-        let plays = motionOn && !reduceMotion && active && lens == nil && !reader.deskOpen
+        let plays = motionOn && !reduceMotion && active && activeState != .inactive && lens == nil && !reader.deskOpen
         // Read here, so a jump is drawn even while the clock stands still.
         let jumps = reader.demo.jumps
         TimelineView(.animation(paused: !reader.demo.playing)) { timeline in

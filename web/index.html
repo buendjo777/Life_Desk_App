@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>About Jose</title>
+<link rel="icon" href="icon.png">
 <meta name="description" content="A short story in six chapters: who, the thesis, ICAI, Desk, tutoring, and what comes next.">
 <!--
   The web copy of AboutJose. It holds no words and no colours of its own:
@@ -196,8 +197,8 @@
   .timeline .rail { left: 0; right: 0; background: var(--line); }
   .timeline .span { background: var(--focus); color: var(--on-focus); font-size: 11.5px; font-weight: 600; padding-left: 10px; line-height: 22px; white-space: nowrap; overflow: hidden; }
   .timeline .span.open { background: linear-gradient(90deg, var(--focus), transparent); }
-  .timeline .today { position: absolute; top: 0; width: 64px; margin-left: -32px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .timeline .today i { width: 2px; height: 30px; background: var(--ink); }
+  .timeline .today { position: absolute; top: -4px; width: 64px; margin-left: -32px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .timeline .today i { width: 2px; height: 38px; background: var(--ink); }
   .steps { display: flex; gap: 8px; align-items: stretch; }
   .step { flex: 1 1 0; padding: 16px; border-radius: var(--r-row); display: flex; flex-direction: column; gap: 6px; }
   .step .head { display: flex; align-items: center; gap: 8px; }
@@ -209,7 +210,7 @@
   .carousel { position: relative; height: 470px; perspective: 1500px; --step: 372px; }
   .pcard {
     position: absolute; left: 50%; top: 50%; width: 440px; height: 400px; margin: -200px 0 0 -220px; padding: 20px;
-    display: flex; flex-direction: column; gap: 10px; cursor: pointer; opacity: .62; z-index: calc(10 - var(--dist));
+    display: flex; flex-direction: column; gap: 10px; cursor: pointer; opacity: calc((2 - var(--dist)) * .62); z-index: calc(10 - var(--dist));
     transform: translateY(calc(var(--away) * 54px)) rotateX(58deg);
     transition: transform .9s cubic-bezier(.25, 1.15, .4, 1), opacity .4s ease-out, filter .4s ease-out, box-shadow .4s;
   }
@@ -280,7 +281,7 @@
   #inside[hidden] { display: none; }
   #inside .dim { position: absolute; inset: 0; background: var(--canvas); opacity: .97; }
   #inside .window { position: absolute; left: calc(50% - var(--high) * .8); top: 64px; width: calc(var(--high) * 1.6); height: var(--high); border-radius: var(--r-card); overflow: hidden; transform-origin: 0 0; box-shadow: 0 0 0 1px var(--edge), 0 18px 34px rgba(0, 0, 0, .34); }
-  #inside .sheet { position: relative; height: 100%; aspect-ratio: 1440 / 900; }
+  #inside .sheet { position: relative; height: 100%; aspect-ratio: 1440 / 900; container-type: inline-size; }
   #inside .place { position: absolute; width: 3.61%; height: 4%; margin: -1.25% 0 0 -1.8%; border: 0; border-radius: 12px; background: none; cursor: pointer; }
   #inside .place::after { content: attr(aria-label); position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
   #inside .place::after, #inside .note { padding: 8px 12px; border-radius: var(--r-nav); background: var(--floating); color: var(--ink); box-shadow: inset 0 0 0 1px var(--focus); font: 500 12px/1.5 var(--font); white-space: nowrap; pointer-events: none; }
@@ -288,6 +289,12 @@
   #inside .place:hover, #inside .place:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
   #inside .place:hover::after, #inside .place:focus-visible::after { opacity: 1; }
   #inside .spot { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+  #inside .sheet > * { --screen: 100cqw; }
+  #inside .loading .spot { visibility: hidden; }
+  #inside .veil { display: none; position: absolute; inset: 0 0 0 7%; place-items: center; color: var(--muted); background: color-mix(in srgb, var(--canvas) 45%, transparent); -webkit-backdrop-filter: blur(26px); backdrop-filter: blur(26px); }
+  #inside .veil svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #inside .closed .veil { display: grid; }
+  #inside .closed .place[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--focus); }
   #inside .spot::before, #inside .spot::after { content: ""; grid-area: 1 / 1; border-radius: 50%; background: var(--focus); }
   #inside .spot::before { width: 34px; height: 34px; animation: beacon 1.6s ease-out infinite; }
   #inside .spot::after { width: 11px; height: 11px; box-shadow: inset 0 0 0 1px var(--on-focus); }
@@ -362,6 +369,7 @@
     .glass, .glass.lifts:hover { transition: none; transform: none; }
     .pcard, .deep { transition: none; }
     .stage.cut, #inside .spot::before, #inside .spot.ticked .tick, #inside .note { animation: none; }
+    #inside .spot::before { opacity: .3; }
   }
 </style>
 </head>
@@ -410,6 +418,7 @@
   }
   // The story names SF Symbols; these are their stand-ins on the web.
   const ICONS = {
+    "lock.fill": [["rect", { x: 5, y: 11, width: 14, height: 9.5, rx: 2.5 }], ["path", { d: "M8 11V8a4 4 0 0 1 8 0v3" }]],
     "envelope": [["rect", { x: 3, y: 5, width: 18, height: 14, rx: 2.5 }], ["polyline", { points: "3.5,7.5 12,13.5 20.5,7.5" }]],
     "person.crop.rectangle": [["rect", { x: 3, y: 4, width: 18, height: 16, rx: 2.5 }], ["circle", { cx: 12, cy: 10, r: 2.6 }], ["path", { d: "M7 17.5c1.2-3 8.8-3 10 0" }]],
     "chevron.left.forwardslash.chevron.right": [["polyline", { points: "8,7 3,12 8,17" }], ["polyline", { points: "16,7 21,12 16,17" }], ["line", { x1: 13.8, y1: 5, x2: 10.2, y2: 19 }]],
@@ -850,13 +859,18 @@
     const lens = el("div", { class: "lens" }, far), rim = el("div", { class: "rim" }), tick = el("span", { class: "tick", text: "✓" }), ring = el("span", { class: "ring" });
     const hand = svg([["polygon", { points: "0,0 0,.88 .31,.69 .52,1 .75,.93 .56,.62 1,.62" }]]);
     hand.setAttribute("viewBox", "0 0 1 1"); hand.setAttribute("preserveAspectRatio", "none"); hand.setAttribute("class", "hand");
+    // What the lens shows is fetched and decoded as the chapter opens, so the lens itself opens at once.
+    const loadLens = () => far.forEach((img, i) => {
+      const src = picture(files[i], true);
+      if (img.getAttribute("src") !== src) { img.src = src; img.decode().catch(() => {}); }
+    });
     const stage = el("div", { class: "stage", onclick: () => enterDesk() }, near, lens, rim, tick, ring, hand, el("button", { class: "btn enter", type: "button", text: d.demo.open }));
     stage.addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch") return;
       const r = stage.getBoundingClientRect();
       lens.style.clipPath = "circle(85px at " + (e.clientX - r.left) + "px " + (e.clientY - r.top) + "px)";
       rim.style.transform = "translate(" + (e.clientX - r.left) + "px, " + (e.clientY - r.top) + "px)"; rim.style.opacity = 1;
-      if (!hovering) { hovering = true; far.forEach((img, i) => { img.src = picture(files[i], true); }); drawDesk(); }
+      if (!hovering) { hovering = true; loadLens(); drawDesk(); }
     });
     stage.addEventListener("pointerleave", () => { hovering = false; lens.style.clipPath = ""; rim.style.opacity = 0; drawDesk(); });
     const fills = steps.map(() => el("i"));
@@ -896,8 +910,9 @@
     drawDesk = () => {
       cancelAnimationFrame(frame);
       const here = current === chapters.indexOf("desk");
-      if (!here) held = (still.matches ? 0.9 : WIDE_AT) * STEP;
       run(here && !still.matches && !document.hidden && !hovering && !inDesk);
+      if (!here) held = (still.matches ? 0.9 : WIDE_AT) * STEP;
+      else if (matchMedia("(pointer: fine)").matches) loadLens();
       show();
       if (since == null) return;
       const loop = () => { show(); frame = requestAnimationFrame(loop); };
@@ -925,10 +940,12 @@
 
   // Inside: Desk grows from its place on the page until it fills the window. Its own sidebar changes the screen; the glowing dots say what happens there.
   function inside(d, stage, shot) {
-    let at = 0, from = null;
+    let at = 0, from = null, growing = null, leaving = false;
+    // A closed tab has no picture of its own: the first screen stands behind its frosted pane.
+    const files = d.screens.map((s) => s.file).filter(Boolean), veil = el("div", { class: "veil" }, icon("lock.fill"));
     const image = el("img", { class: "film", alt: "" }), dots = el("div"), name = el("span"), text = document.createTextNode("");
     const tabs = d.screens.map((s, i) => el("button", { class: "place", type: "button", "aria-label": s.label, style: "left:" + s.tab[0] * 100 + "%;top:" + s.tab[1] * 100 + "%", onclick: () => choose(i) }));
-    const sheet = el("div", { class: "sheet" }, image, dots, tabs), pane = el("div", { class: "window" }, sheet);
+    const sheet = el("div", { class: "sheet" }, image, veil, dots, tabs), pane = el("div", { class: "window" }, sheet);
     const close = el("button", { class: "btn quiet", type: "button", text: d.demo.close, onclick: () => leaveDesk() });
     const dim = el("div", { class: "dim", onclick: () => leaveDesk() });
     const words = el("div", { class: "words" }, el("div", { class: "grow" }, el("div", { class: "strong" }, name, text), el("div", { class: "small muted", text: d.demo.hint + " " + d.screensNote })), close);
@@ -937,8 +954,13 @@
 
     function choose(i) {
       at = (i + d.screens.length) % d.screens.length;
-      const s = d.screens[at];
-      image.src = picture(s.file); image.alt = s.label;
+      const s = d.screens[at], file = picture(s.file || files[0]);
+      image.src = file; image.alt = s.file ? s.label : "";
+      sheet.classList.toggle("closed", !s.file);
+      // The dots wait for the picture they belong to.
+      sheet.classList.add("loading");
+      const ready = () => { if (image.getAttribute("src") === file) sheet.classList.remove("loading"); };
+      image.decode().then(ready, ready);
       name.textContent = s.label; text.data = s.text;
       tabs.forEach((tab, j) => tab.setAttribute("aria-pressed", String(j === at)));
       let note = null;
@@ -950,23 +972,24 @@
           note = null;
           if (spot.tick) dot.classList.add("ticked");
           if (again) return;
-          const wide = sheet.clientWidth, half = 118 + 12;
-          note = el("div", { class: "note", text: spot.text, "data-of": spot.text, style: "left:" + (Math.min(Math.max(x * wide, half), wide - half) - 118) + "px;top:" + (y * sheet.clientHeight + 24) + "px" });
+          note = el("div", { class: "note", text: spot.text, "data-of": spot.text, style: "left:clamp(12px, calc(" + x * 100 + "% - 118px), calc(100% - 248px));top:calc(" + y * 100 + "% + 24px)" });
           dots.append(note);
         } }, el("span", { class: "tick", text: "✓" }));
         return dot;
       }));
-      sheet.style.setProperty("--screen", sheet.clientWidth + "px");
     }
     // From the stage's place on the page, with what its camera shows, to the whole screen in the whole window; and back.
     function grow(away) {
+      // Closed while it was still opening: back the way it came.
+      if (growing) { growing.forEach((part) => part.reverse()); return Promise.all(growing.map((part) => part.finished)); }
       const a = stage.getBoundingClientRect(), b = pane.getBoundingClientRect();
       const small = "translate(" + (a.left - b.left) + "px, " + (a.top - b.top) + "px) scale(" + a.width / b.width + ", " + a.height / b.height + ")";
       const timing = { duration: still.matches ? 0 : away ? 380 : 620, easing: away ? "cubic-bezier(.5, 0, .3, 1)" : "cubic-bezier(.25, 1.1, .4, 1)", direction: away ? "reverse" : "normal", fill: "both" };
       const parts = [pane.animate([{ transform: small }, { transform: "none" }], timing), image.animate([{ transform: film(from) }, { transform: "none" }], timing)];
       for (const part of [dim, words]) parts.push(part.animate([{ opacity: 0 }, {}], { ...timing, easing: "ease-out" }));
+      growing = parts;
       root.classList.add("moving");
-      return Promise.all(parts.map((part) => part.finished)).then(() => { parts.forEach((part) => part.cancel()); root.classList.remove("moving"); });
+      return Promise.all(parts.map((part) => part.finished)).then(() => { growing = null; parts.forEach((part) => part.cancel()); root.classList.remove("moving"); });
     }
     const rest = () => [pager, rail];
     enterDesk = () => {
@@ -977,12 +1000,13 @@
       choose(Math.max(0, d.screens.findIndex((screen) => screen.file === s.screen)));
       rest().forEach((part) => { part.inert = true; });
       drawDesk(); close.focus({ preventScroll: true });
-      grow(false).catch(() => {});
+      grow(false).then(() => { files.forEach((file) => { new Image().src = picture(file); }); }, () => {});
     };
     leaveDesk = () => {
-      if (!inDesk) return;
+      if (!inDesk || leaving) return;
+      leaving = true;
       dots.replaceChildren();
-      const end = () => { root.hidden = true; document.body.classList.remove("inside"); rest().forEach((part) => { part.inert = false; }); inDesk = false; stage.querySelector(".enter").focus({ preventScroll: true }); drawDesk(); };
+      const end = () => { leaving = false; root.hidden = true; document.body.classList.remove("inside"); rest().forEach((part) => { part.inert = false; }); inDesk = false; stage.querySelector(".enter").focus({ preventScroll: true }); drawDesk(); };
       grow(true).then(end, end);
     };
     turnDesk = (by) => choose(at + by);
@@ -1020,10 +1044,11 @@
     const month = (text) => { const [y, m] = text.split("-").map(Number); return y * 12 + m - 1; };
     const start = month(tl.from), end = Math.max(month(tl.to), start + 1), pct = (v) => (v - start) / (end - start) * 100 + "%";
     const box = el("div", { class: "timeline", reveal: 2, role: "img", "aria-label": tl.spans.map((x) => x.label).join(", ") }, el("span", { class: "rail" }));
-    tl.spans.forEach((x) => box.append(el("span", { class: "span" + (x.open ? " open" : ""), text: x.label,
-      style: "left:" + pct(month(x.from)) + ";width:calc(" + ((month(x.to) - month(x.from)) / (end - start) * 100) + "% - 2px)" })));
+    // Today's line goes behind the bars, so it never crosses a word.
     const d = new Date(), now = d.getFullYear() * 12 + d.getMonth() + (d.getDate() - 1) / 30;
     if (now >= start && now <= end) box.append(el("span", { class: "today", style: "left:" + pct(now) }, el("span", { class: "caption", text: tl.today }), el("i")));
+    tl.spans.forEach((x) => box.append(el("span", { class: "span" + (x.open ? " open" : ""), text: x.label,
+      style: "left:" + pct(month(x.from)) + ";width:calc(" + ((month(x.to) - month(x.from)) / (end - start) * 100) + "% - 2px)" })));
     return box;
   }
 

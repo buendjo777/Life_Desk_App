@@ -7,7 +7,8 @@ Everything the app says is in **`about/story.json`**. Edit it, then build again.
 
 - A contact row with an empty `"value"` shows a **Placeholder** chip. Fill `"value"` (what is shown) and `"url"` (an `https://` link, or leave it empty).
 - `"symbol"` is an SF Symbol name.
-- Desk screens: `"file"` is a name from `design/screenshots/` without `-light.png`.
+- Desk screens: `"file"` is a name from `design/screenshots/` without `-light.png`. A screen with no `"file"` stays closed.
+- The Desk demo: one step per box of the diagram, and one for the way back. Places (`"look"`, `"tap"`, `"tab"`, `"at"`) are fractions of the screen, across then down.
 - ICAI projects: `"kind"` picks the bench (`ultrasound`, `biosignal` or `balance`); a new kind needs code in `Chapters/Benches.swift`.
 - If the file has a mistake, the app opens with a sentence saying which key is wrong.
 
@@ -24,7 +25,7 @@ swift run AboutJose
 ```bash
 ./scripts/build-web.sh
 ```
-Writes `docs/`: one static page with the same five chapters, the same words (`about/story.json`) and the same colours (read from the app). It works on a phone. Open `docs/index.html` to read it; nothing to install, no server.
+Writes `docs/`: one static page with the same six chapters, the same words (`about/story.json`) and the same colours (read from the app). It works on a phone. Open `docs/index.html` to read it; nothing to install, no server.
 
 **Live at https://buendjo777.github.io/Life_Desk_App/** (GitHub Pages, branch `main`, folder `/docs`, switched on 14 Nov 2026). To update it: change the words, run the script, commit and push to `main`. A test fails if `docs/` is older than the story.
 
@@ -46,5 +47,5 @@ Every chapter, light and dark, at 1440 × 900.
 
 ## Rules it keeps
 - Nothing invented: every fact comes from Jose's own notes. The ECG trace is drawn by the app and says so.
-- No grade average, no student names, no earnings.
+- No grade average, no student names, no earnings. Invented ones look real, so Desk's Tutoring and History tabs stay closed in the demo.
 - No third-party packages, no network calls: links open in the browser, https only.

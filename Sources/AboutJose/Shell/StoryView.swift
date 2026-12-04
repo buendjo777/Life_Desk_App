@@ -219,7 +219,7 @@ private struct StoryBackdrop: View {
                 // In the background it stands still, but stays the same picture.
                 MeshBackdrop(tide: tide, paused: paused)
             } else {
-                BackdropField(tide: tide, speed: t.drift, moving: moves && !paused)
+                BackdropField(tide: tide, speed: t.drift, moving: moves)
             }
         }
             .animation(reader.isSnapshot || reduceMotion ? nil : .easeInOut(duration: t.tideSettle), value: tide)

@@ -201,8 +201,8 @@ struct Story: Decodable {
 
         struct Screen: Decodable, Hashable {
             let label: String
-            /// The tab's snapshot name in `design/screenshots/`, without "-light.png" or "-dark.png".
-            let file: String
+            /// The tab's snapshot name in `design/screenshots/`, without "-light.png" or "-dark.png". A tab that stays closed has none.
+            var file: String?
             /// Its icon in Desk's own sidebar.
             let tab: [Double]
             let text: String
@@ -322,9 +322,14 @@ enum Resources {
     /// The launch sequence, shared with the web copy. Its shader sits beside it in `vendor/`.
     static var intro: URL { find(bundled: "web/intro.html", repo: "web/intro.html") }
 
-    static func screen(_ file: String, dark: Bool) -> URL {
+    /// Each is looked for once: the demo asks for its pictures on every frame.
+    @MainActor private static var screens: [String: URL] = [:]
+    @MainActor static func screen(_ file: String, dark: Bool) -> URL {
         let name = "\(file)-\(dark ? "dark" : "light")"
-        return find(bundled: "screens/\(name).avif", repo: "design/screenshots/\(name).png")
+        if let url = screens[name] { return url }
+        let url = find(bundled: "screens/\(name).avif", repo: "design/screenshots/\(name).png")
+        screens[name] = url
+        return url
     }
 
     /// The story, or a sentence saying what is wrong with the file.

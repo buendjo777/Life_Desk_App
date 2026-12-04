@@ -4,16 +4,19 @@ import DeskKit
 // Small things that respond to the reader, one kind per chapter: a map that lights up, a lens,
 // cards that tilt, a timeline that knows today's date.
 
-/// Each picture is read from disk once.
+/// Each picture is read from disk once. A Desk screen takes about 20 MB, so only the last few are kept.
 @MainActor
 final class ImageCache {
     static let shared = ImageCache()
-    private var images: [URL: NSImage] = [:]
+    private let images = NSCache<NSURL, NSImage>()
+
+    private init() { images.totalCostLimit = 160_000_000 }
 
     func image(_ url: URL) -> NSImage? {
-        if let image = images[url] { return image }
-        let image = NSImage(contentsOf: url)
-        images[url] = image
+        if let image = images.object(forKey: url as NSURL) { return image }
+        guard let image = NSImage(contentsOf: url) else { return nil }
+        let pixels = image.representations.first.map { $0.pixelsWide * $0.pixelsHigh } ?? 0
+        images.setObject(image, forKey: url as NSURL, cost: pixels * 4)
         return image
     }
 }
@@ -114,6 +117,15 @@ struct PlanTimeline: View {
             let scale = proxy.size.width / (end - start)
             ZStack(alignment: .topLeading) {
                 Capsule().fill(t.line).frame(height: t.timelineBar).offset(y: t.sp20)
+                // Today's line goes behind the bars, so it never crosses a word.
+                if now >= start && now <= end {
+                    VStack(spacing: t.sp2) {
+                        Text(verbatim: timeline.today).style(\.caption, \.ink).fixedSize()
+                        Rectangle().fill(t.ink).frame(width: t.stroke, height: t.timelineBar + t.sp16)
+                    }
+                    .frame(width: t.sp32 + t.sp32)
+                    .offset(x: (now - start) * scale - t.sp32, y: -t.sp4)
+                }
                 ForEach(timeline.spans, id: \.self) { span in
                     let from = ((month(span.from) ?? start) - start) * scale
                     let to = ((month(span.to) ?? end) - start) * scale
@@ -124,14 +136,6 @@ struct PlanTimeline: View {
                             Text(verbatim: span.label).style(\.chip, \.onFocus).padding(.leading, t.sp10).lineLimit(1)
                         }
                         .offset(x: from, y: t.sp20)
-                }
-                if now >= start && now <= end {
-                    VStack(spacing: t.sp2) {
-                        Text(verbatim: timeline.today).style(\.caption, \.ink).fixedSize()
-                        Rectangle().fill(t.ink).frame(width: t.stroke, height: t.timelineBar + t.sp8)
-                    }
-                    .frame(width: t.sp32 + t.sp32)
-                    .offset(x: (now - start) * scale - t.sp32)
                 }
             }
         }

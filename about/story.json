@@ -191,7 +191,7 @@
           "synthetic": 0.9279
         }
       ],
-      "caption": "EfficientNet-B0 under cross-validation grouped by patient: no record is in both training and test.",
+      "caption": "EfficientNet-B0 under cross-validation grouped by patient: no record is in both training and test. An earlier run reached an accuracy of 0.866.",
       "baselineTitle": "The baseline that won",
       "baseline": "Fourteen R-R interval statistics, with no wavelet transform, reach an AUC of 0.9767 and beat the CNN. Atrial fibrillation is irregular timing, and those statistics measure it directly."
     }
@@ -199,14 +199,14 @@
   "icai": {
     "rail": "ICAI",
     "headline": "Three labs worth opening.",
-    "note": "Team lab projects from four years at ICAI.",
+    "note": "Lab projects from the fourth year at ICAI.",
     "hint": "← → to turn · Return to open · Esc to close",
     "openLabel": "Open the bench",
     "closeLabel": "Close",
     "projects": [
       {
         "kind": "ultrasound",
-        "course": "Circuitos Microelectrónicos II · Final project · April 2026",
+        "course": "Circuitos Microelectrónicos II · Final project, in a pair · April 2026",
         "title": "An ultrasonic obstacle detector, stage by stage",
         "summary": "A 40 kHz pulse-echo chain: send a burst, catch the echo, make it readable.",
         "tools": [
@@ -225,7 +225,7 @@
           },
           {
             "title": "Amplify and filter",
-            "detail": "A non-inverting amplifier and a Sallen-Key band-pass: Q≈2, gain 20–50, on a TL084."
+            "detail": "A non-inverting amplifier and a Sallen-Key band-pass, Q≈2, on a TL084."
           },
           {
             "title": "Detect",
@@ -241,7 +241,7 @@
           ],
           "captions": [
             "The transmitter sends a short 40 kHz burst.",
-            "The echo comes back at about 30 mV, close to the noise.",
+            "The echo comes back at about 30 mV, peak to peak.",
             "Amplified and band-passed: about 10 V peak to peak.",
             "Rectified and low-pass filtered: the envelope of the echo."
           ],
@@ -294,25 +294,25 @@
       {
         "kind": "balance",
         "course": "Control Digital · 4th year",
-        "title": "Keeping a two-wheeled vehicle upright",
-        "summary": "MATLAB control code for a self-balancing, Segway-type vehicle, with PID and deadbeat controllers.",
+        "title": "Controllers for a self-balancing vehicle",
+        "summary": "A MATLAB tool that designs PID and deadbeat controllers, then tests them on four models of the loop.",
         "tools": [
           "MATLAB",
-          "Simulink",
-          "PID"
+          "PID",
+          "Deadbeat"
         ],
         "facts": [
           {
             "title": "Design",
-            "detail": "P, PI, PD and PID controllers designed by phase and gain margin."
+            "detail": "P, PI, PD and PID controllers, by phase or gain margin."
           },
           {
             "title": "Digital",
-            "detail": "Zero-order-hold discretisation, deadbeat control, state feedback and observers."
+            "detail": "Zero-order-hold discretisation and deadbeat control."
           },
           {
-            "title": "Models",
-            "detail": "Inverted-pendulum models in MATLAB and Simulink."
+            "title": "Test",
+            "detail": "Four models of the loop: analogue, modified analogue, exact digital and mixed."
           }
         ],
         "bench": {
@@ -340,8 +340,7 @@
       },
       {
         "value": "0",
-        "unit": "€",
-        "caption": "Running\ncost"
+        "caption": "Servers"
       },
       {
         "value": "0",
@@ -490,21 +489,19 @@
       },
       {
         "label": "Tutoring",
-        "file": "tutoring",
         "tab": [
           0.0345,
           0.5822
         ],
-        "text": "This month's lessons, hours and payments."
+        "text": "Students, lessons and payments. Private, so closed here."
       },
       {
         "label": "History",
-        "file": "history",
         "tab": [
           0.0345,
           0.6215
         ],
-        "text": "Every year of tutoring, side by side."
+        "text": "Every lesson taught and paid. Private, so closed here."
       },
       {
         "label": "Health",
@@ -513,7 +510,7 @@
           0.0345,
           0.6623
         ],
-        "text": "This week's training: sessions, time, distance."
+        "text": "Training: sessions, time, distance. Waits for a data source."
       },
       {
         "label": "System",
@@ -535,7 +532,7 @@
       }
     ],
     "architectureTitle": "How it works",
-    "architectureNote": "One writer per file · no server · no tokens in the app",
+    "architectureNote": "One writer per file · no tokens in the app",
     "architecture": [
       {
         "title": "Nightly agents",
@@ -652,7 +649,7 @@
     ],
     "timeline": {
       "from": "2026-11",
-      "to": "2027-11",
+      "to": "2028-01",
       "today": "Today",
       "spans": [
         {
@@ -663,7 +660,7 @@
         {
           "label": "Master's",
           "from": "2027-09",
-          "to": "2027-11",
+          "to": "2028-01",
           "open": true
         }
       ]

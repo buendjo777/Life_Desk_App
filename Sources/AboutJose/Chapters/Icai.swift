@@ -55,7 +55,8 @@ struct IcaiChapter: View {
                 .rotation3DEffect(.degrees(-Double(away) * t.carouselTurn * spread), axis: (x: 0, y: 1, z: 0), perspective: t.carouselPerspective)
                 .rotation3DEffect(.degrees(Double(1 - spread) * t.carouselTilt), axis: (x: 1, y: 0, z: 0), perspective: t.carouselPerspective)
                 .offset(x: away * t.carouselStep * spread, y: (1 - spread) * away * t.carouselStack)
-                .opacity(facing ? 1 : t.carouselSideOpacity)
+                // Two places away it would slide under the menu.
+                .opacity(facing ? 1 : abs(away) > 1 ? 0 : t.carouselSideOpacity)
                 .zIndex(-Double(abs(away)))
             }
         }

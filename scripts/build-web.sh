@@ -4,6 +4,8 @@
 # docs/ is what GitHub Pages serves (Settings → Pages → main, /docs). Open docs/index.html to read it locally.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# The repo is in iCloud Drive, which moves old build files off the Mac; a build would then wait for each of them.
+export SWIFTPM_BUILD_DIR="${SWIFTPM_BUILD_DIR:-$HOME/Library/Caches/AboutJose}"
 
 swift build --product AboutJose
 BIN="$(swift build --show-bin-path)/AboutJose"
@@ -19,6 +21,11 @@ cp web/intro.html "$OUT/intro.html"
 cp -R web/vendor "$OUT/vendor"
 NORMAL="$(sed -n '/"images"/,/\]/s/^ *"\([^"]*\)",*$/\1/p' about/story.json | head -1)"
 printf 'window.INTRO_IMAGE = "data:image/jpeg;base64,%s";\n' "$(base64 < "about/thesis/$NORMAL.jpg" | tr -d '\n')" > "$OUT/intro-image.js"
+# The tab shows the app's own icon.
+ICON="$(mktemp -d)"
+trap 'rm -rf "$ICON"' EXIT
+"$BIN" --render-icon "$ICON/app.iconset" >/dev/null 2>&1
+cp "$ICON/app.iconset/icon_32x32@2x.png" "$OUT/icon.png"
 # GitHub Pages would otherwise run the folder through Jekyll.
 touch "$OUT/.nojekyll"
 

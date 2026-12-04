@@ -79,6 +79,8 @@ extension Theme {
     /// Sizes in Desk's own screens, as shares of the screen: a task's round box, and an icon of its sidebar.
     var tickShare: CGFloat { 0.0236 }
     var tabShare: CGSize { CGSize(width: 0.0361, height: 0.04) }
+    /// How much of a Desk screen is not its sidebar.
+    var deskRoom: Double { 0.93 }
     /// The arrows of the diagram: their length, the way back's depth, how strongly they show at rest, and the signal.
     var wire: CGFloat { 84 }
     var wayBack: CGFloat { 30 }

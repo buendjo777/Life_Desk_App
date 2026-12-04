@@ -29,11 +29,11 @@ final class StoryTests: XCTestCase {
         XCTAssertNil(Web.url("file:///etc/passwd"))
         XCTAssertNil(Web.url("http://example.com"))
         for contact in story.next.contact where !contact.url.isEmpty { XCTAssertNotNil(Web.url(contact.url), contact.label) }
-        for screen in story.desk.screens {
-            for dark in [false, true] {
-                XCTAssertTrue(FileManager.default.fileExists(atPath: Resources.screen(screen.file, dark: dark).path), screen.file)
-            }
+        for file in story.desk.screens.compactMap(\.file) {
+            for dark in [false, true] { XCTAssertTrue(FileManager.default.fileExists(atPath: Resources.screen(file, dark: dark).path), file) }
         }
+        // Students and earnings stay out, invented ones too.
+        XCTAssertEqual(story.desk.screens.filter { $0.file == nil }.map(\.label), ["Tutoring", "History"])
     }
 
     /// The web copy in docs/ carries the same words as the app. If this fails, run scripts/build-web.sh.
@@ -117,7 +117,7 @@ final class StoryTests: XCTestCase {
     /// The Desk demo: its camera glides without a jump and never leaves the screen, and whatever it clicks is in view.
     func testTheDeskDemoGlidesAndShowsWhatItClicks() throws {
         let desk = try story().desk
-        let files = Set(desk.screens.map(\.file))
+        let files = Set(desk.screens.compactMap(\.file))
         // One step per box of the diagram, and one for the line back.
         XCTAssertEqual(desk.demo.steps.count, desk.architecture.count + 1)
         for step in desk.demo.steps { XCTAssertTrue(files.contains(step.screen), step.screen) }
@@ -183,7 +183,7 @@ final class StoryTests: XCTestCase {
                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.alphaValue = 0
-        window.contentView = NSHostingView(rootView: StoryView().environment(reader).environment(\.colorScheme, .dark))
+        window.contentView = NSHostingView(rootView: StoryView().environment(reader).environment(\.colorScheme, .dark).environment(\.controlActiveState, .key))
         _ = NSApplication.shared
         window.orderFrontRegardless()
         window.contentView?.layoutSubtreeIfNeeded()

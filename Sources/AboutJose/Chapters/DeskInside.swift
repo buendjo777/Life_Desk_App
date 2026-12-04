@@ -7,6 +7,7 @@ struct DeskInside: View, Animatable {
     @Environment(Reader.self) private var reader
     @Environment(\.theme) private var t
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 0 on the page, 1 filling the window.
     var grown: Double
 
@@ -27,14 +28,17 @@ struct DeskInside: View, Animatable {
                     t.canvas.opacity(t.insideDim * open)
                         .contentShape(Rectangle())
                         .onTapGesture { reader.deskOpen = false }
-                    DeskFilm(file: screen.file, dark: scheme == .dark, camera: reader.demo.shot().camera.towards(.wide, open), size: rect.size)
-                        .id(screen.file)
+                    // A closed tab has no picture of its own: the first screen stands behind its frosted pane.
+                    DeskFilm(file: screen.file ?? desk.screens.lazy.compactMap(\.file).first ?? "", dark: scheme == .dark,
+                             camera: reader.demo.shot().camera.towards(.wide, open), size: rect.size)
+                        .id(screen.label)
                         .transition(.opacity)
-                        .overlay { if open > 0.9 { InsideControls(screen: screen, size: rect.size).id(screen.file) } }
+                        .overlay(alignment: .trailing) { if screen.file == nil { closed.frame(width: rect.width * t.deskRoom) } }
+                        .overlay { if open > 0.9 { InsideControls(screen: screen, size: rect.size).id(screen.label) } }
                         .clipShape(RoundedRectangle(cornerRadius: t.radiusCard))
                         .overlay(RoundedRectangle(cornerRadius: t.radiusCard).strokeBorder(t.glassEdge, lineWidth: t.hairline))
-                        .shadow(color: .black.opacity(t.depthShadowOpacity), radius: t.depthShadow, y: t.depthShadowY)
-                        .animation(.easeOut(duration: t.entrance), value: screen.file)
+                        .shadow(color: .black.opacity(scheme == .dark ? t.depthShadowOpacity : t.depthShadowOpacity / 2), radius: t.depthShadow, y: t.depthShadowY)
+                        .animation(reduceMotion ? nil : .easeOut(duration: t.entrance), value: screen.label)
                         // The copy on the page takes over at the very end of the way back.
                         .opacity(min(open * 8, 1))
                         .position(x: rect.midX, y: rect.midY)
@@ -55,6 +59,14 @@ struct DeskInside: View, Animatable {
         let full = CGRect(x: (room.width - height * t.screenAspect) / 2, y: t.sceneTop, width: height * t.screenAspect, height: height)
         func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * grown }
         return CGRect(x: mix(stage.minX, full.minX), y: mix(stage.minY, full.minY), width: mix(stage.width, full.width), height: mix(stage.height, full.height))
+    }
+
+    private var closed: some View {
+        ZStack {
+            Rectangle().fill(.regularMaterial)
+            Image(systemName: "lock.fill").font(.system(size: t.sp32, weight: .semibold)).foregroundStyle(t.inkMuted)
+        }
+        .accessibilityHidden(true)
     }
 
     private func words(_ desk: Story.DeskCase, _ screen: Story.DeskCase.Screen) -> some View {
@@ -90,16 +102,16 @@ private struct InsideControls: View {
                 let at = Camera.wide.place(tab.tab, in: size)
                 Button { reader.deskScreen = index } label: {
                     RoundedRectangle(cornerRadius: t.radiusNav * size.height / t.designSize.height)
-                        .strokeBorder(hovered == tab.file ? t.focus : .clear, lineWidth: t.stroke)
+                        .strokeBorder(hovered == tab.label || (tab == screen && tab.file == nil) ? t.focus : .clear, lineWidth: t.stroke)
                         .frame(width: size.width * t.tabShare.width, height: size.height * t.tabShare.height)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .onHover { hovered = $0 ? tab.file : hovered == tab.file ? nil : hovered }
+                .onHover { hovered = $0 ? tab.label : hovered == tab.label ? nil : hovered }
                 .accessibilityLabel(Text(verbatim: tab.label))
-                .accessibilityAddTraits(tab.file == screen.file ? .isSelected : [])
+                .accessibilityAddTraits(tab == screen ? .isSelected : [])
                 .position(at)
-                if hovered == tab.file {
+                if hovered == tab.label {
                     note(tab.label)
                         .fixedSize()
                         .frame(width: 0, alignment: .leading)
@@ -116,7 +128,7 @@ private struct InsideControls: View {
                         } else {
                             Beacon(still: reduceMotion)
                         }
-                        Sparks(trigger: ticked.contains(spot) ? 1 : 0)
+                        if !reduceMotion { Sparks(trigger: ticked.contains(spot) ? 1 : 0) }
                     }
                     .frame(width: t.spot, height: t.spot)
                     .contentShape(Circle())
