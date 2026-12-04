@@ -9,6 +9,9 @@ struct StoryView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var keysFocused: Bool
+    /// The launch sequence is on screen; `introDark` is its dark cover, there from the first frame until the word starts to leave.
+    @State private var introOn = false
+    @State private var introDark = true
 
     var body: some View {
         let t = Theme(scheme: scheme, palette: reader.palette, solid: reduceTransparency || contrast == .increased)
@@ -31,6 +34,19 @@ struct StoryView: View {
                     .padding(.bottom, t.sp16)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
+            if introOn {
+                ZStack {
+                    IntroScene.night.opacity(introDark ? 1 : 0)
+                    IntroScene(intro: reader.story.intro, picture: reader.story.thesis.transform.images.first,
+                               reveal: revealAfterIntro, done: endIntro)
+                }
+                .transition(.opacity)
+                .task {
+                    // Whatever happens inside it, the story comes back.
+                    try? await Task.sleep(for: .seconds(9))
+                    endIntro()
+                }
+            }
         }
         .background { StoryBackdrop() }
         .background(t.canvas)
@@ -44,7 +60,11 @@ struct StoryView: View {
         .focused($keysFocused)
         .onAppear {
             keysFocused = true
-            reader.started = true
+            if reader.intro && !reduceMotion && !reader.isSnapshot {
+                introOn = true
+            } else {
+                reader.started = true
+            }
         }
         .onKeyPress(keys: [.downArrow, .pageDown, .space]) { _ in turn(1) }
         .onKeyPress(keys: [.upArrow, .pageUp]) { _ in turn(-1) }
@@ -62,6 +82,19 @@ struct StoryView: View {
             return .handled
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: t.pageTurn), value: reader.chapter)
+    }
+
+    /// The word is leaving: the Opening plays its entrance under it.
+    private func revealAfterIntro() {
+        withAnimation(.easeIn(duration: 0.6)) { introDark = false }
+        reader.started = true
+    }
+
+    private func endIntro() {
+        guard introOn else { return }
+        reader.started = true
+        introOn = false
+        keysFocused = true
     }
 
     private func side(_ by: Int) -> KeyPress.Result {

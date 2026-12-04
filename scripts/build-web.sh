@@ -14,6 +14,11 @@ mkdir -p "$OUT/screens"
 # The real figures from the thesis.
 cp -R about/thesis "$OUT/thesis"
 cp web/index.html "$OUT/index.html"
+# The launch sequence, the shader it uses (with its licence), and its picture inlined so it also works opened from disk.
+cp web/intro.html "$OUT/intro.html"
+cp -R web/vendor "$OUT/vendor"
+NORMAL="$(sed -n '/"images"/,/\]/s/^ *"\([^"]*\)",*$/\1/p' about/story.json | head -1)"
+printf 'window.INTRO_IMAGE = "data:image/jpeg;base64,%s";\n' "$(base64 < "about/thesis/$NORMAL.jpg" | tr -d '\n')" > "$OUT/intro-image.js"
 # GitHub Pages would otherwise run the folder through Jekyll.
 touch "$OUT/.nojekyll"
 

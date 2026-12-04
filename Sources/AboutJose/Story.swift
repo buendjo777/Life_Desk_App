@@ -2,10 +2,17 @@ import Foundation
 
 /// The words of the story, read from `about/story.json`. The layout is code; every sentence is in that file.
 struct Story: Decodable {
+    /// The launch sequence: the line under the flight, and the word that rises in liquid metal.
+    struct Intro: Decodable {
+        let line: String
+        let word: String
+    }
+
     let name: String
     let hint: String
     /// Shown where a contact field is still empty.
     let placeholder: String
+    let intro: Intro
     let opening: Opening
     let thesis: Thesis
     let icai: Icai
@@ -271,8 +278,8 @@ enum Resources {
         find(bundled: "thesis/\(file).jpg", repo: "about/thesis/\(file).jpg")
     }
 
-    /// The 3D scalogram scene (groundwork for the launch sequence), shared with the web copy.
-    static var terrain: URL { find(bundled: "terrain.html", repo: "web/terrain.html") }
+    /// The launch sequence, shared with the web copy. Its shader sits beside it in `vendor/`.
+    static var intro: URL { find(bundled: "web/intro.html", repo: "web/intro.html") }
 
     static func screen(_ file: String, dark: Bool) -> URL {
         let name = "\(file)-\(dark ? "dark" : "light").png"

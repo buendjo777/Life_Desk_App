@@ -16,6 +16,10 @@ cp "$BIN" "$APP/Contents/MacOS/AboutJose"
 cp scripts/AboutJose-Info.plist "$APP/Contents/Info.plist"
 cp about/story.json "$APP/Contents/Resources/story.json"
 cp -R about/thesis "$APP/Contents/Resources/thesis"
+# The launch sequence and the shader it uses (with its licence). The app hands it its words and picture itself.
+mkdir -p "$APP/Contents/Resources/web"
+cp web/intro.html "$APP/Contents/Resources/web/intro.html"
+cp -R web/vendor "$APP/Contents/Resources/web/vendor"
 
 # The Desk screens the story names, light and dark, at half size: the app shows them small.
 for FILE in $(sed -n 's/.*"file": *"\([^"]*\)".*/\1/p' about/story.json); do

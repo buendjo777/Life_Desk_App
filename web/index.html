@@ -135,6 +135,9 @@
   .lab .words { width: 250px; flex: none; display: flex; flex-direction: column; gap: 10px; }
   .lab .words .spring { flex: 1 1 auto; }
   .lab .words .go { font-size: 10px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; color: var(--focus); }
+  .intro { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 100; background: #04060D; transition: background-color .6s ease-in; }
+  .intro.clear { background-color: rgba(4, 6, 13, 0); }
+  body.intro-on [data-reveal] { opacity: 0 !important; transition: none !important; }
   .wipe { position: relative; flex: 1 1 0; min-width: 0; border-radius: 15px; overflow: hidden; cursor: ew-resize; touch-action: none; }
   .wipe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
   .wipe .top { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
@@ -944,6 +947,29 @@
   applyLook();
   // The first scene plays its entrance too.
   requestAnimationFrame(() => requestAnimationFrame(() => arrive(0)));
+
+  // The launch sequence (intro.html) over the page, once per visit, never with Reduce Motion.
+  // The Opening's entrance waits for it; it is removed when it says it is done, so nothing keeps running.
+  (() => {
+    let seen = false;
+    try { seen = sessionStorage.getItem("intro") === "seen"; sessionStorage.setItem("intro", "seen"); } catch (e) { seen = false; }
+    if (seen || still.matches) return;
+    const hero = document.querySelector(".hero").getBoundingClientRect();
+    const where = [hero.left / innerWidth, hero.top / innerHeight, hero.width / innerWidth, hero.height / innerHeight].map((v) => v.toFixed(4)).join(",");
+    const frame = el("iframe", { class: "intro", src: "intro.html#" + where, title: story.intro.line, tabindex: "-1" });
+    document.body.classList.add("intro-on");
+    document.body.append(frame);
+    const end = () => { document.body.classList.remove("intro-on"); frame.remove(); window.removeEventListener("message", heard); };
+    function heard(e) {
+      if (e.source !== frame.contentWindow || !e.data) return;
+      if (e.data.reveal) { document.body.classList.remove("intro-on"); frame.classList.add("clear"); }
+      if (e.data.done) end();
+    }
+    window.addEventListener("message", heard);
+    frame.addEventListener("load", () => frame.contentWindow.focus());
+    // Whatever happens inside it, the page comes back.
+    setTimeout(end, 9000);
+  })();
 })();
 </script>
 </body>

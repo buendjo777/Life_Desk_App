@@ -33,6 +33,8 @@ final class Reader {
     let today: Date
     /// False until the window is on screen, so the first scene plays its entrance too.
     var started = false
+    /// Play the launch sequence before the first scene. Off unless AboutApp turns it on, so snapshots and tests never play it.
+    var intro = false
     var palette: Palette {
         didSet { defaults?.set(palette.rawValue, forKey: Keys.palette) }
     }

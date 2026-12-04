@@ -2,6 +2,10 @@
   "name": "José Alberto Buendía",
   "hint": "Scroll, or press ↓",
   "placeholder": "Placeholder",
+  "intro": {
+    "line": "Ten seconds of a real heartbeat",
+    "word": "JOSÉ"
+  },
   "opening": {
     "rail": "Opening",
     "line": "Engineer aiming at MedTech: AI applied to medicine, in biomedical data, devices and software.",

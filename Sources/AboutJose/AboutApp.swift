@@ -14,7 +14,9 @@ struct AboutApp: App {
         init() {
             switch Resources.loadStory() {
             case .success(let story):
-                reader = Reader(story: story, defaults: .standard)
+                let reader = Reader(story: story, defaults: .standard)
+                reader.intro = true
+                self.reader = reader
                 problem = nil
             case .failure(let error):
                 reader = nil
