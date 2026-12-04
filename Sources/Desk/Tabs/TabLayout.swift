@@ -90,6 +90,15 @@ enum TabLayout {
             DeskSection("history.years", "By year", width: 394) { YearTotals() },
             DeskSection("history.students", "By student", width: 394) { StudentTotals() },
         ]
+        case .finance: [
+            DeskSection("finance.balance", "Balance", width: 197) { FinanceStat(kind: .balance) },
+            DeskSection("finance.spent", "Spent this month", width: 197) { FinanceStat(kind: .spent) },
+            DeskSection("finance.received", "Received this month", width: 197) { FinanceStat(kind: .received) },
+            DeskSection("finance.usual", "Usual month", width: 197) { FinanceStat(kind: .usual) },
+            DeskSection("finance.months", "Monthly spending") { SpendingBars() },
+            DeskSection("finance.places", "Where it goes", width: 394) { TopPlaces() },
+            DeskSection("finance.payments", "Payments", width: 394) { RecentPayments() },
+        ]
         case .health: [
             DeskSection("health.sessions", "Sessions", width: 197) { HealthStat(kind: .sessions) },
             DeskSection("health.time", "Time", width: 197) { HealthStat(kind: .time) },

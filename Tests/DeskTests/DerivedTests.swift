@@ -350,6 +350,29 @@ final class DerivedTests: XCTestCase {
         XCTAssertNil(Derived.change(90, from: 0))
     }
 
+    func testFinanceAddsUpOnlyItsOwnCurrency() {
+        XCTAssertTrue(d.hasFinanceData)
+        var data = VaultData()
+        data.cal = d.cal
+        func pay(_ id: String, _ date: String, _ amount: Double, _ name: String = "Cafe", _ currency: String = "EUR", own: Bool? = nil) -> Transaction {
+            Transaction(id: id, date: date, amount: amount, currency: currency, name: name, own: own)
+        }
+        XCTAssertFalse(Derived(data: data, now: demoNow).hasFinanceData)
+        data.finance.transactions = [
+            pay("1", "2026-08-20", -999), pay("2", "2026-09-02", -100), pay("3", "2026-10-02", -200, "Shop"),
+            pay("4", "2026-11-01", -30), pay("5", "2026-11-02", 50), pay("6", "2026-11-02", -70, "Diner", "USD"),
+            pay("7", "2026-11-03", -500, own: true),
+        ]
+        let money = Derived(data: data, now: demoNow)
+        XCTAssertEqual(money.moneyThisMonth.spent, 30)
+        XCTAssertEqual(money.moneyThisMonth.received, 50)
+        // August is where the history starts, so it may be partial; November is not over.
+        XCTAssertEqual(money.usualSpending, 150)
+        XCTAssertEqual(money.topPlaces.map(\.key), ["Cafe", "Shop"])
+        XCTAssertEqual(money.recentPayments.first?.id, "7")
+        XCTAssertEqual(money.money(5, in: "USD"), "5 USD")
+    }
+
     func testWhatsAppMessageUsesTheTutoringLocale() throws {
         let payment = try XCTUnwrap(d.waitingForPayment.first)
         let reminder = try XCTUnwrap(d.tutoringMessage(for: payment, reminder: true))

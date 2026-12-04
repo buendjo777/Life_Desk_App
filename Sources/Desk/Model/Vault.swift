@@ -54,6 +54,7 @@ struct VaultData {
     /// Demo: `calendar/events.json`. Live: filled from EventKit by the store.
     var events: [CalEvent] = []
     var tutoring = Tutoring()
+    var finance = Finance()
     /// Trusted Markdown from Jose's own docs (the two master's docs and each project's `doc:`), by path,
     /// with wikilinks already shown as plain text.
     var docs: [String: String] = [:]
@@ -80,6 +81,8 @@ struct VaultData {
     static let lessonsFile = "tutoring/lessons.csv"
     static let lessonDatesFile = "tutoring/lesson-dates.csv"
     static let paymentsArchiveFile = "tutoring/payments-archive.csv"
+    static let transactionsFile = "finance/transactions.jsonl"
+    static let bankAccountsFile = "finance/accounts.json"
     static let templateFile = "tutoring/template.md"
     static let reminderTemplateFile = "tutoring/template-reminder.md"
     /// The demo vault's optional numbers for the Portfolio tab.
@@ -162,6 +165,9 @@ extension VaultData {
         }
         if let text = reader.text(decisionsFile) { data.decisions = Parse.lines(Decision.self, text, cal) }
         if let text = reader.text(eventsFile) { data.events = Parse.array(CalEvent.self, text, cal) ?? [] }
+
+        if let text = reader.text(transactionsFile) { data.finance.transactions = Parse.lines(Transaction.self, text, cal) }
+        if let text = reader.text(bankAccountsFile) { data.finance.bank = Parse.json(BankAccounts.self, text, cal) ?? BankAccounts() }
 
         if let text = read(studentsFile) { data.tutoring.students = Parse.students(text) }
         if let text = reader.text(paymentsFile) { data.tutoring.payments = Parse.payments(text, cal) }

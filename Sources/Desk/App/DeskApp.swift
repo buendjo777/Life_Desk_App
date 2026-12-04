@@ -51,7 +51,7 @@ struct DeskCommands: Commands {
         CommandMenu("Go") {
             ForEach(store.visibleTabs) { tab in
                 Button(tab.title) { store.show(tab) }
-                    .keyboardShortcut(KeyEquivalent(Character(String(tab.shortcut))), modifiers: .command)
+                    .keyboardShortcut(tab.shortcut.map { KeyboardShortcut(KeyEquivalent(Character(String($0))), modifiers: .command) })
             }
             Divider()
             Button(Tab.portfolio.title) { store.show(.portfolio) }
