@@ -54,6 +54,7 @@ struct StoryView: View {
         .environment(\.theme, t)
         .environment(\.motionOn, !reader.isSnapshot)
         .environment(\.offscreen, reader.isSnapshot)
+        .environment(\.liquidGlass, true)
         .preferredColorScheme(reader.isSnapshot ? nil : reader.appearance.scheme)
         .focusable()
         .focusEffectDisabled()
@@ -204,9 +205,13 @@ private struct StoryBackdrop: View {
 private struct ChapterRail: View {
     @Environment(Reader.self) private var reader
     @Environment(\.theme) private var t
+    @Environment(\.liquidActive) private var liquidActive
+    @Namespace private var drops
     @State private var hovered: Chapter?
 
     var body: some View {
+        // With Liquid Glass, the current chapter is one drop that slides and stretches to the next.
+        LiquidContainer(spacing: t.sp4) {
         VStack(alignment: .leading, spacing: t.sp4) {
             ForEach(Chapter.allCases) { chapter in
                 let current = chapter == reader.chapter
@@ -220,7 +225,9 @@ private struct ChapterRail: View {
                     }
                     .padding(.horizontal, t.sp10)
                     .frame(height: t.navRow)
-                    .background(current ? t.selection : hovered == chapter ? t.raised : .clear, in: RoundedRectangle(cornerRadius: t.radiusNav))
+                    .background(current && !liquidActive ? t.selection : hovered == chapter && !current ? t.raised : .clear,
+                                in: RoundedRectangle(cornerRadius: t.radiusNav))
+                    .modifier(RailDrop(current: current && liquidActive, tint: t.focus.opacity(0.22), namespace: drops))
                     .contentShape(RoundedRectangle(cornerRadius: t.radiusNav))
                 }
                 .buttonStyle(.plain)
@@ -231,9 +238,10 @@ private struct ChapterRail: View {
                 .padding(.horizontal, t.sp10)
                 .padding(.top, t.sp8)
         }
+        }
         .padding(t.sp10)
         .frame(width: t.storyRail)
-        .glass(radius: t.radiusPanel, lifts: false)
+        .glass(radius: t.radiusPanel, lifts: false, liquid: false)
         .deskAnimation(hovered)
     }
 }
@@ -242,9 +250,12 @@ private struct ChapterRail: View {
 private struct LookControls: View {
     @Environment(Reader.self) private var reader
     @Environment(\.theme) private var t
+    @Environment(\.liquidActive) private var liquidActive
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        // With Liquid Glass, each control is a drop, and neighbours merge.
+        LiquidContainer(spacing: t.sp8) {
         HStack(spacing: t.sp8) {
             ForEach(Palette.allCases) { palette in
                 let look = Theme(scheme: scheme, palette: palette)
@@ -256,6 +267,8 @@ private struct LookControls: View {
                         .overlay(Circle().fill(look.focus).frame(width: t.swatchCore, height: t.swatchCore))
                         .overlay(Circle().strokeBorder(current ? t.ink : t.line, lineWidth: current ? t.stroke : t.hairline))
                         .frame(width: t.swatch, height: t.swatch)
+                        .padding(liquidActive ? t.sp4 : 0)
+                        .liquid(in: Circle())
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -267,6 +280,7 @@ private struct LookControls: View {
                 reader.appearance = scheme == .dark ? .light : .dark
             }
             .padding(.leading, t.sp4)
+        }
         }
         .deskAnimation(reader.palette)
     }
@@ -280,5 +294,20 @@ private struct ScrollHint: View {
     var body: some View {
         Text(verbatim: reader.story.hint).style(\.small, \.inkMuted)
             .accessibilityHidden(true)
+    }
+}
+
+/// The current chapter's drop of Liquid Glass, shared by every row so it moves between them.
+private struct RailDrop: ViewModifier {
+    let current: Bool
+    let tint: Color
+    let namespace: Namespace.ID
+
+    func body(content: Content) -> some View {
+        if current {
+            content.liquid(in: RoundedRectangle(cornerRadius: Theme().radiusNav), tint: tint, id: "chapter", namespace: namespace)
+        } else {
+            content
+        }
     }
 }

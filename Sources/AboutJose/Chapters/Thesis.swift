@@ -24,7 +24,7 @@ struct ThesisChapter: View {
             .padding(t.sp16)
             .frame(maxWidth: .infinity)
             .frame(height: t.labHeight)
-            .glass(lifts: false)
+            .glass(lifts: false, liquid: false)
             .id(station)
             .transition(.opacity)
             .reveal(2)
@@ -57,7 +57,7 @@ struct ThesisChapter: View {
                     }
                     .padding(t.sp12)
                     .frame(maxWidth: .infinity, minHeight: t.stationHeight, maxHeight: .infinity, alignment: .topLeading)
-                    .glass(radius: t.radiusRow, fill: chosen ? t.raised : t.surface)
+                    .glass(radius: t.radiusRow, fill: chosen ? t.raised : t.surface, tint: chosen ? t.focus.opacity(0.2) : nil)
                     .overlay(RoundedRectangle(cornerRadius: t.radiusRow).strokeBorder(chosen ? t.focus : .clear, lineWidth: t.hairline))
                     .contentShape(RoundedRectangle(cornerRadius: t.radiusRow))
                 }
@@ -84,7 +84,7 @@ struct ThesisChapter: View {
         .foregroundStyle(t.ink)
         .padding(.horizontal, t.sp20)
         .padding(.vertical, t.sp12)
-        .glass()
+        .glass(liquid: false)
     }
 }
 
@@ -289,7 +289,7 @@ private struct ClassifierStation: View {
             .padding(t.sp16)
             .frame(width: t.labWords + t.sp32, alignment: .leading)
             .frame(maxHeight: .infinity)
-            .glass(radius: t.radiusRow, fill: t.raised)
+            .glass(radius: t.radiusRow, fill: t.raised, liquid: false)
         }
         .deskAnimation(synthetic)
     }

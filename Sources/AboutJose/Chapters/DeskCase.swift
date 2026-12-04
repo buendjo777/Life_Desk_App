@@ -65,14 +65,14 @@ struct DeskChapter: View {
                     }
                     .padding(t.sp12)
                     .frame(maxWidth: .infinity, minHeight: t.sp32 + t.sp32, maxHeight: .infinity, alignment: .topLeading)
-                    .glass(radius: t.radiusRow, fill: t.raised)
+                    .glass(radius: t.radiusRow, fill: t.raised, liquid: false)
                     .accessibilityElement(children: .combine)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(t.sp16)
-        .glass(lifts: false)
+        .glass(lifts: false, liquid: false)
     }
 }
 
@@ -109,7 +109,7 @@ private struct DeskScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(t.sp4)
-        .glass(radius: t.radiusRow, lifts: false)
+        .glass(radius: t.radiusRow, lifts: false, liquid: false)
         .id(url)
         .transition(.opacity)
         .deskAnimation(url)

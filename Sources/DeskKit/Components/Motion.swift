@@ -4,20 +4,32 @@ import SwiftUI
 // sets `motionOn` to false (Desk: in snapshots, and when Motion is switched off in Customise).
 
 /// Glass: a translucent fill, a lit edge, and on hover a small rise with a shadow.
+/// Where the app switched Liquid Glass on (and `liquid` is true), Apple's own glass instead; `tint` colours it.
 struct Glass: ViewModifier {
     @Environment(\.motionOn) private var motionOn
     @Environment(\.theme) private var t
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.liquidActive) private var liquidActive
     @State private var hovering = false
     var radius: CGFloat?
     var fill: Color?
     /// Rises under the pointer.
     var lifts = true
+    var liquid = true
+    var tint: Color?
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius ?? t.radiusCard)
+        if liquid && liquidActive {
+            content.liquid(in: shape, tint: tint, interactive: lifts)
+        } else {
+            classic(content, shape: shape)
+        }
+    }
+
+    private func classic(_ content: Content, shape: RoundedRectangle) -> some View {
         let lifted = lifts && hovering && motionOn && !reduceMotion
-        content
+        return content
             .background(fill ?? t.surface, in: shape)
             .overlay(shape.strokeBorder(LinearGradient(colors: [t.glassEdge.opacity(lifted ? 1 : 0.55), t.line.opacity(0.4)],
                                                        startPoint: .top, endPoint: .bottom), lineWidth: t.hairline))
@@ -89,8 +101,9 @@ public struct Sparks: View {
 
 public extension View {
     /// A glass surface with a lit edge. `lifts`: it rises under the pointer.
-    func glass(radius: CGFloat? = nil, fill: Color? = nil, lifts: Bool = true) -> some View {
-        modifier(Glass(radius: radius, fill: fill, lifts: lifts))
+    /// `liquid`: may become Liquid Glass where the app switched it on (keep it false for text-heavy panels); `tint` colours that glass.
+    func glass(radius: CGFloat? = nil, fill: Color? = nil, lifts: Bool = true, liquid: Bool = true, tint: Color? = nil) -> some View {
+        modifier(Glass(radius: radius, fill: fill, lifts: lifts, liquid: liquid, tint: tint))
     }
 
     func entrance(_ index: Int) -> some View {

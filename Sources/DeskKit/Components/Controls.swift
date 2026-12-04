@@ -57,6 +57,7 @@ public extension ButtonStyle where Self == DeskButtonStyle {
 /// A 44 pt round `control` button with a symbol. Always carries a VoiceOver label.
 public struct IconButton: View {
     @Environment(\.theme) private var t
+    @Environment(\.liquidActive) private var liquidActive
     let symbol: String
     let label: String
     let action: () -> Void
@@ -73,8 +74,9 @@ public struct IconButton: View {
                 .font(.system(size: t.symbol, weight: .semibold))
                 .foregroundStyle(t.panelText)
                 .frame(width: t.iconButton, height: t.iconButton)
-                .background(t.control, in: Circle())
-                .overlay(Circle().strokeBorder(t.panelBorder, lineWidth: t.hairline))
+                .background(liquidActive ? .clear : t.control, in: Circle())
+                .overlay(Circle().strokeBorder(liquidActive ? .clear : t.panelBorder, lineWidth: t.hairline))
+                .liquid(in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -98,6 +100,8 @@ public struct CountedTabs<ID: Hashable>: View {
     }
 
     @Environment(\.theme) private var t
+    @Environment(\.liquidActive) private var liquidActive
+    @Namespace private var drops
     let items: [Item]
     @Binding var selection: ID
 
@@ -107,6 +111,7 @@ public struct CountedTabs<ID: Hashable>: View {
     }
 
     public var body: some View {
+        LiquidContainer(spacing: t.sp6) {
         HStack(spacing: t.sp6) {
             ForEach(items) { item in
                 let active = item.id == selection
@@ -122,14 +127,17 @@ public struct CountedTabs<ID: Hashable>: View {
                     .style(\.chip, active ? \.onPrimary : \.ink)
                     .padding(.horizontal, t.sp10)
                     .padding(.vertical, t.sp4 + t.hairline)
-                    .background(active ? t.primary : .clear, in: Capsule())
+                    .background(active && !liquidActive ? t.primary : .clear, in: Capsule())
                     .overlay(Capsule().strokeBorder(active ? .clear : t.line, lineWidth: t.hairline))
+                    // With Liquid Glass, the chosen tab is one tinted drop that slides to the next.
+                    .modifier(TabDrop(active: active && liquidActive, tint: t.primary, namespace: drops))
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: item.count.map { "\(item.title), \($0)" } ?? item.title))
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
+        }
         }
         .fixedSize()
         .deskAnimation(selection)
@@ -337,5 +345,20 @@ struct RaisedPanel: ViewModifier {
 public extension View {
     func raisedPanel(radius: CGFloat? = nil, shadow: Bool = false) -> some View {
         modifier(RaisedPanel(radius: radius, shadow: shadow))
+    }
+}
+
+/// The chosen tab's drop of Liquid Glass, shared by every tab so it moves between them.
+private struct TabDrop: ViewModifier {
+    let active: Bool
+    let tint: Color
+    let namespace: Namespace.ID
+
+    func body(content: Content) -> some View {
+        if active {
+            content.liquid(in: Capsule(), tint: tint, id: "chosen", namespace: namespace)
+        } else {
+            content
+        }
     }
 }

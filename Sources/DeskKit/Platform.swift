@@ -10,6 +10,10 @@ private struct OffscreenKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct LiquidGlassKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 public extension EnvironmentValues {
     /// Hover lift, entrances and fill-ins play. An app sets it to false in snapshots or when the reader switches motion off.
     var motionOn: Bool {
@@ -21,6 +25,20 @@ public extension EnvironmentValues {
     var offscreen: Bool {
         get { self[OffscreenKey.self] }
         set { self[OffscreenKey.self] = newValue }
+    }
+
+    /// Use Apple's Liquid Glass (macOS 26) where a component offers it. Off by default, so Desk and every snapshot keep today's glass;
+    /// AboutJose turns it on. Even when on, it is never drawn offscreen (`ImageRenderer` cannot draw it).
+    var liquidGlass: Bool {
+        get { self[LiquidGlassKey.self] }
+        set { self[LiquidGlassKey.self] = newValue }
+    }
+
+    /// Liquid Glass is on, the view is on screen and the system can draw it.
+    var liquidActive: Bool {
+        guard liquidGlass, !offscreen else { return false }
+        if #available(macOS 26, *) { return true }
+        return false
     }
 }
 

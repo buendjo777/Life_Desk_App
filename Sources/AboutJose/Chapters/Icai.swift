@@ -150,7 +150,7 @@ private struct ProjectBench: View {
             Bench(project: project, live: true)
                 .padding(t.sp16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .glass(radius: t.radiusRow, fill: t.surface, lifts: false)
+                .glass(radius: t.radiusRow, fill: t.surface, lifts: false, liquid: false)
         }
         .padding(t.sp24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
