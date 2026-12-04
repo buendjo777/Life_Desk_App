@@ -116,6 +116,8 @@ final class StoryTests: XCTestCase {
 
     /// The real view tree in an offscreen window: choosing a chapter scrolls to it, and scrolling changes the chapter.
     func testChoosingAChapterScrollsAndScrollingChoosesAChapter() throws {
+        // SwiftUI animates the scroll on the display's refresh; with the display asleep the pager never moves.
+        try XCTSkipIf(CGDisplayIsAsleep(CGMainDisplayID()) != 0, "The display is asleep: wake it to run this test.")
         let reader = Reader(story: try story())
         let size = Theme().designSize
         let window = NSWindow(contentRect: NSRect(x: -10_000, y: -10_000, width: size.width, height: size.height),
