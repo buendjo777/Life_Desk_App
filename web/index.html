@@ -24,7 +24,15 @@
     font: 400 14px/1.5 var(--font); color: var(--ink); background: var(--canvas);
     -webkit-font-smoothing: antialiased; overflow: hidden;
   }
-  #backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  #backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  /* The moving backdrop: two soft layers in the palette's colours drift slowly over the field; the lower one rises and warms with the tide.
+     Only transforms move, so the browser never repaints the gradients. Still with Reduce Motion. */
+  #backdrop::before, #backdrop::after { content: ""; position: absolute; inset: -20%; will-change: transform; }
+  #backdrop::before { background: radial-gradient(38% 32% at 36% 28%, var(--drift-cool, transparent), transparent 70%), radial-gradient(26% 26% at 78% 22%, var(--drift-warm, transparent), transparent 70%); animation: drift-a 46s ease-in-out infinite alternate; }
+  #backdrop::after { background: radial-gradient(48% 26% at 52% calc(92% - var(--rise, 0) * 26%), var(--drift-tide, transparent), transparent 72%); animation: drift-b 37s ease-in-out infinite alternate; }
+  @keyframes drift-a { from { transform: translate(-3%, -2%) rotate(-4deg); } to { transform: translate(4%, 3%) rotate(5deg); } }
+  @keyframes drift-b { from { transform: translate(3%, 1%) scale(1); } to { transform: translate(-4%, -2%) scale(1.08); } }
+  @media (prefers-reduced-motion: reduce) { #backdrop::before, #backdrop::after { animation: none; } }
 
   /* The scenes: one scroll, settling on a whole scene. */
   #pager {
@@ -903,6 +911,10 @@
       glow(colors.auroraCool, null, "42%", "10%", "77vw", "55vw"),
       "linear-gradient(" + colors.field.map((c) => css(c)).join(",") + ")",
     ].join(",");
+    backdrop.style.setProperty("--drift-cool", css(colors.auroraCool));
+    backdrop.style.setProperty("--drift-warm", css(colors.auroraWarm));
+    backdrop.style.setProperty("--drift-tide", css(colors.tideLow, 0.5 * mix(colors.tideLow[3], colors.tideHigh[3])));
+    backdrop.style.setProperty("--rise", tide.toFixed(3));
     fill.style.transform = "scaleX(" + progress + ")";
   }
   let queued = false;

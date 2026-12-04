@@ -193,7 +193,13 @@ private struct StoryBackdrop: View {
     var body: some View {
         let tide = t.tideStart + (1 - t.tideStart) * reader.progress
         let moving = !reader.isSnapshot && !reduceMotion && activeState != .inactive && !ProcessInfo.processInfo.isLowPowerModeEnabled
-        BackdropField(tide: tide, speed: t.drift, moving: moving)
+        Group {
+            if moving, #available(macOS 15, *) {
+                MeshBackdrop(tide: tide)
+            } else {
+                BackdropField(tide: tide, speed: t.drift, moving: moving)
+            }
+        }
             .animation(reader.isSnapshot || reduceMotion ? nil : .easeInOut(duration: t.tideSettle), value: tide)
             .ignoresSafeArea()
             .allowsHitTesting(false)
