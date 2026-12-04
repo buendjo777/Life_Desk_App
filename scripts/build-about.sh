@@ -21,10 +21,11 @@ mkdir -p "$APP/Contents/Resources/web"
 cp web/intro.html "$APP/Contents/Resources/web/intro.html"
 cp -R web/vendor "$APP/Contents/Resources/web/vendor"
 
-# The Desk screens the story names, light and dark, at half size: the app shows them small.
+# The Desk screens the story names, light and dark, at full size: the demo zooms into them.
 for FILE in $(sed -n 's/.*"file": *"\([^"]*\)".*/\1/p' about/story.json); do
+  [ -f "design/screenshots/$FILE-dark.png" ] || continue
   for SCHEME in light dark; do
-    sips -Z 1440 "design/screenshots/$FILE-$SCHEME.png" --out "$APP/Contents/Resources/screens/$FILE-$SCHEME.png" >/dev/null
+    sips -s format avif -s formatOptions 60 "design/screenshots/$FILE-$SCHEME.png" --out "$APP/Contents/Resources/screens/$FILE-$SCHEME.avif" >/dev/null
   done
 done
 

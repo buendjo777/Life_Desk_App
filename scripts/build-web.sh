@@ -31,10 +31,11 @@ touch "$OUT/.nojekyll"
   printf ';\n'
 } > "$OUT/data.js"
 
-# The Desk screens the story names, light and dark, small enough for a phone.
+# The Desk screens the story names, light and dark: at full size, as the demo zooms into them; about 150 KB each.
 for FILE in $(sed -n 's/.*"file": *"\([^"]*\)".*/\1/p' about/story.json); do
+  [ -f "design/screenshots/$FILE-dark.png" ] || continue
   for SCHEME in light dark; do
-    sips -s format jpeg -s formatOptions 78 -Z 1440 "design/screenshots/$FILE-$SCHEME.png" --out "$OUT/screens/$FILE-$SCHEME.jpg" >/dev/null
+    sips -s format avif -s formatOptions 50 "design/screenshots/$FILE-$SCHEME.png" --out "$OUT/screens/$FILE-$SCHEME.avif" >/dev/null
   done
 done
 

@@ -168,19 +168,60 @@ struct Story: Decodable {
         let summary: String
         let figures: [Figure]
         let screensNote: String
-        let lensNote: String
+        let demo: Demo
         let screens: [Screen]
         let architectureTitle: String
         let architectureNote: String
-        let architecture: [Item]
+        let architecture: [Part]
+        /// The line from the last box back to the first.
+        let loop: String
         let platformNote: String
         let repoLabel: String
         let repoUrl: String
+
+        // Places on a screen are fractions of it: across, then down.
+
+        /// The demo that plays by itself: one step per box of the diagram under it, and one for the line back.
+        struct Demo: Decodable {
+            let open: String
+            let close: String
+            let hint: String
+            let steps: [Step]
+        }
+
+        struct Step: Decodable, Hashable {
+            let text: String
+            let screen: String
+            /// What the camera shows: its left edge, top edge and width.
+            let look: [Double]
+            /// Where the pointer clicks, and whether that leaves a tick.
+            var tap: [Double]?
+            var tick: Bool?
+        }
 
         struct Screen: Decodable, Hashable {
             let label: String
             /// The tab's snapshot name in `design/screenshots/`, without "-light.png" or "-dark.png".
             let file: String
+            /// Its icon in Desk's own sidebar.
+            let tab: [Double]
+            let text: String
+            var spots: [Spot]?
+        }
+
+        /// A glowing dot on a screen: what it says when clicked, and whether the click leaves a tick.
+        struct Spot: Decodable, Hashable {
+            let at: [Double]
+            let text: String
+            var tick: Bool?
+        }
+
+        struct Part: Decodable, Hashable {
+            let title: String
+            let detail: String
+            let symbol: String
+            /// What travels along the arrow to the next box.
+            var sends: String?
         }
     }
 
@@ -282,8 +323,8 @@ enum Resources {
     static var intro: URL { find(bundled: "web/intro.html", repo: "web/intro.html") }
 
     static func screen(_ file: String, dark: Bool) -> URL {
-        let name = "\(file)-\(dark ? "dark" : "light").png"
-        return find(bundled: "screens/\(name)", repo: "design/screenshots/\(name)")
+        let name = "\(file)-\(dark ? "dark" : "light")"
+        return find(bundled: "screens/\(name).avif", repo: "design/screenshots/\(name).png")
     }
 
     /// The story, or a sentence saying what is wrong with the file.

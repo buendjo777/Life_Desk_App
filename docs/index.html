@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>About Jose</title>
-<meta name="description" content="A short story in five chapters: who, the thesis, Desk, tutoring, and what comes next.">
+<meta name="description" content="A short story in six chapters: who, the thesis, ICAI, Desk, tutoring, and what comes next.">
 <!--
   The web copy of AboutJose. It holds no words and no colours of its own:
   data.js carries about/story.json and the app's own theme (scripts/build-web.sh writes it).
@@ -143,8 +143,9 @@
   .lab .words { width: 250px; flex: none; display: flex; flex-direction: column; gap: 10px; }
   .lab .words .spring { flex: 1 1 auto; }
   .lab .words .go { font-size: 10px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; color: var(--focus); }
-  .intro { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 100; background: #04060D; transition: background-color .6s ease-in; }
-  .intro.clear { background-color: rgba(4, 6, 13, 0); }
+  .intro { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 100; background: #04060D; color-scheme: dark; transition: opacity .25s; }
+  .intro.clear { background: none; }
+  .intro.gone { opacity: 0; pointer-events: none; }
   body.intro-on [data-reveal] { opacity: 0 !important; transition: none !important; }
   /* Liquid glass on what floats or gets touched: the backdrop blurs (and bends, where Chromium can), and a rim of light follows the pointer.
      Text-heavy panels keep the plain glass. */
@@ -189,8 +190,6 @@
   .map text { fill: var(--muted); font: 500 12px var(--font); transition: fill .18s; }
   .map g.on circle { fill: var(--focus); } .map g.on .halo { opacity: .32; } .map g.on text { fill: var(--ink); }
   .lived .stat.on { box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--focus); }
-  .screen { position: relative; }
-  .screen .lens { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); border-radius: var(--r-nav); object-fit: cover; pointer-events: none; clip-path: circle(0 at 50% 50%); }
   .subject { transform-style: preserve-3d; transition: transform .3s cubic-bezier(.3, 1.3, .5, 1); }
   .timeline { position: relative; height: 64px; }
   .timeline .rail, .timeline .span { position: absolute; top: 20px; height: 22px; border-radius: 99px; }
@@ -242,12 +241,68 @@
   .desk-grid { display: flex; gap: 24px; align-items: stretch; }
   .desk-words { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
   .desk-words .spring { flex: 1 1 auto; }
-  .desk-screens { flex: none; width: min(528px, 50%); display: flex; flex-direction: column; gap: 8px; }
+  .desk-screens { flex: none; width: min(549px, 52%); display: flex; flex-direction: column; gap: 8px; }
+  /* The Desk demo: a camera over Desk's real screens, and a pointer that uses them. */
   .screen { padding: 4px; border-radius: var(--r-row); }
-  .screen img { display: block; width: 100%; aspect-ratio: 1440 / 900; border-radius: var(--r-nav); object-fit: cover; }
+  .stage { position: relative; aspect-ratio: 1440 / 900; overflow: hidden; border-radius: var(--r-nav); cursor: zoom-in; }
+  .stage.cut { animation: fade .3s ease-out; }
+  .film { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 0; will-change: transform; }
+  .stage .lens { position: absolute; inset: 0; z-index: 2; pointer-events: none; clip-path: circle(0 at 50% 50%); }
+  .stage .rim { position: absolute; left: -85px; top: -85px; z-index: 2; width: 170px; height: 170px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--edge), 0 6px 20px rgba(0, 0, 0, .3); opacity: 0; pointer-events: none; }
+  .stage .tick, .stage .ring, .stage .hand { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }
+  .tick { width: calc(var(--screen) * .0236); height: calc(var(--screen) * .0236); margin: calc(var(--screen) * -.0118) 0 0 calc(var(--screen) * -.0118); border-radius: 50%; background: var(--good); color: var(--canvas); display: grid; place-items: center; font-size: calc(var(--screen) * .0125); font-weight: 800; line-height: 1; }
+  .stage .ring { width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--focus); }
+  .stage .hand { width: 15px; height: 23px; overflow: visible; fill: #000; stroke: #fff; stroke-width: .09; stroke-linejoin: round; }
+  .stage .enter { position: absolute; right: 12px; bottom: 12px; z-index: 4; }
+  .moments { display: flex; gap: 6px; }
+  .moments button { flex: 1 1 0; padding: 6px 0; border: 0; background: none; cursor: pointer; }
+  .moments span { display: block; height: 3px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .moments i { display: block; height: 100%; background: var(--focus); transform-origin: left; transform: scaleX(0); }
+  .say { font-weight: 600; min-height: 21px; }
   .arch-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-  .arch { display: flex; gap: 8px; align-items: stretch; }
-  .box { flex: 1 1 0; padding: 12px; border-radius: var(--r-row); display: flex; flex-direction: column; gap: 4px; min-height: 64px; }
+  /* How it works, as a circuit: the signal runs in step with the demo. */
+  .arch { display: flex; align-items: stretch; }
+  .box { flex: 1 1 0; min-width: 0; padding: 12px; border: 0; border-radius: var(--r-row); font: inherit; color: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-height: 76px; }
+  .box .strong { display: flex; align-items: center; gap: 8px; }
+  .box .strong svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--focus); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .box::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--selection); box-shadow: inset 0 0 0 1px var(--focus); opacity: var(--lit, 0); pointer-events: none; }
+  .box > * { position: relative; }
+  .wire { position: relative; flex: none; width: 84px; }
+  .wire span { position: absolute; left: 0; right: 0; top: calc(50% - 22px); text-align: center; }
+  .way-back { position: relative; height: 30px; margin-top: -10px; text-align: center; line-height: 24px; }
+  .signal { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .signal .rest { stroke: var(--muted); opacity: .45; }
+  .signal .lit { stroke: var(--focus); }
+  .signal .glow { fill: var(--focus); opacity: .28; }
+  .signal .dot { fill: var(--on-focus); stroke: var(--focus); }
+  /* Inside Desk: the window it fills, its own tabs, and the glowing dots. */
+  #inside { position: fixed; inset: 0; z-index: 4; --high: min(calc(100vh - 136px), calc((100vw - 64px) / 1.6)); }
+  #inside[hidden] { display: none; }
+  #inside .dim { position: absolute; inset: 0; background: var(--canvas); opacity: .97; }
+  #inside .window { position: absolute; left: calc(50% - var(--high) * .8); top: 64px; width: calc(var(--high) * 1.6); height: var(--high); border-radius: var(--r-card); overflow: hidden; transform-origin: 0 0; box-shadow: 0 0 0 1px var(--edge), 0 18px 34px rgba(0, 0, 0, .34); }
+  #inside .sheet { position: relative; height: 100%; aspect-ratio: 1440 / 900; }
+  #inside .place { position: absolute; width: 3.61%; height: 4%; margin: -1.25% 0 0 -1.8%; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+  #inside .place::after { content: attr(aria-label); position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
+  #inside .place::after, #inside .note { padding: 8px 12px; border-radius: var(--r-nav); background: var(--floating); color: var(--ink); box-shadow: inset 0 0 0 1px var(--focus); font: 500 12px/1.5 var(--font); white-space: nowrap; pointer-events: none; }
+  #inside .place::after { opacity: 0; transition: opacity .18s; }
+  #inside .place:hover, #inside .place:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+  #inside .place:hover::after, #inside .place:focus-visible::after { opacity: 1; }
+  #inside .spot { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+  #inside .spot::before, #inside .spot::after { content: ""; grid-area: 1 / 1; border-radius: 50%; background: var(--focus); }
+  #inside .spot::before { width: 34px; height: 34px; animation: beacon 1.6s ease-out infinite; }
+  #inside .spot::after { width: 11px; height: 11px; box-shadow: inset 0 0 0 1px var(--on-focus); }
+  #inside .spot .tick { display: none; margin: 0; grid-area: 1 / 1; }
+  #inside .spot.ticked .tick { display: grid; animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+  #inside .spot.ticked::before, #inside .spot.ticked::after { display: none; }
+  @keyframes beacon { from { transform: scale(.4); opacity: .9; } to { transform: none; opacity: 0; } }
+  @keyframes pop { from { transform: scale(0); } }
+  #inside .note { position: absolute; width: 236px; white-space: normal; animation: fade .2s ease-out; }
+  #inside .words { position: absolute; left: calc(50% - var(--high) * .8); width: calc(var(--high) * 1.6); bottom: 0; height: 72px; display: flex; align-items: center; gap: 16px; }
+  #inside .words .btn { align-self: center; }
+  #inside.moving .place, #inside.moving .spot { visibility: hidden; }
+  #inside .words .strong span { color: var(--focus); margin-right: 8px; }
+  body.inside #look { z-index: 5; }
+  #trail { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
   .tutoring-grid { display: flex; gap: 16px; align-items: stretch; min-height: 214px; }
   .tutoring-grid > .stat { width: 300px; flex: none; }
   .subjects { flex: 1 1 0; display: flex; gap: 12px; }
@@ -283,6 +338,10 @@
     .lived { flex-wrap: wrap; } .lived .stat { min-height: 136px; flex-basis: 30%; }
     .languages, .desk-screens, .tutoring-grid > .stat { width: auto; }
     .arrow { transform: rotate(90deg); }
+    .wire { width: auto; height: 44px; } .wire span { left: calc(50% + 16px); right: auto; top: 12px; }
+    .way-back { height: auto; margin: 0; } .way-back svg { display: none; }
+    #inside { --high: 62vh; } #inside .window { left: 12px; width: calc(100vw - 24px); overflow: auto; }
+    #inside .words { left: 12px; width: calc(100vw - 24px); height: auto; bottom: 16px; }
     .carousel { height: 560px; --step: 74vw; perspective: 900px; }
     .pcard { width: 84vw; margin-left: -42vw; height: 420px; margin-top: -210px; }
     .deep { flex-direction: column; padding: 16px; gap: 16px; }
@@ -302,6 +361,7 @@
     [data-reveal], .scene.active [data-reveal] { opacity: 1; transform: none; transition: none; }
     .glass, .glass.lifts:hover { transition: none; transform: none; }
     .pcard, .deep { transition: none; }
+    .stage.cut, #inside .spot::before, #inside .spot.ticked .tick, #inside .note { animation: none; }
   }
 </style>
 </head>
@@ -361,6 +421,9 @@
     "flask": [["path", { d: "M9 3.5h6M10 3.5v6l-5 8.6c-.8 1.4.2 2.9 1.8 2.9h10.4c1.6 0 2.6-1.5 1.8-2.9L14 9.5v-6" }], ["line", { x1: 7.6, y1: 15, x2: 16.4, y2: 15 }]],
     "sun": [["circle", { cx: 12, cy: 12, r: 4 }], ["path", { d: "M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5" }]],
     "moon": [["path", { d: "M20 14.2A8.3 8.3 0 0 1 9.8 4 8.3 8.3 0 1 0 20 14.2z" }]],
+    "arrow.triangle.branch": [["path", { d: "M12 21v-6c0-4-5-3.500-5-8.500M12 15c0-4 5-3.500 5-8.500" }], ["polyline", { points: "4,8.500 7,5 10,8.500" }], ["polyline", { points: "14,8.500 17,5 20,8.500" }]],
+    "macwindow": [["rect", { x: 3, y: 4.5, width: 18, height: 15, rx: 2.5 }], ["line", { x1: 3, y1: 9, x2: 21, y2: 9 }]],
+    "hand.tap": [["path", { d: "M9 12.500V7.200a1.600 1.600 0 0 1 3.200 0V12l5 1.200c1.300.300 2 1.300 1.800 2.600l-.8 4.700H11l-4.300-5.300c-.9-1.200.6-2.600 1.800-1.700z" }], ["path", { d: "M6.200 8.500a4.500 4.500 0 1 1 8.800 0" }]],
   };
   const icon = (name) => svg(ICONS[name] || [["circle", { cx: 12, cy: 12, r: 3 }]]);
   const web = (text) => { try { const url = new URL(text); return url.protocol === "https:" ? url.href : null; } catch { return null; } };
@@ -704,35 +767,226 @@
     ];
   }
 
-  let screen = null, showScreen = () => {};
-  // The same screen in the other appearance, seen through a round lens under the pointer.
-  function lensFrame(image, lens) {
-    const frame = el("div", { class: "glass screen" }, image, lens);
-    frame.addEventListener("pointermove", (e) => { const r = frame.getBoundingClientRect(); lens.style.clipPath = "circle(85px at " + (e.clientX - r.left - 4) + "px " + (e.clientY - r.top - 4) + "px)"; });
-    frame.addEventListener("pointerleave", () => { lens.style.clipPath = ""; });
-    return frame;
+  // ---------- Desk: a demo that plays by itself, the circuit under it, and a way in.
+  // One moment is worked out from the time alone, with the same sums as the app (DemoShot in DeskDemo.swift).
+  const STEP = 4.6, WIDE_AT = 0.16, WIRE = 0.26, WIDE = [0, 0, 1];
+  const ease = (value, from, to) => { const s = Math.min(Math.max((value - from) / (to - from), 0), 1); return s * s * (3 - 2 * s); };
+  const towards = (a, b, share) => a.map((v, i) => v + (b[i] - v) * share);
+  const pushed = ([x, y, w], amount) => { const less = w * 0.03 * amount; return [x + less / 2, y + less / 2, w - less]; };
+  const film = ([x, y, w]) => "scale(" + 1 / w + ") translate(" + -100 * x + "%, " + -100 * y + "%)";
+  function shotAt(steps, time) {
+    const turns = Math.max(time, 0) / STEP, step = Math.floor(turns) % steps.length, part = turns - Math.floor(turns);
+    const now = steps[step], last = steps[(step + steps.length - 1) % steps.length];
+    const from = pushed(last.look, 1), to = pushed(now.look, part);
+    const shot = { step, part, screen: now.screen, before: last.screen, dissolve: 1, tick: null, tickSize: 0, pointer: null, pointerShows: 0, click: 0 };
+    if (now.screen === last.screen) shot.camera = towards(from, to, ease(part, 0, 0.26));
+    else {
+      // Pull back to the whole screen, dissolve into the new one, move in.
+      shot.camera = part < WIDE_AT ? towards(from, WIDE, ease(part, 0, WIDE_AT)) : towards(WIDE, to, ease(part, WIDE_AT, 0.42));
+      shot.dissolve = ease(part, 0.05, 0.15);
+    }
+    if (last.tick && shot.dissolve < 1) { shot.tick = last.tap; shot.tickSize = 1; }
+    if (now.tap) {
+      const way = ease(part, 0.36, 0.58) - 0.14 * ease(part, 0.72, 0.84), [x, y, w] = shot.camera;
+      shot.pointer = towards([x + w * 0.9, y + w * 0.92], now.tap, way);
+      shot.pointerShows = ease(part, 0.34, 0.42) * (1 - ease(part, 0.93, 1));
+      shot.click = Math.min(Math.max((part - 0.62) / 0.18, 0), 1);
+      if (now.tick && part > 0.63) { shot.tick = now.tap; shot.tickSize = ease(part, 0.63, 0.67); }
+    }
+    return shot;
   }
+
+  // An arrow with a signal on it: dim, lit as far as the signal has got, and the signal itself as a glowing dot.
+  function signal(route) {
+    const make = (tag, name) => { const node = document.createElementNS(NS, tag); node.setAttribute("class", name); return node; };
+    const root = make("svg", "signal"), rest = make("path", "rest"), head = make("path", "rest"), bright = make("g", ""), lit = make("path", "lit"), tip = make("path", "lit"), glow = make("circle", "glow"), dot = make("circle", "dot");
+    root.setAttribute("aria-hidden", "true"); glow.setAttribute("r", 11); dot.setAttribute("r", 3);
+    bright.append(lit, tip, glow, dot); root.append(rest, head, bright);
+    let length = 0;
+    return {
+      node: root,
+      layout() {
+        const points = route(root.clientWidth, root.clientHeight), end = points[points.length - 1], before = points[points.length - 2];
+        let d = "M" + points[0];
+        for (let i = 1; i < points.length - 1; i++) {
+          const [a, b, c] = [points[i - 1], points[i], points[i + 1]], on = (p) => { const l = Math.hypot(p[0] - b[0], p[1] - b[1]) || 1; return [b[0] + (p[0] - b[0]) / l * 12, b[1] + (p[1] - b[1]) / l * 12]; };
+          d += "L" + on(a) + "Q" + b + " " + on(c);
+        }
+        d += "L" + end;
+        const away = Math.atan2(end[1] - before[1], end[0] - before[0]), wing = (turn) => [end[0] - 6 * Math.cos(away + turn), end[1] - 6 * Math.sin(away + turn)];
+        for (const path of [rest, lit]) path.setAttribute("d", d);
+        for (const path of [head, tip]) path.setAttribute("d", "M" + wing(-Math.PI / 4) + "L" + end + "L" + wing(Math.PI / 4));
+        length = rest.getTotalLength();
+      },
+      draw(travel, strength) {
+        bright.style.opacity = strength;
+        lit.style.strokeDasharray = travel * length + " " + (length + 9);
+        lit.style.display = travel > 0 ? "" : "none";
+        tip.style.display = travel >= 1 ? "" : "none";
+        glow.style.display = dot.style.display = travel > 0 && travel < 1 ? "" : "none";
+        if (travel > 0 && travel < 1) { const at = lit.getPointAtLength(travel * length); for (const c of [glow, dot]) { c.setAttribute("cx", at.x); c.setAttribute("cy", at.y); } }
+      },
+    };
+  }
+
+  let drawDesk = () => {}, layoutDesk = () => {}, loadDesk = () => {}, enterDesk = () => {}, leaveDesk = () => {}, turnDesk = () => {}, inDesk = false;
+  const picture = (file, other) => "screens/" + file + "-" + ((scheme() === "dark") !== !!other ? "dark" : "light") + ".avif";
   function desk() {
-    const d = story.desk;
-    screen = d.screens[0] && d.screens[0].file;
-    const image = el("img", { alt: "A screenshot of Desk", loading: "lazy", decoding: "async" });
-    const lens = el("img", { class: "lens", alt: "", "aria-hidden": "true" });
-    showScreen = () => { if (!screen) return; image.src = "screens/" + screen + "-" + scheme() + ".jpg"; lens.src = "screens/" + screen + "-" + (scheme() === "dark" ? "light" : "dark") + ".jpg"; };
+    const d = story.desk, steps = d.demo.steps, files = [...new Set(steps.map((s) => s.screen))];
+    // The clock: where the demo stood last, and since when it has been running.
+    let held = WIDE_AT * STEP, since = null, hovering = false, frame = 0;
+    const time = () => held + (since == null ? 0 : (performance.now() - since) / 1000);
+    const run = (on) => { if (on === (since != null)) return; held = time(); since = on ? performance.now() : null; };
+    const jump = (step) => {
+      held = (step + (since == null ? 0.9 : 0)) * STEP;
+      if (since != null) since = performance.now();
+      stage.classList.remove("cut"); void stage.offsetWidth; stage.classList.add("cut");
+      show();
+    };
+
+    // The stage.
+    const reel = () => files.map(() => el("img", { class: "film", alt: "", decoding: "async" }));
+    const near = reel(), far = reel();
+    const lens = el("div", { class: "lens" }, far), rim = el("div", { class: "rim" }), tick = el("span", { class: "tick", text: "✓" }), ring = el("span", { class: "ring" });
+    const hand = svg([["polygon", { points: "0,0 0,.88 .31,.69 .52,1 .75,.93 .56,.62 1,.62" }]]);
+    hand.setAttribute("viewBox", "0 0 1 1"); hand.setAttribute("preserveAspectRatio", "none"); hand.setAttribute("class", "hand");
+    const stage = el("div", { class: "stage", onclick: () => enterDesk() }, near, lens, rim, tick, ring, hand, el("button", { class: "btn enter", type: "button", text: d.demo.open }));
+    stage.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return;
+      const r = stage.getBoundingClientRect();
+      lens.style.clipPath = "circle(85px at " + (e.clientX - r.left) + "px " + (e.clientY - r.top) + "px)";
+      rim.style.transform = "translate(" + (e.clientX - r.left) + "px, " + (e.clientY - r.top) + "px)"; rim.style.opacity = 1;
+      if (!hovering) { hovering = true; far.forEach((img, i) => { img.src = picture(files[i], true); }); drawDesk(); }
+    });
+    stage.addEventListener("pointerleave", () => { hovering = false; lens.style.clipPath = ""; rim.style.opacity = 0; drawDesk(); });
+    const fills = steps.map(() => el("i"));
+    const bars = steps.map((s, i) => el("button", { type: "button", "aria-label": s.text, onclick: () => jump(i) }, el("span", null, fills[i])));
+    const say = el("div", { class: "say" });
+
+    // The circuit.
+    const boxes = d.architecture.map((b, i) => el("button", { class: "glass raised box", type: "button", onclick: () => jump(i) },
+      el("div", { class: "strong" }, icon(b.symbol), b.title), el("div", { class: "small muted", text: b.detail })));
+    const wires = d.architecture.filter((b) => b.sends).map(() => signal((w, h) => w > 200 ? [[w / 2, 4], [w / 2, h - 4]] : [[8, h / 2], [w - 8, h / 2]]));
+    const back = signal((w, h) => { const half = boxes[0].offsetWidth / 2; return [[w - half, 2], [w - half, h - 2], [half, h - 2], [half, 2]]; });
+    const arch = el("div", { class: "arch" }, boxes.flatMap((box, i) => [box, wires[i] ? el("div", { class: "wire small muted", "aria-hidden": "true" }, wires[i].node, el("span", { text: d.architecture[i].sends })) : null]));
+
+    function show() {
+      const s = shotAt(steps, time()), [x, y, w] = s.camera, wide = stage.clientWidth, high = stage.clientHeight;
+      const place = (at) => "translate(" + (at[0] - x) / w * wide + "px, " + (at[1] - y) / w * high + "px)";
+      const camera = film(s.camera);
+      for (const layer of hovering ? [near, far] : [near]) layer.forEach((img, i) => {
+        const now = files[i] === s.screen, shows = now ? s.dissolve : files[i] === s.before && s.dissolve < 1 ? 1 : 0;
+        img.style.visibility = shows ? "" : "hidden"; img.style.opacity = shows; img.style.zIndex = now ? 1 : 0; img.style.transform = camera;
+      });
+      stage.style.setProperty("--screen", wide / w + "px");
+      tick.style.display = s.tick ? "" : "none";
+      if (s.tick) tick.style.transform = place(s.tick) + " scale(" + s.tickSize + ")";
+      hand.style.opacity = s.pointerShows;
+      ring.style.opacity = s.click > 0 ? 1 - s.click : 0;
+      if (s.pointer) { hand.style.transform = place(s.pointer) + (s.click > 0 && s.click < 0.4 ? " scale(.86)" : ""); ring.style.transform = place(steps[s.step].tap) + " scale(" + s.click + ")"; }
+      fills.forEach((fill, i) => { fill.style.transform = "scaleX(" + (i < s.step ? 1 : i === s.step ? s.part : 0) + ")"; });
+      if (say.textContent !== steps[s.step].text) say.textContent = steps[s.step].text;
+      // The signal: while the first step starts again, the last round fades out.
+      const strength = s.step ? 1 : 1 - ease(s.part, 0, WIDE_AT);
+      const travelled = (wire) => !s.step || wire < s.step - 1 ? 1 : wire === s.step - 1 ? ease(s.part, 0, WIRE) : 0;
+      wires.forEach((wire, i) => wire.draw(travelled(i), strength));
+      back.draw(travelled(boxes.length - 1), strength);
+      boxes.forEach((box, i) => box.style.setProperty("--lit", i === s.step % boxes.length ? (s.step ? ease(s.part, WIRE * 0.8, WIRE * 1.2) : 1) : i === s.step - 1 ? 1 - ease(s.part, 0, WIRE / 2) : 0));
+    }
+    drawDesk = () => {
+      cancelAnimationFrame(frame);
+      const here = current === chapters.indexOf("desk");
+      if (!here) held = (still.matches ? 0.9 : WIDE_AT) * STEP;
+      run(here && !still.matches && !document.hidden && !hovering && !inDesk);
+      show();
+      if (since == null) return;
+      const loop = () => { show(); frame = requestAnimationFrame(loop); };
+      frame = requestAnimationFrame(loop);
+    };
+    layoutDesk = () => { [...wires, back].forEach((wire) => wire.layout()); show(); };
+
+    const refresh = inside(d, stage, () => shotAt(steps, time()));
+    loadDesk = () => { near.forEach((img, i) => { img.src = picture(files[i]); }); refresh(); };
     return [
       header("desk", d.headline),
       el("div", { class: "desk-grid" },
         el("div", { class: "desk-words", reveal: 1 },
           el("p", { text: d.summary }), figures(d.figures), el("div", { class: "spring" }),
-          el("p", { class: "small muted", text: d.platformNote }), link(d.repoLabel, d.repoUrl)),
+          el("p", { class: "small muted", text: d.platformNote }), quiet(link(d.repoLabel, d.repoUrl))),
         el("div", { class: "desk-screens", reveal: 2 },
-          tabs(d.screens.map((s) => ({ id: s.file, title: s.label })), screen, (id) => { screen = id; showScreen(); }),
-          lensFrame(image, lens),
-          el("div", { class: "caption", text: d.screensNote + " " + d.lensNote }))),
+          el("div", { class: "glass screen" }, stage), el("div", { class: "moments" }, bars),
+          el("div", { class: "stack" }, say, el("div", { class: "caption", text: d.screensNote })))),
       el("div", { class: "glass pad16 stack gap12", reveal: 3 },
         el("div", { class: "arch-head" }, el("span", { class: "eyebrow", text: d.architectureTitle }), el("span", { class: "small muted", text: d.architectureNote })),
-        el("div", { class: "arch" }, withArrows(d.architecture.map((b) => el("div", { class: "glass lifts raised box" },
-          el("div", { class: "strong", text: b.title }), el("div", { class: "small muted", text: b.detail })))))),
+        arch, el("div", { class: "way-back small muted" }, back.node, d.loop)),
     ];
+  }
+  const quiet = (button) => { if (button) button.classList.add("quiet"); return button; };
+
+  // Inside: Desk grows from its place on the page until it fills the window. Its own sidebar changes the screen; the glowing dots say what happens there.
+  function inside(d, stage, shot) {
+    let at = 0, from = null;
+    const image = el("img", { class: "film", alt: "" }), dots = el("div"), name = el("span"), text = document.createTextNode("");
+    const tabs = d.screens.map((s, i) => el("button", { class: "place", type: "button", "aria-label": s.label, style: "left:" + s.tab[0] * 100 + "%;top:" + s.tab[1] * 100 + "%", onclick: () => choose(i) }));
+    const sheet = el("div", { class: "sheet" }, image, dots, tabs), pane = el("div", { class: "window" }, sheet);
+    const close = el("button", { class: "btn quiet", type: "button", text: d.demo.close, onclick: () => leaveDesk() });
+    const dim = el("div", { class: "dim", onclick: () => leaveDesk() });
+    const words = el("div", { class: "words" }, el("div", { class: "grow" }, el("div", { class: "strong" }, name, text), el("div", { class: "small muted", text: d.demo.hint + " " + d.screensNote })), close);
+    const root = el("div", { id: "inside", role: "dialog", "aria-modal": "true", "aria-label": d.rail, hidden: "" }, dim, pane, words);
+    document.body.append(root);
+
+    function choose(i) {
+      at = (i + d.screens.length) % d.screens.length;
+      const s = d.screens[at];
+      image.src = picture(s.file); image.alt = s.label;
+      name.textContent = s.label; text.data = s.text;
+      tabs.forEach((tab, j) => tab.setAttribute("aria-pressed", String(j === at)));
+      let note = null;
+      dots.replaceChildren(...(s.spots || []).map((spot) => {
+        const [x, y] = spot.at;
+        const dot = el("button", { class: "spot", type: "button", "aria-label": spot.text, style: "left:" + x * 100 + "%;top:" + y * 100 + "%", onclick: () => {
+          const again = note && note.dataset.of === spot.text;
+          if (note) note.remove();
+          note = null;
+          if (spot.tick) dot.classList.add("ticked");
+          if (again) return;
+          const wide = sheet.clientWidth, half = 118 + 12;
+          note = el("div", { class: "note", text: spot.text, "data-of": spot.text, style: "left:" + (Math.min(Math.max(x * wide, half), wide - half) - 118) + "px;top:" + (y * sheet.clientHeight + 24) + "px" });
+          dots.append(note);
+        } }, el("span", { class: "tick", text: "✓" }));
+        return dot;
+      }));
+      sheet.style.setProperty("--screen", sheet.clientWidth + "px");
+    }
+    // From the stage's place on the page, with what its camera shows, to the whole screen in the whole window; and back.
+    function grow(away) {
+      const a = stage.getBoundingClientRect(), b = pane.getBoundingClientRect();
+      const small = "translate(" + (a.left - b.left) + "px, " + (a.top - b.top) + "px) scale(" + a.width / b.width + ", " + a.height / b.height + ")";
+      const timing = { duration: still.matches ? 0 : away ? 380 : 620, easing: away ? "cubic-bezier(.5, 0, .3, 1)" : "cubic-bezier(.25, 1.1, .4, 1)", direction: away ? "reverse" : "normal", fill: "both" };
+      const parts = [pane.animate([{ transform: small }, { transform: "none" }], timing), image.animate([{ transform: film(from) }, { transform: "none" }], timing)];
+      for (const part of [dim, words]) parts.push(part.animate([{ opacity: 0 }, {}], { ...timing, easing: "ease-out" }));
+      root.classList.add("moving");
+      return Promise.all(parts.map((part) => part.finished)).then(() => { parts.forEach((part) => part.cancel()); root.classList.remove("moving"); });
+    }
+    const rest = () => [pager, rail];
+    enterDesk = () => {
+      if (inDesk) return;
+      const s = shot();
+      inDesk = true; from = s.camera;
+      root.hidden = false; document.body.classList.add("inside");
+      choose(Math.max(0, d.screens.findIndex((screen) => screen.file === s.screen)));
+      rest().forEach((part) => { part.inert = true; });
+      drawDesk(); close.focus({ preventScroll: true });
+      grow(false).catch(() => {});
+    };
+    leaveDesk = () => {
+      if (!inDesk) return;
+      dots.replaceChildren();
+      const end = () => { root.hidden = true; document.body.classList.remove("inside"); rest().forEach((part) => { part.inert = false; }); inDesk = false; stage.querySelector(".enter").focus({ preventScroll: true }); drawDesk(); };
+      grow(true).then(end, end);
+    };
+    turnDesk = (by) => choose(at + by);
+    return () => { if (inDesk) choose(at); };
   }
 
   function tilting(card) {
@@ -838,10 +1092,18 @@
     railButtons.forEach((button, j) => button.setAttribute("aria-current", String(j === i)));
     moveDrop(i);
     hint.style.opacity = i === scenes.length - 1 ? 0 : 1;
-    drawEcg(); drawIcai();
+    drawEcg(); drawIcai(); drawDesk();
   }
   document.addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(event.target.tagName) && event.key === " ") return;
+    // Inside Desk the arrows go through its tabs, and Escape leaves.
+    if (inDesk) {
+      const turn = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (turn) { event.preventDefault(); turnDesk(turn); }
+      if (event.key === "Escape") { event.preventDefault(); leaveDesk(); }
+      return;
+    }
+    if (current === chapters.indexOf("desk") && event.key === "Enter" && !/^(BUTTON|A)$/.test(event.target.tagName)) { event.preventDefault(); enterDesk(); return; }
     // Sideways keys turn the ICAI carousel while it is on screen; Return opens a bench and Escape closes it.
     if (current === chapters.indexOf("icai")) {
       const turn = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
@@ -879,7 +1141,7 @@
     const set = (name, value) => root.setProperty("--" + name, value);
     for (const [name, key] of Object.entries({ canvas: "canvas", surface: "surface", raised: "raised", line: "line", edge: "edge", ink: "ink", muted: "muted",
       focus: "focus", "on-focus": "onFocus", selection: "selection", primary: "primary", "on-primary": "onPrimary", control: "control",
-      "control-ink": "controlInk", tint: "tint", "tint-focus": "tintFocus", "tint-caution": "tintCaution", shape: "shape" })) set(name, css(colors[key]));
+      "control-ink": "controlInk", floating: "floating", good: "good", tint: "tint", "tint-focus": "tintFocus", "tint-caution": "tintCaution", shape: "shape" })) set(name, css(colors[key]));
     set("edge-soft", css(colors.edge, colors.edge[3] * 0.55));
     set("line-soft", css(colors.line, colors.line[3] * 0.6));
     document.documentElement.style.colorScheme = scheme();
@@ -891,7 +1153,7 @@
     });
     mode.replaceChildren(icon(scheme() === "dark" ? "sun" : "moon"));
     mode.setAttribute("aria-label", scheme() === "dark" ? "Switch to light" : "Switch to dark");
-    showScreen(); paint(); drawEcg(); drawIcai();
+    loadDesk(); paint(); drawEcg(); drawIcai(); drawDesk();
   }
   system.addEventListener("change", () => { if (!chosen) applyLook(); });
 
@@ -988,10 +1250,11 @@
     const loop = (now) => { strip(now / 1000 % 3600); frame = requestAnimationFrame(loop); };
     frame = requestAnimationFrame(loop);
   };
-  document.addEventListener("visibilitychange", () => { drawEcg(); drawIcai(); });
-  window.addEventListener("resize", () => { paint(); drawEcg(); drawIcai(); });
+  document.addEventListener("visibilitychange", () => { drawEcg(); drawIcai(); drawDesk(); });
+  window.addEventListener("resize", () => { paint(); drawEcg(); drawIcai(); layoutDesk(); });
 
   applyLook();
+  layoutDesk();
   // The first scene plays its entrance too.
   requestAnimationFrame(() => requestAnimationFrame(() => arrive(0)));
 
@@ -1007,20 +1270,70 @@
     glass.style.setProperty("--my", (e.clientY - r.top) + "px");
   }, { passive: true });
 
+  // A ribbon of the palette's colours behind the pointer, gone in half a second. Only for a mouse, and not with Reduce Motion.
+  (() => {
+    if (still.matches || !window.matchMedia("(pointer: fine)").matches) return;
+    const LIFE = 550, canvas = el("canvas", { id: "trail", "aria-hidden": "true" }), ink = canvas.getContext("2d");
+    let points = [], frame = 0, density = 0;
+    document.body.append(canvas);
+    function draw(now) {
+      frame = 0;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      if (density !== ratio || canvas.width !== Math.round(innerWidth * ratio) || canvas.height !== Math.round(innerHeight * ratio)) { density = ratio; canvas.width = Math.round(innerWidth * ratio); canvas.height = Math.round(innerHeight * ratio); }
+      ink.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ink.clearRect(0, 0, innerWidth, innerHeight);
+      points = points.filter((p) => now - p.time < LIFE);
+      if (!points.length) return;
+      ink.globalCompositeOperation = scheme() === "dark" ? "lighter" : "source-over";
+      const inks = [colors.focus, colors.caution, colors.good, colors.info];
+      let gap = 0;
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i], c = points[i + 1] || b, old = Math.min(Math.max(now - b.time, 0) / LIFE, 0.999), young = 1 - old;
+        const place = old * (inks.length - 1), k = Math.floor(place), colour = towards(inks[k], inks[k + 1], place - k);
+        // The glow: a soft disc every few pixels, however fast the pointer went.
+        const long = Math.hypot(b.x - a.x, b.y - a.y), wide = 26 * young;
+        for (; gap < long; gap += 9) {
+          const x = a.x + (b.x - a.x) * gap / long, y = a.y + (b.y - a.y) * gap / long, soft = ink.createRadialGradient(x, y, 0, x, y, wide);
+          soft.addColorStop(0, css(colour, 0.11 * young)); soft.addColorStop(1, css(colour, 0));
+          ink.fillStyle = soft; ink.fillRect(x - wide, y - wide, wide * 2, wide * 2);
+        }
+        gap -= long;
+        ink.strokeStyle = css(colour, 0.85 * young); ink.lineWidth = 6 * young;
+        ink.beginPath(); ink.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2); ink.quadraticCurveTo(b.x, b.y, (b.x + c.x) / 2, (b.y + c.y) / 2); ink.stroke();
+      }
+      frame = requestAnimationFrame(draw);
+    }
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const now = performance.now();
+      for (const move of e.getCoalescedEvents ? e.getCoalescedEvents() : [e]) points.push({ x: move.clientX, y: move.clientY, time: now });
+      if (!frame) frame = requestAnimationFrame(draw);
+    }, { passive: true });
+  })();
+
   // The launch sequence (intro.html) over the page, once per visit, never with Reduce Motion.
   // The Opening's entrance waits for it; it is removed when it says it is done, so nothing keeps running.
   (() => {
     let seen = false;
     try { seen = sessionStorage.getItem("intro") === "seen"; sessionStorage.setItem("intro", "seen"); } catch (e) { seen = false; }
     if (seen || still.matches) return;
-    const hero = document.querySelector(".hero").getBoundingClientRect();
-    const where = [hero.left / innerWidth, hero.top / innerHeight, hero.width / innerWidth, hero.height / innerHeight].map((v) => v.toFixed(4)).join(",");
-    const frame = el("iframe", { class: "intro", src: "intro.html#" + where, title: story.intro.line, tabindex: "-1" });
+    const frame = el("iframe", { class: "intro", src: "intro.html", title: story.intro.line, tabindex: "-1" });
     document.body.classList.add("intro-on");
     document.body.append(frame);
-    const end = () => { document.body.classList.remove("intro-on"); frame.remove(); window.removeEventListener("message", heard); };
+    const end = () => {
+      document.body.classList.remove("intro-on"); window.removeEventListener("message", heard);
+      frame.blur(); frame.classList.add("gone"); setTimeout(() => frame.remove(), 260);
+    };
+    // Where the title's first word will stand once its entrance is over, for the liquid word to land on.
+    const title = () => {
+      const hero = document.querySelector(".hero"), word = document.createRange();
+      word.setStart(hero.firstChild, 0); word.setEnd(hero.firstChild, story.name.indexOf(" "));
+      const r = word.getBoundingClientRect(), moved = hero.closest("[data-reveal]");
+      return [r.left, r.top - (moved ? new DOMMatrix(getComputedStyle(moved).transform).m42 : 0), r.width, r.height];
+    };
     function heard(e) {
       if (e.source !== frame.contentWindow || !e.data) return;
+      if (e.data.aim) frame.contentWindow.postMessage({ title: title() }, "*");
       if (e.data.reveal) { document.body.classList.remove("intro-on"); frame.classList.add("clear"); }
       if (e.data.done) end();
     }

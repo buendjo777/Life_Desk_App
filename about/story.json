@@ -349,52 +349,222 @@
       }
     ],
     "screensNote": "Screens drawn from invented demo data.",
+    "demo": {
+      "open": "Step inside",
+      "close": "Close",
+      "hint": "This is Desk. Click its own tabs, or a glowing dot.",
+      "steps": [
+        {
+          "text": "Every night, agents read the inbox and the calendar.",
+          "screen": "system",
+          "look": [
+            0.0695,
+            0.176,
+            0.42
+          ]
+        },
+        {
+          "text": "They leave a brief and a run log in a private git vault.",
+          "screen": "system",
+          "look": [
+            0.0695,
+            0.628,
+            0.36
+          ]
+        },
+        {
+          "text": "In the morning, Desk shows what is due.",
+          "screen": "today",
+          "look": [
+            0.0625,
+            0.095,
+            0.68
+          ]
+        },
+        {
+          "text": "An email proposes an interview. Nothing is added until Jose clicks.",
+          "screen": "today",
+          "look": [
+            0.7,
+            0.366,
+            0.3
+          ],
+          "tap": [
+            0.8036,
+            0.5764
+          ]
+        },
+        {
+          "text": "He ticks a task. The agents read that the next night.",
+          "screen": "today",
+          "look": [
+            0.0695,
+            0.655,
+            0.345
+          ],
+          "tap": [
+            0.0958,
+            0.7686
+          ],
+          "tick": true
+        }
+      ]
+    },
     "screens": [
       {
         "label": "Today",
-        "file": "today"
+        "file": "today",
+        "tab": [
+          0.0345,
+          0.278
+        ],
+        "text": "What is due, what needs a reply, what to confirm.",
+        "spots": [
+          {
+            "at": [
+              0.0958,
+              0.7686
+            ],
+            "text": "Ticked here, read by the agents the next night.",
+            "tick": true
+          },
+          {
+            "at": [
+              0.4382,
+              0.754
+            ],
+            "text": "Email is shown as plain text: no links, and nothing in it can run."
+          },
+          {
+            "at": [
+              0.8438,
+              0.5622
+            ],
+            "text": "Found in an email. It reaches the calendar only with a click.",
+            "tick": true
+          },
+          {
+            "at": [
+              0.866,
+              0.0372
+            ],
+            "text": "Green: last night's run worked."
+          }
+        ]
       },
       {
         "label": "Studying",
-        "file": "studying"
+        "file": "studying",
+        "tab": [
+          0.0345,
+          0.3173
+        ],
+        "text": "Days to the exam, topics covered, papers done against the plan."
       },
       {
         "label": "Projects",
-        "file": "projects"
+        "file": "projects",
+        "tab": [
+          0.0345,
+          0.4178
+        ],
+        "text": "One card per project, with its next step."
+      },
+      {
+        "label": "Internship apps",
+        "file": "internships",
+        "tab": [
+          0.0345,
+          0.4571
+        ],
+        "text": "Every opening: status, deadline, next step."
+      },
+      {
+        "label": "Uni apps",
+        "file": "uni",
+        "tab": [
+          0.0345,
+          0.4978
+        ],
+        "text": "Every programme: deadline, checklist, status."
       },
       {
         "label": "Tutoring",
-        "file": "tutoring"
+        "file": "tutoring",
+        "tab": [
+          0.0345,
+          0.5822
+        ],
+        "text": "This month's lessons, hours and payments."
+      },
+      {
+        "label": "History",
+        "file": "history",
+        "tab": [
+          0.0345,
+          0.6215
+        ],
+        "text": "Every year of tutoring, side by side."
+      },
+      {
+        "label": "Health",
+        "file": "health",
+        "tab": [
+          0.0345,
+          0.6623
+        ],
+        "text": "This week's training: sessions, time, distance."
       },
       {
         "label": "System",
-        "file": "system"
+        "file": "system",
+        "tab": [
+          0.0345,
+          0.7627
+        ],
+        "text": "Every run of the agents: when, how long, which models.",
+        "spots": [
+          {
+            "at": [
+              0.5618,
+              0.5489
+            ],
+            "text": "A failed night stays on the record."
+          }
+        ]
       }
     ],
-    "architectureTitle": "Architecture",
+    "architectureTitle": "How it works",
     "architectureNote": "One writer per file · no server · no tokens in the app",
     "architecture": [
       {
         "title": "Nightly agents",
-        "detail": "Read mail and calendar in the cloud"
+        "detail": "Read mail and calendar in the cloud",
+        "symbol": "moon",
+        "sends": "a brief"
       },
       {
         "title": "Vault (git)",
-        "detail": "A brief, a run log, drafts and notes"
+        "detail": "A brief, a run log, drafts and notes",
+        "symbol": "arrow.triangle.branch",
+        "sends": "git pull"
       },
       {
         "title": "Desk for Mac",
-        "detail": "git pull · pure parsers · nine tabs"
+        "detail": "Pure parsers, nine tabs",
+        "symbol": "macwindow",
+        "sends": "asks first"
       },
       {
         "title": "Jose",
-        "detail": "Ticks, Add, Dismiss: decisions the agents read back"
+        "detail": "Ticks, Add, Dismiss",
+        "symbol": "hand.tap"
       }
     ],
+    "loop": "Decisions, read back the next night",
     "platformNote": "This portfolio runs on the same theme, glass and motion code as Desk.",
     "repoLabel": "Open the repo",
-    "repoUrl": "https://github.com/buendjo777/Life_Desk_App",
-    "lensNote": "Move the pointer over the screen to see the other appearance."
+    "repoUrl": "https://github.com/buendjo777/Life_Desk_App"
   },
   "tutoring": {
     "rail": "Tutoring",

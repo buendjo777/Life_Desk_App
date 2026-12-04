@@ -25,7 +25,7 @@ extension Theme {
     var swatchCore: CGFloat { 10 }
     var stepBadge: CGFloat { 28 }
     var ecgHeight: CGFloat { 150 }
-    var screenHeight: CGFloat { 330 }
+    var screenHeight: CGFloat { 338 }
     /// Desk is drawn at 1440 × 900.
     var screenAspect: CGFloat { designSize.width / designSize.height }
     var stepHeight: CGFloat { 96 }
@@ -68,6 +68,40 @@ extension Theme {
     var scrubStep: Double { 1.1 }
     var metricName: CGFloat { 84 }
     var metricValue: CGFloat { 52 }
+
+    // MARK: Desk demo
+
+    var stepBar: CGFloat { 3 }
+    var pointer: CGSize { CGSize(width: 15, height: 23) }
+    var pressScale: CGFloat { 0.86 }
+    /// The ring a click leaves.
+    var ring: CGFloat { 54 }
+    /// Sizes in Desk's own screens, as shares of the screen: a task's round box, and an icon of its sidebar.
+    var tickShare: CGFloat { 0.0236 }
+    var tabShare: CGSize { CGSize(width: 0.0361, height: 0.04) }
+    /// The arrows of the diagram: their length, the way back's depth, how strongly they show at rest, and the signal.
+    var wire: CGFloat { 84 }
+    var wayBack: CGFloat { 30 }
+    var wireRest: Double { 0.45 }
+    /// The share of a step the signal takes to travel.
+    var wireShare: Double { 0.26 }
+    var signalDot: CGFloat { 4 }
+    var signalGlow: CGFloat { 14 }
+    /// Desk filling the window: the room under it for its words, and how far the page behind it dims.
+    var insideFoot: CGFloat { 72 }
+    var insideDim: Double { 0.97 }
+    var insideSpring: Double { 0.55 }
+    var spot: CGFloat { 34 }
+    var spotNote: CGFloat { 236 }
+    var beaconTime: Double { 1.6 }
+
+    // MARK: Pointer trail
+
+    /// How long a piece of the ribbon lasts, in seconds; how wide it and its glow are at the pointer; and how close together the glow is drawn.
+    static var trailLife: Double { 0.55 }
+    var trailWidth: CGFloat { 6 }
+    var trailGlow: CGFloat { 26 }
+    var trailStep: CGFloat { 9 }
 
     // MARK: Small tricks
 

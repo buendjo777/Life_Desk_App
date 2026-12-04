@@ -38,7 +38,14 @@ enum Snapshots {
                 try Snapshot.render(StoryView().environment(opened), scheme: scheme,
                                     to: folder.appendingPathComponent("\(Chapter.icai.number)-icai-open-\(tone).png"))
             }
-            print("Rendered \(Chapter.allCases.count * 2 + 4 + (story.thesis.stations.count - 1) * 2) snapshots to \(folder.path)")
+            // Inside Desk.
+            for scheme in [ColorScheme.light, .dark] {
+                let reader = Reader(story: story, chapter: .desk, isSnapshot: true)
+                reader.openDesk()
+                try Snapshot.render(StoryView().environment(reader), scheme: scheme,
+                                    to: folder.appendingPathComponent("\(Chapter.desk.number)-desk-inside-\(scheme == .dark ? "dark" : "light").png"))
+            }
+            print("Rendered \(Chapter.allCases.count * 2 + 6 + (story.thesis.stations.count - 1) * 2) snapshots to \(folder.path)")
         } catch {
             fail("Snapshot failed: \((error as? StoryError)?.message ?? error.localizedDescription)")
         }

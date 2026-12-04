@@ -114,11 +114,70 @@ final class StoryTests: XCTestCase {
         XCTAssertGreaterThan(Rhythm.normal.value(at: 0), 0.9)
     }
 
-    /// The real view tree in an offscreen window: choosing a chapter scrolls to it, and scrolling changes the chapter.
-    func testChoosingAChapterScrollsAndScrollingChoosesAChapter() throws {
-        // SwiftUI animates the scroll on the display's refresh; with the display asleep the pager never moves.
-        try XCTSkipIf(CGDisplayIsAsleep(CGMainDisplayID()) != 0, "The display is asleep: wake it to run this test.")
+    /// The Desk demo: its camera glides without a jump and never leaves the screen, and whatever it clicks is in view.
+    func testTheDeskDemoGlidesAndShowsWhatItClicks() throws {
+        let desk = try story().desk
+        let files = Set(desk.screens.map(\.file))
+        // One step per box of the diagram, and one for the line back.
+        XCTAssertEqual(desk.demo.steps.count, desk.architecture.count + 1)
+        for step in desk.demo.steps { XCTAssertTrue(files.contains(step.screen), step.screen) }
+        var last = DemoShot(desk.demo.steps, time: 0).camera
+        for frame in 1...Int(DemoShot.stepTime * 60) * desk.demo.steps.count * 2 {
+            let shot = DemoShot(desk.demo.steps, time: Double(frame) / 60)
+            for (now, before) in [(shot.camera.x, last.x), (shot.camera.y, last.y), (shot.camera.w, last.w)] {
+                XCTAssertLessThan(abs(now - before), 0.04, "a jump at \(Double(frame) / 60) s")
+            }
+            XCTAssertGreaterThanOrEqual(min(shot.camera.x, shot.camera.y), -1e-9)
+            XCTAssertLessThanOrEqual(max(shot.camera.x, shot.camera.y) + shot.camera.w, 1 + 1e-9)
+            if shot.click > 0, shot.click < 1, let pointer = shot.pointer {
+                let at = shot.camera.place(pointer, in: CGSize(width: 1, height: 1))
+                XCTAssertTrue((0...1).contains(at.x) && (0...1).contains(at.y), "a click out of view at \(Double(frame) / 60) s")
+            }
+            last = shot.camera
+        }
+    }
+
+    /// Stepping inside opens the screen the demo was on; its tabs go round; leaving the chapter closes it.
+    func testSteppingInsideDesk() throws {
+        let reader = Reader(story: try story(), chapter: .desk)
+        reader.demo.jump(to: 2, part: 0.8)
+        reader.openDesk()
+        XCTAssertEqual(reader.story.desk.screens[reader.deskScreen].file, "today")
+        reader.turnScreen(-1)
+        XCTAssertEqual(reader.deskScreen, reader.story.desk.screens.count - 1)
+        reader.turnScreen(1)
+        XCTAssertEqual(reader.deskScreen, 0)
+        reader.chapter = .thesis
+        XCTAssertFalse(reader.deskOpen)
+    }
+
+    /// The demo runs only while its chapter is on screen and Desk is not open over it.
+    func testTheDeskDemoPlaysOnlyWhileItIsWatched() throws {
+        try XCTSkipIf(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, "Reduce Motion keeps the demo still.")
         let reader = Reader(story: try story())
+        let window = offscreen(reader)
+        defer { window.close() }
+        settle()
+        XCTAssertFalse(reader.demo.playing)
+        reader.chapter = .desk
+        settle(1)
+        XCTAssertTrue(reader.demo.playing)
+        XCTAssertGreaterThan(reader.stage.width, 400, "the stage knows where it stands, for Desk to grow out of")
+        reader.openDesk()
+        settle(1)
+        XCTAssertFalse(reader.demo.playing)
+        reader.deskOpen = false
+        settle()
+        XCTAssertTrue(reader.demo.playing)
+        reader.chapter = .tutoring
+        settle()
+        XCTAssertFalse(reader.demo.playing)
+    }
+
+    private func settle(_ seconds: Double = 0.6) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+
+    /// The real view tree in a window nobody sees.
+    private func offscreen(_ reader: Reader) -> NSWindow {
         let size = Theme().designSize
         let window = NSWindow(contentRect: NSRect(x: -10_000, y: -10_000, width: size.width, height: size.height),
                               styleMask: [.borderless], backing: .buffered, defer: false)
@@ -127,9 +186,17 @@ final class StoryTests: XCTestCase {
         window.contentView = NSHostingView(rootView: StoryView().environment(reader).environment(\.colorScheme, .dark))
         _ = NSApplication.shared
         window.orderFrontRegardless()
-        defer { window.close() }
-        func settle(_ seconds: Double = 0.6) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
         window.contentView?.layoutSubtreeIfNeeded()
+        return window
+    }
+
+    /// The real view tree in an offscreen window: choosing a chapter scrolls to it, and scrolling changes the chapter.
+    func testChoosingAChapterScrollsAndScrollingChoosesAChapter() throws {
+        // SwiftUI animates the scroll on the display's refresh; with the display asleep the pager never moves.
+        try XCTSkipIf(CGDisplayIsAsleep(CGMainDisplayID()) != 0, "The display is asleep: wake it to run this test.")
+        let reader = Reader(story: try story())
+        let window = offscreen(reader)
+        defer { window.close() }
         settle()
 
         func find(_ view: NSView) -> NSScrollView? {
@@ -138,7 +205,7 @@ final class StoryTests: XCTestCase {
         }
         let scroll = try XCTUnwrap(window.contentView.flatMap(find), "the pager is a scroll view")
         let page = scroll.contentView.bounds.height
-        XCTAssertEqual(page, size.height, accuracy: 1)
+        XCTAssertEqual(page, Theme().designSize.height, accuracy: 1)
         XCTAssertEqual(scroll.documentView?.frame.height ?? 0, page * CGFloat(Chapter.allCases.count), accuracy: 1)
 
         // The rail, the keys and the menu all do this.

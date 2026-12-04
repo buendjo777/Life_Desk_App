@@ -54,6 +54,10 @@ enum WebTheme {
             "tintCaution": rgba(t.tint(.caution)),
             "shape": rgba(t.shape(.neutral)),
             "deep": rgba(t.deep),
+            "floating": rgba(t.floating),
+            "caution": rgba(t.caution),
+            "good": rgba(t.good),
+            "info": rgba(t.info),
         ]
     }
 

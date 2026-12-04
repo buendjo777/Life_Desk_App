@@ -8,6 +8,10 @@ import DeskKit
 struct MeshBackdrop: View, Animatable {
     @Environment(\.theme) private var t
     var tide: Double
+    let paused: Bool
+    /// How long the field has drifted, and since when it is drifting again, so a pause never makes it jump.
+    @State private var drifted = 0.0
+    @State private var since: Date?
 
     var animatableData: Double {
         get { tide }
@@ -15,12 +19,16 @@ struct MeshBackdrop: View, Animatable {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / t.backdropFPS)) { timeline in
-            let time = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600) * t.drift
+        TimelineView(.animation(minimumInterval: 1 / t.backdropFPS, paused: paused)) { timeline in
+            let time = (drifted + (since.map { max(timeline.date.timeIntervalSince($0), 0) } ?? 0)) * t.drift
             ZStack {
                 LinearGradient(colors: t.fieldStops, startPoint: .top, endPoint: .bottom)
                 MeshGradient(width: 3, height: 3, points: points(time), colors: colors, smoothsColors: true)
             }
+        }
+        .onChange(of: paused, initial: true) {
+            if let since { drifted += max(Date.now.timeIntervalSince(since), 0) }
+            since = paused ? nil : .now
         }
     }
 

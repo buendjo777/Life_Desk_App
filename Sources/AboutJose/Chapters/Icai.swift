@@ -111,7 +111,8 @@ private struct ProjectCard: View {
         }
         .padding(t.sp20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .glass(fill: facing ? t.raised : t.surface, lifts: facing)
+        // Plain glass: the cards are full of text, and stand turned in depth.
+        .glass(fill: facing ? t.raised : t.surface, lifts: facing, liquid: false)
         .contentShape(RoundedRectangle(cornerRadius: t.radiusCard))
         .onTapGesture(perform: action)
         .accessibilityElement(children: .combine)

@@ -9,9 +9,9 @@ struct StoryView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var keysFocused: Bool
-    /// The launch sequence is on screen; `introDark` is its dark cover, there from the first frame until the word starts to leave.
-    @State private var introOn = false
+    /// The launch sequence's dark cover, there from the first frame. It goes when the word leaves: from then on the page inside does the fading.
     @State private var introDark = true
+    @State private var trail = PointerTrail()
 
     var body: some View {
         let t = Theme(scheme: scheme, palette: reader.palette, solid: reduceTransparency || contrast == .increased)
@@ -25,20 +25,23 @@ struct StoryView: View {
             ChapterRail()
                 .padding(.leading, t.storyInset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            LookControls()
-                .padding(.top, t.sp16)
-                .padding(.trailing, t.storyInset)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            if !reader.isLast {
+            if !reader.isLast && !reader.deskOpen {
                 ScrollHint()
                     .padding(.bottom, t.sp16)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
-            if introOn {
+            DeskInside(grown: reader.deskOpen ? 1 : 0)
+                .animation(still ? nil : .spring(response: t.insideSpring, dampingFraction: t.liftDamping), value: reader.deskOpen)
+            LookControls()
+                .padding(.top, t.sp16)
+                .padding(.trailing, t.storyInset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            if !still { MouseTrail(trail: trail) }
+            if reader.intro && !still {
                 ZStack {
-                    IntroScene.night.opacity(introDark ? 1 : 0)
+                    if introDark { IntroScene.night }
                     IntroScene(intro: reader.story.intro, picture: reader.story.thesis.transform.images.first,
-                               reveal: revealAfterIntro, done: endIntro)
+                               title: { firstWord(of: reader.story.name, in: reader.title, t.hero) }, reveal: revealAfterIntro, done: endIntro)
                 }
                 .transition(.opacity)
                 .task {
@@ -61,11 +64,11 @@ struct StoryView: View {
         .focused($keysFocused)
         .onAppear {
             keysFocused = true
-            if reader.intro && !reduceMotion && !reader.isSnapshot {
-                introOn = true
-            } else {
-                reader.started = true
-            }
+            if still { reader.intro = false }
+            if !reader.intro { reader.started = true }
+        }
+        .onContinuousHover(coordinateSpace: .local) { phase in
+            if !still, case .active(let point) = phase { trail.move(to: point) }
         }
         .onKeyPress(keys: [.downArrow, .pageDown, .space]) { _ in turn(1) }
         .onKeyPress(keys: [.upArrow, .pageUp]) { _ in turn(-1) }
@@ -73,29 +76,44 @@ struct StoryView: View {
         .onKeyPress(keys: [.rightArrow]) { _ in side(1) }
         .onKeyPress(keys: [.leftArrow]) { _ in side(-1) }
         .onKeyPress(.return) {
-            guard reader.chapter == .icai else { return .ignored }
-            reader.projectOpen.toggle()
+            switch reader.chapter {
+            case .icai: reader.projectOpen.toggle()
+            case .desk: if reader.deskOpen { reader.deskOpen = false } else { reader.openDesk() }
+            default: return .ignored
+            }
             return .handled
         }
         .onKeyPress(.escape) {
-            guard reader.projectOpen else { return .ignored }
+            guard reader.projectOpen || reader.deskOpen else { return .ignored }
             reader.projectOpen = false
+            reader.deskOpen = false
             return .handled
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: t.pageTurn), value: reader.chapter)
     }
 
+    /// Nothing moves: a snapshot, or Reduce Motion.
+    private var still: Bool { reduceMotion || reader.isSnapshot }
+
     /// The word is leaving: the Opening plays its entrance under it.
     private func revealAfterIntro() {
-        withAnimation(.easeIn(duration: 0.6)) { introDark = false }
+        introDark = false
         reader.started = true
     }
 
     private func endIntro() {
-        guard introOn else { return }
+        guard reader.intro else { return }
         reader.started = true
-        introOn = false
+        withAnimation(.easeOut(duration: 0.25)) { reader.intro = false }
         keysFocused = true
+    }
+
+    /// The part of a line's frame its first word takes.
+    private func firstWord(of line: String, in frame: CGRect, _ style: TextStyle) -> CGRect {
+        let font = NSFont.systemFont(ofSize: style.size, weight: .semibold)
+        func width(_ text: String) -> CGFloat { (text as NSString).size(withAttributes: [.font: font, .kern: style.tracking]).width }
+        let word = line.split(separator: " ").first.map(String.init) ?? line
+        return CGRect(x: frame.minX, y: frame.minY, width: frame.width * width(word) / max(width(line), 1), height: frame.height)
     }
 
     private func side(_ by: Int) -> KeyPress.Result {
@@ -104,8 +122,9 @@ struct StoryView: View {
         return .handled
     }
 
+    /// The next chapter or, inside Desk, the next of its tabs.
     private func turn(_ by: Int) -> KeyPress.Result {
-        reader.step(by)
+        if reader.deskOpen { reader.turnScreen(by) } else { reader.step(by) }
         return .handled
     }
 }
@@ -136,6 +155,7 @@ private struct Pager: View {
             }
             .coordinateSpace(name: Self.space)
             .scrollTargetBehavior(.paging)
+            .scrollDisabled(reader.deskOpen)
             // Chapter to scroll: the keys, the rail and the menu set the chapter, and the scroll view follows.
             .scrollPosition(id: Binding(get: { Optional(reader.chapter) }, set: { if let chapter = $0 { reader.chapter = chapter } }))
         }
@@ -192,12 +212,14 @@ private struct StoryBackdrop: View {
 
     var body: some View {
         let tide = t.tideStart + (1 - t.tideStart) * reader.progress
-        let moving = !reader.isSnapshot && !reduceMotion && activeState != .inactive && !ProcessInfo.processInfo.isLowPowerModeEnabled
+        let moves = !reader.isSnapshot && !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled
+        let paused = activeState == .inactive
         Group {
-            if moving, #available(macOS 15, *) {
-                MeshBackdrop(tide: tide)
+            if moves, #available(macOS 15, *) {
+                // In the background it stands still, but stays the same picture.
+                MeshBackdrop(tide: tide, paused: paused)
             } else {
-                BackdropField(tide: tide, speed: t.drift, moving: moving)
+                BackdropField(tide: tide, speed: t.drift, moving: moves && !paused)
             }
         }
             .animation(reader.isSnapshot || reduceMotion ? nil : .easeInOut(duration: t.tideSettle), value: tide)

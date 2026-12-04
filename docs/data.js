@@ -349,52 +349,222 @@ window.STORY = {
       }
     ],
     "screensNote": "Screens drawn from invented demo data.",
+    "demo": {
+      "open": "Step inside",
+      "close": "Close",
+      "hint": "This is Desk. Click its own tabs, or a glowing dot.",
+      "steps": [
+        {
+          "text": "Every night, agents read the inbox and the calendar.",
+          "screen": "system",
+          "look": [
+            0.0695,
+            0.176,
+            0.42
+          ]
+        },
+        {
+          "text": "They leave a brief and a run log in a private git vault.",
+          "screen": "system",
+          "look": [
+            0.0695,
+            0.628,
+            0.36
+          ]
+        },
+        {
+          "text": "In the morning, Desk shows what is due.",
+          "screen": "today",
+          "look": [
+            0.0625,
+            0.095,
+            0.68
+          ]
+        },
+        {
+          "text": "An email proposes an interview. Nothing is added until Jose clicks.",
+          "screen": "today",
+          "look": [
+            0.7,
+            0.366,
+            0.3
+          ],
+          "tap": [
+            0.8036,
+            0.5764
+          ]
+        },
+        {
+          "text": "He ticks a task. The agents read that the next night.",
+          "screen": "today",
+          "look": [
+            0.0695,
+            0.655,
+            0.345
+          ],
+          "tap": [
+            0.0958,
+            0.7686
+          ],
+          "tick": true
+        }
+      ]
+    },
     "screens": [
       {
         "label": "Today",
-        "file": "today"
+        "file": "today",
+        "tab": [
+          0.0345,
+          0.278
+        ],
+        "text": "What is due, what needs a reply, what to confirm.",
+        "spots": [
+          {
+            "at": [
+              0.0958,
+              0.7686
+            ],
+            "text": "Ticked here, read by the agents the next night.",
+            "tick": true
+          },
+          {
+            "at": [
+              0.4382,
+              0.754
+            ],
+            "text": "Email is shown as plain text: no links, and nothing in it can run."
+          },
+          {
+            "at": [
+              0.8438,
+              0.5622
+            ],
+            "text": "Found in an email. It reaches the calendar only with a click.",
+            "tick": true
+          },
+          {
+            "at": [
+              0.866,
+              0.0372
+            ],
+            "text": "Green: last night's run worked."
+          }
+        ]
       },
       {
         "label": "Studying",
-        "file": "studying"
+        "file": "studying",
+        "tab": [
+          0.0345,
+          0.3173
+        ],
+        "text": "Days to the exam, topics covered, papers done against the plan."
       },
       {
         "label": "Projects",
-        "file": "projects"
+        "file": "projects",
+        "tab": [
+          0.0345,
+          0.4178
+        ],
+        "text": "One card per project, with its next step."
+      },
+      {
+        "label": "Internship apps",
+        "file": "internships",
+        "tab": [
+          0.0345,
+          0.4571
+        ],
+        "text": "Every opening: status, deadline, next step."
+      },
+      {
+        "label": "Uni apps",
+        "file": "uni",
+        "tab": [
+          0.0345,
+          0.4978
+        ],
+        "text": "Every programme: deadline, checklist, status."
       },
       {
         "label": "Tutoring",
-        "file": "tutoring"
+        "file": "tutoring",
+        "tab": [
+          0.0345,
+          0.5822
+        ],
+        "text": "This month's lessons, hours and payments."
+      },
+      {
+        "label": "History",
+        "file": "history",
+        "tab": [
+          0.0345,
+          0.6215
+        ],
+        "text": "Every year of tutoring, side by side."
+      },
+      {
+        "label": "Health",
+        "file": "health",
+        "tab": [
+          0.0345,
+          0.6623
+        ],
+        "text": "This week's training: sessions, time, distance."
       },
       {
         "label": "System",
-        "file": "system"
+        "file": "system",
+        "tab": [
+          0.0345,
+          0.7627
+        ],
+        "text": "Every run of the agents: when, how long, which models.",
+        "spots": [
+          {
+            "at": [
+              0.5618,
+              0.5489
+            ],
+            "text": "A failed night stays on the record."
+          }
+        ]
       }
     ],
-    "architectureTitle": "Architecture",
+    "architectureTitle": "How it works",
     "architectureNote": "One writer per file · no server · no tokens in the app",
     "architecture": [
       {
         "title": "Nightly agents",
-        "detail": "Read mail and calendar in the cloud"
+        "detail": "Read mail and calendar in the cloud",
+        "symbol": "moon",
+        "sends": "a brief"
       },
       {
         "title": "Vault (git)",
-        "detail": "A brief, a run log, drafts and notes"
+        "detail": "A brief, a run log, drafts and notes",
+        "symbol": "arrow.triangle.branch",
+        "sends": "git pull"
       },
       {
         "title": "Desk for Mac",
-        "detail": "git pull · pure parsers · nine tabs"
+        "detail": "Pure parsers, nine tabs",
+        "symbol": "macwindow",
+        "sends": "asks first"
       },
       {
         "title": "Jose",
-        "detail": "Ticks, Add, Dismiss: decisions the agents read back"
+        "detail": "Ticks, Add, Dismiss",
+        "symbol": "hand.tap"
       }
     ],
+    "loop": "Decisions, read back the next night",
     "platformNote": "This portfolio runs on the same theme, glass and motion code as Desk.",
     "repoLabel": "Open the repo",
-    "repoUrl": "https://github.com/buendjo777/Life_Desk_App",
-    "lensNote": "Move the pointer over the screen to see the other appearance."
+    "repoUrl": "https://github.com/buendjo777/Life_Desk_App"
   },
   "tutoring": {
     "rail": "Tutoring",
@@ -501,5 +671,5 @@ window.STORY = {
   }
 }
 ;
-window.THEME = {"ecg":{"baseline":0.66000000000000003,"gain":0.5,"grid":0.20000000000000001,"seconds":6},"order":["ember","oxblood","saffron"],"palettes":{"ember":{"schemes":{"dark":{"auroraCool":[77,96,144,0.41999999999999998],"auroraWarm":[255,106,61,0.070000000000000007],"canvas":[4,6,13,1],"control":[13,24,54,0.71999999999999997],"controlInk":[255,255,255,1],"deep":[13,24,54,1],"edge":[255,255,255,0.23999999999999999],"field":[[4,6,13,1],[7,13,31,1],[13,24,54,1]],"focus":[255,138,92,1],"ink":[255,255,255,1],"line":[255,255,255,0.13],"muted":[185,194,217,1],"onFocus":[4,6,13,1],"onPrimary":[4,6,13,1],"primary":[255,255,255,1],"raised":[11,20,45,0.71999999999999997],"selection":[255,138,92,0.20000000000000001],"shape":[255,255,255,0.040000000000000001],"surface":[4,6,13,0.5],"tideCore":[255,138,92,0.40000000000000002],"tideHigh":[255,106,61,0.64000000000000001],"tideLow":[255,106,61,0.34000000000000002],"tint":[255,255,255,0.083000000000000004],"tintCaution":[255,209,102,0.32000000000000001],"tintFocus":[255,138,92,0.32000000000000001]},"light":{"auroraCool":[156,184,255,0.22],"auroraWarm":[255,183,158,0.22],"canvas":[246,248,252,1],"control":[11,21,51,1],"controlInk":[255,255,255,1],"deep":[11,21,51,1],"edge":[255,255,255,0.94999999999999996],"field":[[246,248,252,1],[236,240,249,1],[255,234,223,1]],"focus":[229,83,45,1],"ink":[11,18,38,1],"line":[11,18,38,0.13],"muted":[72,81,107,1],"onFocus":[255,255,255,1],"onPrimary":[255,255,255,1],"primary":[11,18,38,1],"raised":[255,255,255,0.88],"selection":[229,83,45,0.12],"shape":[11,18,38,0.040000000000000001],"surface":[255,255,255,0.66000000000000003],"tideCore":[239,123,90,0.40000000000000002],"tideHigh":[255,183,158,0.64000000000000001],"tideLow":[255,183,158,0.34000000000000002],"tint":[11,18,38,0.083000000000000004],"tintCaution":[184,125,10,0.32000000000000001],"tintFocus":[229,83,45,0.32000000000000001]}},"title":"Midnight Ember"},"oxblood":{"schemes":{"dark":{"auroraCool":[105,96,133,0.41999999999999998],"auroraWarm":[200,50,74,0.070000000000000007],"canvas":[11,7,9,1],"control":[74,14,34,0.71999999999999997],"controlInk":[255,247,240,1],"deep":[74,14,34,1],"edge":[255,255,255,0.23999999999999999],"field":[[11,7,9,1],[30,8,17,1],[74,14,34,1]],"focus":[255,194,26,1],"ink":[255,247,240,1],"line":[255,255,255,0.13],"muted":[230,213,208,1],"onFocus":[11,7,9,1],"onPrimary":[11,7,9,1],"primary":[255,247,240,1],"raised":[56,12,27,0.71999999999999997],"selection":[255,194,26,0.20000000000000001],"shape":[255,247,240,0.040000000000000001],"surface":[11,7,9,0.5],"tideCore":[255,194,26,0.40000000000000002],"tideHigh":[200,50,74,0.64000000000000001],"tideLow":[200,50,74,0.34000000000000002],"tint":[255,255,255,0.083000000000000004],"tintCaution":[255,169,77,0.32000000000000001],"tintFocus":[255,194,26,0.32000000000000001]},"light":{"auroraCool":[142,197,255,0.22],"auroraWarm":[233,160,160,0.22],"canvas":[246,238,232,1],"control":[110,18,48,1],"controlInk":[255,247,240,1],"deep":[110,18,48,1],"edge":[255,255,255,0.94999999999999996],"field":[[246,238,232,1],[239,221,214,1],[235,199,191,1]],"focus":[158,27,63,1],"ink":[30,11,18,1],"line":[30,11,18,0.13],"muted":[90,58,68,1],"onFocus":[255,255,255,1],"onPrimary":[255,255,255,1],"primary":[30,11,18,1],"raised":[255,255,255,0.88],"selection":[158,27,63,0.12],"shape":[30,11,18,0.040000000000000001],"surface":[255,255,255,0.66000000000000003],"tideCore":[188,80,102,0.40000000000000002],"tideHigh":[233,160,160,0.64000000000000001],"tideLow":[233,160,160,0.34000000000000002],"tint":[30,11,18,0.083000000000000004],"tintCaution":[184,106,10,0.32000000000000001],"tintFocus":[158,27,63,0.32000000000000001]}},"title":"Oxblood Marigold"},"saffron":{"schemes":{"dark":{"auroraCool":[74,131,157,0.41999999999999998],"auroraWarm":[232,116,42,0.070000000000000007],"canvas":[8,10,12,1],"control":[14,77,79,0.71999999999999997],"controlInk":[242,250,247,1],"deep":[14,77,79,1],"edge":[255,255,255,0.23999999999999999],"field":[[8,10,12,1],[10,42,44,1],[14,77,79,1]],"focus":[255,158,27,1],"ink":[242,250,247,1],"line":[255,255,255,0.13],"muted":[203,223,217,1],"onFocus":[8,10,12,1],"onPrimary":[8,10,12,1],"primary":[242,250,247,1],"raised":[12,63,65,0.71999999999999997],"selection":[255,158,27,0.20000000000000001],"shape":[242,250,247,0.040000000000000001],"surface":[8,10,12,0.5],"tideCore":[255,158,27,0.40000000000000002],"tideHigh":[232,116,42,0.64000000000000001],"tideLow":[232,116,42,0.34000000000000002],"tint":[255,255,255,0.083000000000000004],"tintCaution":[255,209,102,0.32000000000000001],"tintFocus":[255,158,27,0.32000000000000001]},"light":{"auroraCool":[147,197,253,0.22],"auroraWarm":[247,197,107,0.22],"canvas":[238,243,240,1],"control":[14,77,79,1],"controlInk":[242,250,247,1],"deep":[14,77,79,1],"edge":[255,255,255,0.94999999999999996],"field":[[238,243,240,1],[217,233,227,1],[247,227,192,1]],"focus":[199,106,0,1],"ink":[10,31,32,1],"line":[10,31,32,0.13],"muted":[63,92,90,1],"onFocus":[255,255,255,1],"onPrimary":[255,255,255,1],"primary":[10,31,32,1],"raised":[255,255,255,0.88],"selection":[199,106,0,0.12],"shape":[10,31,32,0.040000000000000001],"surface":[255,255,255,0.66000000000000003],"tideCore":[218,142,43,0.40000000000000002],"tideHigh":[247,197,107,0.64000000000000001],"tideLow":[247,197,107,0.34000000000000002],"tint":[10,31,32,0.083000000000000004],"tintCaution":[168,116,8,0.32000000000000001],"tintFocus":[199,106,0,0.32000000000000001]}},"title":"Ink Saffron"}},"tideStart":0.14000000000000001}
+window.THEME = {"ecg":{"baseline":0.66000000000000003,"gain":0.5,"grid":0.20000000000000001,"seconds":6},"order":["ember","oxblood","saffron"],"palettes":{"ember":{"schemes":{"dark":{"auroraCool":[77,96,144,0.41999999999999998],"auroraWarm":[255,106,61,0.070000000000000007],"canvas":[4,6,13,1],"caution":[255,209,102,1],"control":[13,24,54,0.71999999999999997],"controlInk":[255,255,255,1],"deep":[13,24,54,1],"edge":[255,255,255,0.23999999999999999],"field":[[4,6,13,1],[7,13,31,1],[13,24,54,1]],"floating":[10,19,43,1],"focus":[255,138,92,1],"good":[110,231,183,1],"info":[156,184,255,1],"ink":[255,255,255,1],"line":[255,255,255,0.13],"muted":[185,194,217,1],"onFocus":[4,6,13,1],"onPrimary":[4,6,13,1],"primary":[255,255,255,1],"raised":[11,20,45,0.71999999999999997],"selection":[255,138,92,0.20000000000000001],"shape":[255,255,255,0.040000000000000001],"surface":[4,6,13,0.5],"tideCore":[255,138,92,0.40000000000000002],"tideHigh":[255,106,61,0.64000000000000001],"tideLow":[255,106,61,0.34000000000000002],"tint":[255,255,255,0.083000000000000004],"tintCaution":[255,209,102,0.32000000000000001],"tintFocus":[255,138,92,0.32000000000000001]},"light":{"auroraCool":[156,184,255,0.22],"auroraWarm":[255,183,158,0.22],"canvas":[246,248,252,1],"caution":[184,125,10,1],"control":[11,21,51,1],"controlInk":[255,255,255,1],"deep":[11,21,51,1],"edge":[255,255,255,0.94999999999999996],"field":[[246,248,252,1],[236,240,249,1],[255,234,223,1]],"floating":[255,255,255,1],"focus":[229,83,45,1],"good":[31,157,107,1],"info":[75,111,214,1],"ink":[11,18,38,1],"line":[11,18,38,0.13],"muted":[72,81,107,1],"onFocus":[255,255,255,1],"onPrimary":[255,255,255,1],"primary":[11,18,38,1],"raised":[255,255,255,0.88],"selection":[229,83,45,0.12],"shape":[11,18,38,0.040000000000000001],"surface":[255,255,255,0.66000000000000003],"tideCore":[239,123,90,0.40000000000000002],"tideHigh":[255,183,158,0.64000000000000001],"tideLow":[255,183,158,0.34000000000000002],"tint":[11,18,38,0.083000000000000004],"tintCaution":[184,125,10,0.32000000000000001],"tintFocus":[229,83,45,0.32000000000000001]}},"title":"Midnight Ember"},"oxblood":{"schemes":{"dark":{"auroraCool":[105,96,133,0.41999999999999998],"auroraWarm":[200,50,74,0.070000000000000007],"canvas":[11,7,9,1],"caution":[255,169,77,1],"control":[74,14,34,0.71999999999999997],"controlInk":[255,247,240,1],"deep":[74,14,34,1],"edge":[255,255,255,0.23999999999999999],"field":[[11,7,9,1],[30,8,17,1],[74,14,34,1]],"floating":[52,11,26,1],"focus":[255,194,26,1],"good":[127,214,160,1],"info":[142,197,255,1],"ink":[255,247,240,1],"line":[255,255,255,0.13],"muted":[230,213,208,1],"onFocus":[11,7,9,1],"onPrimary":[11,7,9,1],"primary":[255,247,240,1],"raised":[56,12,27,0.71999999999999997],"selection":[255,194,26,0.20000000000000001],"shape":[255,247,240,0.040000000000000001],"surface":[11,7,9,0.5],"tideCore":[255,194,26,0.40000000000000002],"tideHigh":[200,50,74,0.64000000000000001],"tideLow":[200,50,74,0.34000000000000002],"tint":[255,255,255,0.083000000000000004],"tintCaution":[255,169,77,0.32000000000000001],"tintFocus":[255,194,26,0.32000000000000001]},"light":{"auroraCool":[142,197,255,0.22],"auroraWarm":[233,160,160,0.22],"canvas":[246,238,232,1],"caution":[184,106,10,1],"control":[110,18,48,1],"controlInk":[255,247,240,1],"deep":[110,18,48,1],"edge":[255,255,255,0.94999999999999996],"field":[[246,238,232,1],[239,221,214,1],[235,199,191,1]],"floating":[255,255,255,1],"focus":[158,27,63,1],"good":[43,143,90,1],"info":[58,120,194,1],"ink":[30,11,18,1],"line":[30,11,18,0.13],"muted":[90,58,68,1],"onFocus":[255,255,255,1],"onPrimary":[255,255,255,1],"primary":[30,11,18,1],"raised":[255,255,255,0.88],"selection":[158,27,63,0.12],"shape":[30,11,18,0.040000000000000001],"surface":[255,255,255,0.66000000000000003],"tideCore":[188,80,102,0.40000000000000002],"tideHigh":[233,160,160,0.64000000000000001],"tideLow":[233,160,160,0.34000000000000002],"tint":[30,11,18,0.083000000000000004],"tintCaution":[184,106,10,0.32000000000000001],"tintFocus":[158,27,63,0.32000000000000001]}},"title":"Oxblood Marigold"},"saffron":{"schemes":{"dark":{"auroraCool":[74,131,157,0.41999999999999998],"auroraWarm":[232,116,42,0.070000000000000007],"canvas":[8,10,12,1],"caution":[255,209,102,1],"control":[14,77,79,0.71999999999999997],"controlInk":[242,250,247,1],"deep":[14,77,79,1],"edge":[255,255,255,0.23999999999999999],"field":[[8,10,12,1],[10,42,44,1],[14,77,79,1]],"floating":[12,60,62,1],"focus":[255,158,27,1],"good":[94,234,212,1],"info":[147,197,253,1],"ink":[242,250,247,1],"line":[255,255,255,0.13],"muted":[203,223,217,1],"onFocus":[8,10,12,1],"onPrimary":[8,10,12,1],"primary":[242,250,247,1],"raised":[12,63,65,0.71999999999999997],"selection":[255,158,27,0.20000000000000001],"shape":[242,250,247,0.040000000000000001],"surface":[8,10,12,0.5],"tideCore":[255,158,27,0.40000000000000002],"tideHigh":[232,116,42,0.64000000000000001],"tideLow":[232,116,42,0.34000000000000002],"tint":[255,255,255,0.083000000000000004],"tintCaution":[255,209,102,0.32000000000000001],"tintFocus":[255,158,27,0.32000000000000001]},"light":{"auroraCool":[147,197,253,0.22],"auroraWarm":[247,197,107,0.22],"canvas":[238,243,240,1],"caution":[168,116,8,1],"control":[14,77,79,1],"controlInk":[242,250,247,1],"deep":[14,77,79,1],"edge":[255,255,255,0.94999999999999996],"field":[[238,243,240,1],[217,233,227,1],[247,227,192,1]],"floating":[255,255,255,1],"focus":[199,106,0,1],"good":[15,143,124,1],"info":[59,115,196,1],"ink":[10,31,32,1],"line":[10,31,32,0.13],"muted":[63,92,90,1],"onFocus":[255,255,255,1],"onPrimary":[255,255,255,1],"primary":[10,31,32,1],"raised":[255,255,255,0.88],"selection":[199,106,0,0.12],"shape":[10,31,32,0.040000000000000001],"surface":[255,255,255,0.66000000000000003],"tideCore":[218,142,43,0.40000000000000002],"tideHigh":[247,197,107,0.64000000000000001],"tideLow":[247,197,107,0.34000000000000002],"tint":[10,31,32,0.083000000000000004],"tintCaution":[168,116,8,0.32000000000000001],"tintFocus":[199,106,0,0.32000000000000001]}},"title":"Ink Saffron"}},"tideStart":0.14000000000000001}
 ;

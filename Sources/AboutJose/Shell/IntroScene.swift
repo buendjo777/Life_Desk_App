@@ -3,7 +3,8 @@ import WebKit
 
 /// The launch sequence (`web/intro.html`, shared with the web copy) in a web view over the pager.
 /// The app hands it its words and the normal-rhythm scalogram as data; its shader loads from beside it, never from the network.
-/// It says when the word starts to leave (`reveal`) and when it is over (`done`); then StoryView removes it, so nothing keeps running.
+/// It asks where the title's first word stands (`aim`), so its own word can land there, and says when that word leaves (`reveal`)
+/// and when it is over (`done`); then StoryView removes it, so nothing keeps running.
 /// Any click, key or scroll inside it skips to the end.
 struct IntroScene: NSViewRepresentable {
     /// The page's own dark, so the window is dark from the first frame.
@@ -11,10 +12,11 @@ struct IntroScene: NSViewRepresentable {
 
     let intro: Story.Intro
     let picture: String?
+    let title: () -> CGRect
     let reveal: () -> Void
     let done: () -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(reveal: reveal, done: done) }
+    func makeCoordinator() -> Coordinator { Coordinator(title: title, reveal: reveal, done: done) }
 
     func makeNSView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
@@ -48,12 +50,14 @@ struct IntroScene: NSViewRepresentable {
     }
 
     @MainActor final class Coordinator: NSObject, WKScriptMessageHandler {
+        private let title: () -> CGRect
         private let reveal: () -> Void
         private let done: () -> Void
         private var revealed = false
         private var finished = false
 
-        init(reveal: @escaping () -> Void, done: @escaping () -> Void) {
+        init(title: @escaping () -> CGRect, reveal: @escaping () -> Void, done: @escaping () -> Void) {
+            self.title = title
             self.reveal = reveal
             self.done = done
         }
@@ -65,6 +69,12 @@ struct IntroScene: NSViewRepresentable {
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let body = message.body as? [String: Any] else { return }
+            if body["aim"] as? Bool == true {
+                let place = title()
+                if place.width > 0 {
+                    message.webView?.evaluateJavaScript("window.postMessage({ title: [\(place.minX), \(place.minY), \(place.width), \(place.height)] }, '*')")
+                }
+            }
             if body["reveal"] as? Bool == true, !revealed { revealed = true; reveal() }
             if body["done"] as? Bool == true { finish() }
         }
