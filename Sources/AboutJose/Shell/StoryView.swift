@@ -12,6 +12,7 @@ struct StoryView: View {
     /// The launch sequence's dark cover, there from the first frame. It goes when the word leaves: from then on the page inside does the fading.
     @State private var introDark = true
     @State private var trail = PointerTrail()
+    private static let story = "story"
 
     var body: some View {
         let t = Theme(scheme: scheme, palette: reader.palette, solid: reduceTransparency || contrast == .increased)
@@ -51,6 +52,8 @@ struct StoryView: View {
                 }
             }
         }
+        // The trail draws in this space, which runs under the title bar: the pointer is read in it too, or the ribbon floats above the arrow's tip.
+        .coordinateSpace(.named(Self.story))
         .background { StoryBackdrop() }
         .background(t.canvas)
         .ignoresSafeArea()
@@ -67,7 +70,7 @@ struct StoryView: View {
             if still { reader.intro = false }
             if !reader.intro { reader.started = true }
         }
-        .onContinuousHover(coordinateSpace: .local) { phase in
+        .onContinuousHover(coordinateSpace: .named(Self.story)) { phase in
             if !still, case .active(let point) = phase { trail.move(to: point) }
         }
         .onKeyPress(keys: [.downArrow, .pageDown, .space]) { _ in turn(1) }
