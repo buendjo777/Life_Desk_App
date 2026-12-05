@@ -373,6 +373,65 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(money.money(5, in: "USD"), "5 USD")
     }
 
+    func testCategoriesGuessFromTheNameAndKind() {
+        XCTAssertEqual(SpendCategory.guess(name: "Netflix", kind: "CARD_PAYMENT"), .subscriptions)
+        XCTAssertEqual(SpendCategory.guess(name: "Mercadona", kind: "CARD_PAYMENT"), .groceries)
+        XCTAssertEqual(SpendCategory.guess(name: "Cash at Sol", kind: "ATM"), .cash)
+        XCTAssertEqual(SpendCategory.guess(name: "Ana Pérez", kind: "TRANSFER"), .people)
+        XCTAssertEqual(SpendCategory.guess(name: "Zzyzx Ltd", kind: "CARD_PAYMENT"), .other)
+        // His choice for a name beats the guess.
+        var finance = Finance()
+        finance.transactions = [Transaction(id: "1", date: "2026-11-01", amount: -9, currency: "EUR", name: "Zzyzx Ltd", kind: "CARD_PAYMENT")]
+        finance.categories = ["Zzyzx Ltd": .fun]
+        finance.categorise()
+        XCTAssertEqual(finance.transactions[0].category, .fun)
+    }
+
+    func testFixedCostsTripsAndBudgets() {
+        var data = VaultData()
+        data.cal = d.cal
+        func pay(_ date: String, _ amount: Double, _ name: String, orig: String? = nil) -> Transaction {
+            Transaction(id: date + name, date: date, amount: amount, currency: "EUR", name: name, kind: "CARD_PAYMENT", orig: orig)
+        }
+        data.finance.transactions = [
+            // Rent every month; a gym that changed price too much to count as fixed.
+            pay("2026-07-01", -400, "Flat Rent"), pay("2026-08-01", -400, "Flat Rent"), pay("2026-09-01", -410, "Flat Rent"),
+            pay("2026-10-01", -400, "Flat Rent"), pay("2026-11-01", -400, "Flat Rent"),
+            pay("2026-08-05", -20, "Gym"), pay("2026-09-05", -40, "Gym"), pay("2026-10-05", -20, "Gym"),
+            // Two trips in pounds, more than four days apart; then a day in Switzerland.
+            pay("2026-09-10", -30, "Pret", orig: "GBP"), pay("2026-09-12", -50, "Tube ride", orig: "GBP"),
+            pay("2026-09-20", -15, "Pret", orig: "GBP"), pay("2026-11-09", -25, "Coop", orig: "CHF"),
+        ]
+        data.finance.categories = ["Flat Rent": .home]
+        data.finance.budgets = ["health": 100]
+        data.finance.categorise()
+        let money = Derived(data: data, now: demoNow)
+        XCTAssertEqual(money.fixedCosts.map(\.name), ["Flat Rent"])
+        XCTAssertEqual(money.fixedCosts.first?.amount, 400)
+        XCTAssertEqual(money.trips.map(\.currency), ["CHF", "GBP", "GBP"])
+        XCTAssertEqual(money.trips.last?.total, 80)
+        XCTAssertEqual(money.trips.first?.ongoing, true)
+        // Rent is due in full on the 1st: home is on track, not far ahead.
+        let home = money.categorySpend(.thisMonth).first { $0.category == .home }
+        XCTAssertEqual(home?.spent, 400)
+        XCTAssertEqual(home?.change(pace: money.monthPace) ?? 1, 0, accuracy: 0.01)
+        // A set limit shows even with nothing spent.
+        XCTAssertTrue(money.budgets.contains { $0.category == .health && $0.isSet && $0.spent == 0 })
+    }
+
+    @MainActor
+    func testChoosingACategoryInDemoStaysInMemory() throws {
+        let store = Store(isSnapshot: true)
+        let file = DemoVault.url.appendingPathComponent(VaultData.categoriesFile)
+        let before = try String(contentsOf: file, encoding: .utf8)
+        let name = try XCTUnwrap(store.d.spending.first { $0.category != .fun }?.name)
+        store.setCategory(name, .fun)
+        XCTAssertEqual(store.d.category(of: name), .fun)
+        store.setBudget(.fun, 50)
+        XCTAssertTrue(store.d.budgets.contains { $0.category == .fun && $0.limit == 50 })
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), before)
+    }
+
     func testWhatsAppMessageUsesTheTutoringLocale() throws {
         let payment = try XCTUnwrap(d.waitingForPayment.first)
         let reminder = try XCTUnwrap(d.tutoringMessage(for: payment, reminder: true))

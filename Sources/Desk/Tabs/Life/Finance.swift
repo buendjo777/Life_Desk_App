@@ -57,8 +57,10 @@ struct TopPlaces: View {
             SectionHeader(title: "Where it goes", subtitle: "Last 12 months")
             if rows.isEmpty { EmptyState(line: "No payments yet.") }
             ForEach(rows.prefix(shown)) { place in
-                ListRow(leading: .symbol("creditcard", .caution), title: place.key, subtitle: Derived.plural(place.payments, "payment")) { _ in
-                    Text(verbatim: d.money(place.spent)).style(\.bodyStrong, \.ink)
+                let category = d.category(of: place.key)
+                ListRow(leading: .hue(category.symbol, t.hue(category.hue)), title: place.key, subtitle: Derived.plural(place.payments, "payment")) { _ in
+                    CategoryMenu(name: place.key, category: category)
+                    Text(verbatim: d.money(place.spent.rounded())).style(\.bodyStrong, \.ink)
                 }
             }
             if !expanded && rows.count > shown {
@@ -82,9 +84,10 @@ struct RecentPayments: View {
         VStack(alignment: .leading, spacing: t.sp8) {
             SectionHeader(title: "Payments", subtitle: d.bankStatus)
             ForEach(rows.prefix(shown)) { item in
-                ListRow(leading: .symbol(item.own == true ? "arrow.left.arrow.right" : item.amount < 0 ? "arrow.up.right" : "arrow.down.left",
-                                         item.own == true ? .neutral : item.amount < 0 ? .caution : .good),
-                        title: item.name, subtitle: Parse.day(item.date, d.cal).map { d.cal.format($0, "d MMM yyyy") } ?? item.date) { _ in
+                let when = Parse.day(item.date, d.cal).map { d.cal.format($0, "d MMM yyyy") } ?? item.date
+                ListRow(leading: item.own == true ? .symbol("arrow.left.arrow.right", .neutral) : item.amount < 0 ? .hue(item.category.symbol, t.hue(item.category.hue)) : .symbol("arrow.down.left", .good),
+                        title: item.name, subtitle: item.orig.map { "\(when) · paid in \($0)" } ?? when) { _ in
+                    if item.amount < 0 && item.own != true { CategoryMenu(name: item.name, category: item.category) }
                     Text(verbatim: (item.amount < 0 ? "−" : "+") + d.money(abs(item.amount), in: item.currency)).style(\.bodyStrong, \.ink)
                 }
             }

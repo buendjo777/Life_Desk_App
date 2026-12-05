@@ -83,6 +83,8 @@ struct VaultData {
     static let paymentsArchiveFile = "tutoring/payments-archive.csv"
     static let transactionsFile = "finance/transactions.jsonl"
     static let bankAccountsFile = "finance/accounts.json"
+    static let categoriesFile = "finance/categories.json"
+    static let budgetsFile = "finance/budgets.json"
     static let templateFile = "tutoring/template.md"
     static let reminderTemplateFile = "tutoring/template-reminder.md"
     /// The demo vault's optional numbers for the Portfolio tab.
@@ -168,6 +170,7 @@ extension VaultData {
 
         if let text = reader.text(transactionsFile) { data.finance.transactions = Parse.lines(Transaction.self, text, cal) }
         if let text = reader.text(bankAccountsFile) { data.finance.bank = Parse.json(BankAccounts.self, text, cal) ?? BankAccounts() }
+        data.assignFinance(categories: reader.text(categoriesFile), budgets: reader.text(budgetsFile))
 
         if let text = read(studentsFile) { data.tutoring.students = Parse.students(text) }
         if let text = reader.text(paymentsFile) { data.tutoring.payments = Parse.payments(text, cal) }
@@ -202,6 +205,13 @@ extension VaultData {
         return true
     }
 
+    /// Jose's categories and budgets; a payment's category depends on the first.
+    mutating func assignFinance(categories: String?, budgets: String?) {
+        finance.categories = categories.flatMap { Parse.json([String: SpendCategory].self, $0, cal) } ?? [:]
+        finance.budgets = budgets.flatMap { Parse.json([String: Double].self, $0, cal) }?.filter { $0.value.isFinite && $0.value > 0 } ?? [:]
+        finance.categorise()
+    }
+
     /// Re-reads one file Desk writes and updates only what it feeds: a tick costs one small file, not the vault.
     /// False when `path` is not one of those files; the caller then reloads everything.
     mutating func refresh(_ path: String, from reader: VaultReader) -> Bool {
@@ -211,6 +221,8 @@ extension VaultData {
             tasks = text.map { Parse.tasks($0, cal) } ?? []
         } else if path == Self.decisionsFile {
             decisions = text.map { Parse.lines(Decision.self, $0, cal) } ?? []
+        } else if path == Self.categoriesFile || path == Self.budgetsFile {
+            assignFinance(categories: reader.text(Self.categoriesFile), budgets: reader.text(Self.budgetsFile))
         } else if path == Self.paymentsFile {
             tutoring.payments = text.map { Parse.payments($0, cal) } ?? []
         } else if path == settings.exam?.file, let text, let parsed = Parse.study(text, cal) {

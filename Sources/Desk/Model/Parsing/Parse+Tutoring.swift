@@ -33,6 +33,13 @@ extension Parse {
     static let lessonsHeader = "month,initials,student,lessons,hours,rate,amount"
     static let lessonDatesHeader = "date,initials,hours"
 
+    /// Any small dictionary as sorted, indented JSON, the way Desk writes its own files.
+    static func prettyJSON<T: Encodable>(_ value: T) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        return ((try? encoder.encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? "{}") + "\n"
+    }
+
     /// `contacts.json` as Desk and the import write it.
     static func contactsJSON(_ contacts: [String: TutoringContact]) -> String {
         let encoder = JSONEncoder()

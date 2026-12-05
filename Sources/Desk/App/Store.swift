@@ -540,6 +540,28 @@ final class Store {
         edit(VaultData.studentsFile) { Parse.updateStudentRow($0, initials: initials, level: level, subject: subject, paysBy: paysBy) }
     }
 
+    // MARK: Finance (finance/: local, never committed)
+
+    /// Puts every payment with this name in `category` from now on.
+    func setCategory(_ name: String, _ category: SpendCategory) {
+        let cal = cal
+        edit(VaultData.categoriesFile) { text in
+            var chosen = Parse.json([String: SpendCategory].self, text, cal) ?? [:]
+            chosen[name] = category
+            return Parse.prettyJSON(chosen)
+        }
+    }
+
+    /// Sets a category's monthly limit; `nil` removes it.
+    func setBudget(_ category: SpendCategory, _ amount: Double?) {
+        let cal = cal
+        edit(VaultData.budgetsFile) { text in
+            var budgets = Parse.json([String: Double].self, text, cal) ?? [:]
+            budgets[category.rawValue] = amount
+            return Parse.prettyJSON(budgets)
+        }
+    }
+
     // MARK: Internships (internships/board.json)
 
     /// Sets a posting's or target's status in the board, in the board's own words.

@@ -6,16 +6,18 @@ final class WriteTests: XCTestCase {
     func testOnlyJosesFilesAreWritable() {
         let study = "study/strength-of-materials.md"
         for path in ["TASKS.md", "desk/decisions.jsonl", "tutoring/payments.csv", study, "uni/alpine-bme.md", "internships/board.json",
-                     "tutoring/contacts.json", "tutoring/students.md"] {
+                     "tutoring/contacts.json", "tutoring/students.md", "finance/categories.json", "finance/budgets.json"] {
             XCTAssertTrue(VaultWriter.isWritable(path, studyFile: study), path)
         }
         for path in ["agent/snapshot.json", "agent/drafts/x.md", "nini/desk.md", "projects/desk.md", "uni/../agent/snapshot.json",
-                     "/etc/hosts", "desk/settings.json", "tutoring/lessons.csv", "uni/a/b.md", "contacts/people.json"] {
+                     "/etc/hosts", "desk/settings.json", "tutoring/lessons.csv", "uni/a/b.md", "contacts/people.json",
+                     "finance/transactions.jsonl", "finance/accounts.json"] {
             XCTAssertFalse(VaultWriter.isWritable(path, studyFile: study), path)
         }
         XCTAssertFalse(VaultWriter.isWritable("agent/snapshot.json", studyFile: "agent/snapshot.json"))
         XCTAssertFalse(VaultWriter.isCommitted("tutoring/payments.csv"))
         XCTAssertFalse(VaultWriter.isCommitted("tutoring/contacts.json"))
+        XCTAssertFalse(VaultWriter.isCommitted("finance/categories.json"))
         XCTAssertTrue(VaultWriter.isCommitted("TASKS.md"))
     }
 

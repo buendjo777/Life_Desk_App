@@ -85,6 +85,17 @@ public struct Theme {
     /// The window's traffic lights, drawn only in offscreen snapshots.
     public var lights: [Color] { [Color(hex: 0xFF5F57), Color(hex: 0xFEBC2E), Color(hex: 0x28C840)] }
 
+    /// Colours for categories (Finance), as (light, dark). Each reads on the glass in its mode.
+    public static let hues: [(UInt32, UInt32)] = [
+        (0xD85A30, 0xF0997B), (0x639922, 0x97C459), (0x378ADD, 0x85B7EB), (0xD4537E, 0xED93B1), (0x7F77DD, 0xAFA9EC), (0x1D9E75, 0x5DCAA5),
+        (0xBA7517, 0xEF9F27), (0xE24B4A, 0xF09595), (0x534AB7, 0xCECBF6), (0x888780, 0xB4B2A9), (0x0F6E56, 0x9FE1CB),
+    ]
+
+    public func hue(_ index: Int) -> Color {
+        let pair = Self.hues[((index % Self.hues.count) + Self.hues.count) % Self.hues.count]
+        return pick(pair.0, pair.1)
+    }
+
     public func fill(_ accent: Accent) -> Color {
         switch accent {
         case .caution: caution
@@ -185,6 +196,8 @@ public struct Theme {
     // MARK: Opacity
 
     public let tintOpacity = 0.32
+    /// Behind a category symbol: light enough for the symbol in the same colour to read.
+    public let hueWash = 0.2
     public let shapeOpacity = 0.55
     public let pastOpacity = 0.6
     public let captionOpacity = 0.72
@@ -236,6 +249,14 @@ public struct Theme {
     public var sp20: CGFloat { scaled(20) }
     public var sp24: CGFloat { scaled(24) }
     public var sp32: CGFloat { scaled(32) }
+
+    // MARK: Finance (category rows, insight cards, the spending calendar)
+
+    public var financeLabel: CGFloat { scaled(104) }
+    public var financeAmount: CGFloat { scaled(72) }
+    public var financeChange: CGFloat { scaled(56) }
+    public var insightHeight: CGFloat { scaled(80) }
+    public var dayCell: CGFloat { scaled(40) }
 
     // MARK: Radii
 

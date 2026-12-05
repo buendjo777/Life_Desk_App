@@ -131,6 +131,8 @@ public struct SurfaceCard<Content: View>: View {
 public enum RowLeading {
     case symbol(String, Accent)
     case initials(String, Accent)
+    /// A symbol in a category colour.
+    case hue(String, Color)
     /// A tick circle; tapping it calls `toggle`.
     case tick(done: Bool, toggle: (() -> Void)?)
 }
@@ -199,6 +201,8 @@ public struct ListRow<Trailing: View>: View {
             Badge(content: .symbol(name), accent: accent, onAccent: selected)
         case .initials(let text, let accent):
             Badge(content: .initials(text), accent: accent, onAccent: selected)
+        case .hue(let name, let color):
+            Badge(content: .symbol(name), onAccent: selected, hue: color)
         case .tick(let isDone, let toggle):
             Button {
                 toggle?()
