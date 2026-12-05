@@ -157,12 +157,15 @@ public struct Badge: View {
     var small = false
     /// On a selected (focus) row.
     var onAccent = false
+    /// A category colour instead of an accent: the symbol in it, on its tint.
+    var hue: Color?
 
-    public init(content: Content, accent: Accent = .neutral, small: Bool = false, onAccent: Bool = false) {
+    public init(content: Content, accent: Accent = .neutral, small: Bool = false, onAccent: Bool = false, hue: Color? = nil) {
         self.content = content
         self.accent = accent
         self.small = small
         self.onAccent = onAccent
+        self.hue = hue
     }
 
     public var body: some View {
@@ -175,9 +178,9 @@ public struct Badge: View {
                 Text(verbatim: text).style(\.chip)
             }
         }
-        .foregroundStyle(onAccent ? t.onAccent : t.ink)
+        .foregroundStyle(onAccent ? t.onAccent : hue ?? t.ink)
         .frame(width: size, height: size)
-        .background(onAccent ? t.onAccent.opacity(t.onAccentWash) : t.tint(accent), in: Circle())
+        .background(onAccent ? t.onAccent.opacity(t.onAccentWash) : hue.map { $0.opacity(t.hueWash) } ?? t.tint(accent), in: Circle())
         .accessibilityHidden(true)
     }
 }

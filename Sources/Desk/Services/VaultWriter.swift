@@ -4,15 +4,16 @@ import Foundation
 /// `agent/` belongs to the nightly run, so it is never written (nor `nini/`, the old Project mirror).
 enum VaultWriter {
     static let tutoringFolder = "tutoring/"
+    static let financeFolder = "finance/"
 
     /// Jose's own files: ticks in `TASKS.md`, the study file and `uni/*.md`; clicks in
-    /// `desk/decisions.jsonl`; `tutoring/payments.csv`. Nothing else, in either mode.
+    /// `desk/decisions.jsonl`; `tutoring/payments.csv`; Finance's categories and budgets. Nothing else, in either mode.
     static func isWritable(_ path: String, studyFile: String?) -> Bool {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         // A plain relative path: no "", "." or ".." parts, so it cannot be spelled around the checks below.
         guard !isProtected(path), !parts.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }) else { return false }
         if [VaultData.tasksFile, VaultData.decisionsFile, VaultData.paymentsFile, VaultData.boardFile, VaultData.contactsBoardFile,
-            VaultData.studentsFile, VaultData.tutoringContactsFile].contains(path) { return true }
+            VaultData.studentsFile, VaultData.tutoringContactsFile, VaultData.categoriesFile, VaultData.budgetsFile].contains(path) { return true }
         if let studyFile, path == studyFile, path.hasSuffix(".md") { return true }
         return parts.count == 2 && parts[0] == "uni" && path.hasSuffix(".md")
     }
@@ -25,9 +26,10 @@ enum VaultWriter {
         return protectedFolders.contains(first.lowercased())
     }
 
-    /// `tutoring/` stays on the Mac: written to disk, never committed.
+    /// `tutoring/` and `finance/` stay on the Mac: written to disk, never committed.
     static func isCommitted(_ path: String) -> Bool {
-        !path.lowercased().hasPrefix(tutoringFolder) && !isProtected(path)
+        let lower = path.lowercased()
+        return !lower.hasPrefix(tutoringFolder) && !lower.hasPrefix(financeFolder) && !isProtected(path)
     }
 
     /// Live mode only. Demo never reaches this: its edits stay in memory.

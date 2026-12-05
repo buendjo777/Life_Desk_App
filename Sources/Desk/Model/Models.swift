@@ -392,9 +392,20 @@ struct Transaction: Codable, Hashable, Identifiable {
     var amount: Double
     var currency: String
     var name: String
-    /// Moved between his own currencies.
+    /// Moved between his own accounts or currencies: neither spent nor received.
     var own: Bool?
+    /// How the bank labels it: `CARD_PAYMENT`, `TRANSFER`, `TOPUP`, `ATM`…
+    var kind: String?
+    /// The currency it was paid in, when not the account's: the country of a trip.
+    var orig: String?
+    /// Set when the vault is read: the guess from the name, or Jose's choice for that name.
+    var category = SpendCategory.other
+
+    private enum CodingKeys: String, CodingKey { case id, date, amount, currency, name, own, kind, orig }
+
     var month: String { String(date.prefix(7)) }
+    var day: Int { Int(date.suffix(2)) ?? 1 }
+    var abroad: Bool { orig != nil }
 }
 
 /// `finance/accounts.json`: balances and the state of the bank connection.
@@ -415,6 +426,18 @@ struct Finance {
     /// Oldest first.
     var transactions: [Transaction] = []
     var bank = BankAccounts()
+    /// `finance/categories.json`: a merchant's name → the category Jose chose for it.
+    var categories: [String: SpendCategory] = [:]
+    /// `finance/budgets.json`: a category → its monthly limit.
+    var budgets: [String: Double] = [:]
+
+    /// Puts each payment in Jose's category for its name, or the guess.
+    mutating func categorise() {
+        for index in transactions.indices {
+            let item = transactions[index]
+            transactions[index].category = categories[item.name] ?? SpendCategory.guess(name: item.name, kind: item.kind)
+        }
+    }
     var accounts: [BankAccounts.Account] { bank.accounts }
     var updated: String? { bank.updated }
     var until: String? { bank.until }

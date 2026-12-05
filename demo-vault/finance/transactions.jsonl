@@ -1,401 +1,843 @@
-{"id": "d000", "date": "2024-12-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d001", "date": "2024-12-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d002", "date": "2024-12-04", "amount": 380.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d003", "date": "2024-12-04", "amount": -34.09, "currency": "EUR", "name": "Corner Market"}
-{"id": "d004", "date": "2024-12-04", "amount": -5.34, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d005", "date": "2024-12-04", "amount": -6.91, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d006", "date": "2024-12-05", "amount": -46.64, "currency": "EUR", "name": "Corner Market"}
-{"id": "d007", "date": "2024-12-06", "amount": -54.14, "currency": "EUR", "name": "Corner Market"}
-{"id": "d008", "date": "2024-12-09", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d009", "date": "2024-12-10", "amount": -8.93, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d010", "date": "2024-12-10", "amount": -6.87, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d011", "date": "2024-12-15", "amount": -59.71, "currency": "EUR", "name": "Corner Market"}
-{"id": "d012", "date": "2024-12-16", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d013", "date": "2024-12-16", "amount": -6.63, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d014", "date": "2024-12-21", "amount": -6.41, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d015", "date": "2024-12-21", "amount": -18.46, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d016", "date": "2024-12-21", "amount": -6.79, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d017", "date": "2025-01-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d018", "date": "2025-01-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d019", "date": "2025-01-04", "amount": 260.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d020", "date": "2025-01-05", "amount": -6.12, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d021", "date": "2025-01-07", "amount": -30.74, "currency": "EUR", "name": "Corner Market"}
-{"id": "d022", "date": "2025-01-09", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d023", "date": "2025-01-09", "amount": -6.42, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d024", "date": "2025-01-10", "amount": -4.45, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d025", "date": "2025-01-13", "amount": -8.99, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d026", "date": "2025-01-17", "amount": -15.98, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d027", "date": "2025-01-20", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d028", "date": "2025-01-20", "amount": -9.47, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d029", "date": "2025-01-21", "amount": -41.79, "currency": "EUR", "name": "Corner Market"}
-{"id": "d030", "date": "2025-01-21", "amount": -25.95, "currency": "EUR", "name": "Corner Market"}
-{"id": "d031", "date": "2025-01-21", "amount": -10.98, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d032", "date": "2025-01-24", "amount": -31.57, "currency": "EUR", "name": "Corner Market"}
-{"id": "d033", "date": "2025-01-25", "amount": -6.18, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d034", "date": "2025-02-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d035", "date": "2025-02-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d036", "date": "2025-02-04", "amount": 360.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d037", "date": "2025-02-05", "amount": -44.79, "currency": "EUR", "name": "Corner Market"}
-{"id": "d038", "date": "2025-02-05", "amount": -6.19, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d039", "date": "2025-02-11", "amount": -6.36, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d040", "date": "2025-02-12", "amount": -50.1, "currency": "EUR", "name": "Corner Market"}
-{"id": "d041", "date": "2025-02-13", "amount": -41.11, "currency": "EUR", "name": "Corner Market"}
-{"id": "d042", "date": "2025-02-13", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d043", "date": "2025-02-13", "amount": -10.01, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d044", "date": "2025-02-14", "amount": -8.38, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d045", "date": "2025-02-16", "amount": -23.19, "currency": "EUR", "name": "Corner Market"}
-{"id": "d046", "date": "2025-02-18", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d047", "date": "2025-02-20", "amount": -6.54, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d048", "date": "2025-02-21", "amount": -17.92, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d049", "date": "2025-02-24", "amount": -8.95, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d050", "date": "2025-02-24", "amount": -4.9, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d051", "date": "2025-03-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d052", "date": "2025-03-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d053", "date": "2025-03-04", "amount": 220.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d054", "date": "2025-03-04", "amount": -6.82, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d055", "date": "2025-03-10", "amount": -6.91, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d056", "date": "2025-03-11", "amount": -4.61, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d057", "date": "2025-03-12", "amount": -7.53, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d058", "date": "2025-03-14", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d059", "date": "2025-03-15", "amount": -30.52, "currency": "EUR", "name": "Corner Market"}
-{"id": "d060", "date": "2025-03-16", "amount": -6.53, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d061", "date": "2025-03-17", "amount": -61.7, "currency": "EUR", "name": "Corner Market"}
-{"id": "d062", "date": "2025-03-17", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d063", "date": "2025-03-17", "amount": -3.32, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d064", "date": "2025-03-18", "amount": -14.97, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d065", "date": "2025-03-21", "amount": -31.62, "currency": "EUR", "name": "Corner Market"}
-{"id": "d066", "date": "2025-03-22", "amount": -8.49, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d067", "date": "2025-03-25", "amount": -20.67, "currency": "EUR", "name": "Corner Market"}
-{"id": "d068", "date": "2025-04-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d069", "date": "2025-04-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d070", "date": "2025-04-04", "amount": 340.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d071", "date": "2025-04-04", "amount": -5.7, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d072", "date": "2025-04-07", "amount": -60.14, "currency": "EUR", "name": "Corner Market"}
-{"id": "d073", "date": "2025-04-07", "amount": -21.65, "currency": "EUR", "name": "Corner Market"}
-{"id": "d074", "date": "2025-04-07", "amount": -9.96, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d075", "date": "2025-04-10", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d076", "date": "2025-04-12", "amount": -7.28, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d077", "date": "2025-04-14", "amount": -49.08, "currency": "EUR", "name": "Corner Market"}
-{"id": "d078", "date": "2025-04-15", "amount": -48.04, "currency": "EUR", "name": "Corner Market"}
-{"id": "d079", "date": "2025-04-16", "amount": -6.03, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d080", "date": "2025-04-19", "amount": -19.36, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d081", "date": "2025-04-21", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d082", "date": "2025-04-22", "amount": -9.74, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d083", "date": "2025-04-23", "amount": -6.8, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d084", "date": "2025-04-27", "amount": -4.83, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d085", "date": "2025-05-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d086", "date": "2025-05-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d087", "date": "2025-05-04", "amount": 420.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d088", "date": "2025-05-04", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d089", "date": "2025-05-06", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d090", "date": "2025-05-06", "amount": -7.06, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d091", "date": "2025-05-07", "amount": -18.21, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d092", "date": "2025-05-09", "amount": -35.62, "currency": "EUR", "name": "Corner Market"}
-{"id": "d093", "date": "2025-05-09", "amount": -20.96, "currency": "EUR", "name": "Corner Market"}
-{"id": "d094", "date": "2025-05-09", "amount": -6.18, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d095", "date": "2025-05-14", "amount": -5.54, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d096", "date": "2025-05-15", "amount": -35.52, "currency": "EUR", "name": "Corner Market"}
-{"id": "d097", "date": "2025-05-18", "amount": -5.41, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d098", "date": "2025-05-18", "amount": -3.49, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d099", "date": "2025-05-21", "amount": -6.72, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d100", "date": "2025-05-22", "amount": -12.64, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d101", "date": "2025-05-23", "amount": -22.56, "currency": "EUR", "name": "Corner Market"}
-{"id": "d102", "date": "2025-06-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d103", "date": "2025-06-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d104", "date": "2025-06-03", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d105", "date": "2025-06-03", "amount": -9.8, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d106", "date": "2025-06-04", "amount": 460.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d107", "date": "2025-06-05", "amount": -12.85, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d108", "date": "2025-06-06", "amount": -21.78, "currency": "EUR", "name": "Corner Market"}
-{"id": "d109", "date": "2025-06-08", "amount": -5.07, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d110", "date": "2025-06-10", "amount": -4.42, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d111", "date": "2025-06-11", "amount": -19.44, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d112", "date": "2025-06-12", "amount": -39.14, "currency": "EUR", "name": "Corner Market"}
-{"id": "d113", "date": "2025-06-12", "amount": -11.31, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d114", "date": "2025-06-19", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d115", "date": "2025-06-25", "amount": -29.65, "currency": "EUR", "name": "Corner Market"}
-{"id": "d116", "date": "2025-06-25", "amount": -8.53, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d117", "date": "2025-06-26", "amount": -50.99, "currency": "EUR", "name": "Corner Market"}
-{"id": "d118", "date": "2025-06-27", "amount": -5.13, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d119", "date": "2025-07-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d120", "date": "2025-07-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d121", "date": "2025-07-03", "amount": -8.49, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d122", "date": "2025-07-04", "amount": 500.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d123", "date": "2025-07-06", "amount": -3.32, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d124", "date": "2025-07-09", "amount": -61.34, "currency": "EUR", "name": "Corner Market"}
-{"id": "d125", "date": "2025-07-10", "amount": -32.51, "currency": "EUR", "name": "Corner Market"}
-{"id": "d126", "date": "2025-07-10", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d127", "date": "2025-07-11", "amount": -7.96, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d128", "date": "2025-07-14", "amount": -6.95, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d129", "date": "2025-07-15", "amount": -53.47, "currency": "EUR", "name": "Corner Market"}
-{"id": "d130", "date": "2025-07-17", "amount": -23.35, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d131", "date": "2025-07-18", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d132", "date": "2025-07-22", "amount": -7.36, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d133", "date": "2025-07-26", "amount": -6.23, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d134", "date": "2025-07-28", "amount": -44.98, "currency": "EUR", "name": "Corner Market"}
-{"id": "d135", "date": "2025-07-28", "amount": -12.93, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d136", "date": "2025-08-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d137", "date": "2025-08-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d138", "date": "2025-08-04", "amount": 320.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d139", "date": "2025-08-05", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d140", "date": "2025-08-06", "amount": -11.84, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d141", "date": "2025-08-08", "amount": -9.35, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d142", "date": "2025-08-09", "amount": -10.98, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d143", "date": "2025-08-13", "amount": -38.68, "currency": "EUR", "name": "Corner Market"}
-{"id": "d144", "date": "2025-08-14", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d145", "date": "2025-08-15", "amount": -4.58, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d146", "date": "2025-08-18", "amount": -54.98, "currency": "EUR", "name": "Corner Market"}
-{"id": "d147", "date": "2025-08-22", "amount": -26.99, "currency": "EUR", "name": "Corner Market"}
-{"id": "d148", "date": "2025-08-22", "amount": -61.35, "currency": "EUR", "name": "Corner Market"}
-{"id": "d149", "date": "2025-08-23", "amount": -15.51, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d150", "date": "2025-08-26", "amount": -6.78, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d151", "date": "2025-08-28", "amount": -12.37, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d152", "date": "2025-08-28", "amount": -4.33, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d153", "date": "2025-09-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d154", "date": "2025-09-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d155", "date": "2025-09-03", "amount": -61.7, "currency": "EUR", "name": "Corner Market"}
-{"id": "d156", "date": "2025-09-04", "amount": 220.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d157", "date": "2025-09-07", "amount": -53.49, "currency": "EUR", "name": "Corner Market"}
-{"id": "d158", "date": "2025-09-07", "amount": -12.56, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d159", "date": "2025-09-07", "amount": -9.84, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d160", "date": "2025-09-08", "amount": -49.89, "currency": "EUR", "name": "Corner Market"}
-{"id": "d161", "date": "2025-09-09", "amount": -6.95, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d162", "date": "2025-09-09", "amount": -6.3, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d163", "date": "2025-09-16", "amount": -6.73, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d164", "date": "2025-09-17", "amount": -24.65, "currency": "EUR", "name": "Corner Market"}
-{"id": "d165", "date": "2025-09-22", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d166", "date": "2025-09-23", "amount": -12.8, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d167", "date": "2025-09-24", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d168", "date": "2025-09-26", "amount": -10.54, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d169", "date": "2025-09-28", "amount": -6.15, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d170", "date": "2025-10-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d171", "date": "2025-10-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d172", "date": "2025-10-03", "amount": -9.66, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d173", "date": "2025-10-03", "amount": -3.73, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d174", "date": "2025-10-04", "amount": 180.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d175", "date": "2025-10-07", "amount": -41.95, "currency": "EUR", "name": "Corner Market"}
-{"id": "d176", "date": "2025-10-07", "amount": -6.92, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d177", "date": "2025-10-07", "amount": -6.1, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d178", "date": "2025-10-11", "amount": -43.8, "currency": "EUR", "name": "Corner Market"}
-{"id": "d179", "date": "2025-10-12", "amount": -29.08, "currency": "EUR", "name": "Corner Market"}
-{"id": "d180", "date": "2025-10-17", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d181", "date": "2025-10-18", "amount": -3.69, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d182", "date": "2025-10-19", "amount": -10.64, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d183", "date": "2025-10-19", "amount": -8.94, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d184", "date": "2025-10-26", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d185", "date": "2025-10-27", "amount": -40.05, "currency": "EUR", "name": "Corner Market"}
-{"id": "d186", "date": "2025-10-27", "amount": -22.09, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d187", "date": "2025-11-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d188", "date": "2025-11-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d189", "date": "2025-11-04", "amount": 240.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d190", "date": "2025-11-05", "amount": -12.26, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d191", "date": "2025-11-09", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d192", "date": "2025-11-13", "amount": -42.48, "currency": "EUR", "name": "Corner Market"}
-{"id": "d193", "date": "2025-11-17", "amount": -6.68, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d194", "date": "2025-11-18", "amount": -5.13, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d195", "date": "2025-11-19", "amount": -48.02, "currency": "EUR", "name": "Corner Market"}
-{"id": "d196", "date": "2025-11-19", "amount": -4.11, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d197", "date": "2025-11-20", "amount": -52.17, "currency": "EUR", "name": "Corner Market"}
-{"id": "d198", "date": "2025-11-22", "amount": -9.1, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d199", "date": "2025-11-22", "amount": -23.6, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d200", "date": "2025-11-25", "amount": -5.05, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d201", "date": "2025-11-27", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d202", "date": "2025-11-27", "amount": -9.93, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d203", "date": "2025-11-28", "amount": -42.44, "currency": "EUR", "name": "Corner Market"}
-{"id": "d204", "date": "2025-12-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d205", "date": "2025-12-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d206", "date": "2025-12-04", "amount": 500.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d207", "date": "2025-12-05", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d208", "date": "2025-12-06", "amount": -8.12, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d209", "date": "2025-12-07", "amount": -54.96, "currency": "EUR", "name": "Corner Market"}
-{"id": "d210", "date": "2025-12-07", "amount": -12.28, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d211", "date": "2025-12-07", "amount": -5.64, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d212", "date": "2025-12-07", "amount": -4.01, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d213", "date": "2025-12-09", "amount": -58.6, "currency": "EUR", "name": "Corner Market"}
-{"id": "d214", "date": "2025-12-10", "amount": -6.87, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d215", "date": "2025-12-11", "amount": -41.02, "currency": "EUR", "name": "Corner Market"}
-{"id": "d216", "date": "2025-12-15", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d217", "date": "2025-12-16", "amount": -10.7, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d218", "date": "2025-12-23", "amount": -23.09, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d219", "date": "2025-12-24", "amount": -6.51, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d220", "date": "2025-12-25", "amount": -59.43, "currency": "EUR", "name": "Corner Market"}
-{"id": "d221", "date": "2026-01-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d222", "date": "2026-01-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d223", "date": "2026-01-04", "amount": 240.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d224", "date": "2026-01-05", "amount": -5.05, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d225", "date": "2026-01-06", "amount": -3.91, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d226", "date": "2026-01-08", "amount": -54.63, "currency": "EUR", "name": "Corner Market"}
-{"id": "d227", "date": "2026-01-12", "amount": -16.76, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d228", "date": "2026-01-13", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d229", "date": "2026-01-13", "amount": -6.13, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d230", "date": "2026-01-14", "amount": -6.65, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d231", "date": "2026-01-16", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d232", "date": "2026-01-18", "amount": -35.52, "currency": "EUR", "name": "Corner Market"}
-{"id": "d233", "date": "2026-01-19", "amount": -49.08, "currency": "EUR", "name": "Corner Market"}
-{"id": "d234", "date": "2026-01-20", "amount": -6.14, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d235", "date": "2026-01-24", "amount": -25.16, "currency": "EUR", "name": "Corner Market"}
-{"id": "d236", "date": "2026-01-25", "amount": -9.21, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d237", "date": "2026-01-28", "amount": -3.45, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d238", "date": "2026-02-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d239", "date": "2026-02-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d240", "date": "2026-02-03", "amount": -4.08, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d241", "date": "2026-02-04", "amount": 220.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d242", "date": "2026-02-04", "amount": -29.68, "currency": "EUR", "name": "Corner Market"}
-{"id": "d243", "date": "2026-02-04", "amount": -6.63, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d244", "date": "2026-02-05", "amount": -15.38, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d245", "date": "2026-02-07", "amount": -29.9, "currency": "EUR", "name": "Corner Market"}
-{"id": "d246", "date": "2026-02-08", "amount": -57.86, "currency": "EUR", "name": "Corner Market"}
-{"id": "d247", "date": "2026-02-08", "amount": -11.6, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d248", "date": "2026-02-11", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d249", "date": "2026-02-13", "amount": -9.46, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d250", "date": "2026-02-20", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d251", "date": "2026-02-21", "amount": -12.43, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d252", "date": "2026-02-22", "amount": -4.04, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d253", "date": "2026-02-24", "amount": -54.07, "currency": "EUR", "name": "Corner Market"}
-{"id": "d254", "date": "2026-02-28", "amount": -5.54, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d255", "date": "2026-03-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d256", "date": "2026-03-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d257", "date": "2026-03-04", "amount": 320.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d258", "date": "2026-03-04", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d259", "date": "2026-03-06", "amount": -20.93, "currency": "EUR", "name": "Corner Market"}
-{"id": "d260", "date": "2026-03-08", "amount": -12.57, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d261", "date": "2026-03-08", "amount": -7.83, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d262", "date": "2026-03-10", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d263", "date": "2026-03-11", "amount": -58.77, "currency": "EUR", "name": "Corner Market"}
-{"id": "d264", "date": "2026-03-11", "amount": -6.21, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d265", "date": "2026-03-12", "amount": -7.41, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d266", "date": "2026-03-12", "amount": -20.39, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d267", "date": "2026-03-13", "amount": -37.97, "currency": "EUR", "name": "Corner Market"}
-{"id": "d268", "date": "2026-03-14", "amount": -3.71, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d269", "date": "2026-03-16", "amount": -61.75, "currency": "EUR", "name": "Corner Market"}
-{"id": "d270", "date": "2026-03-19", "amount": -10.4, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d271", "date": "2026-03-24", "amount": -4.78, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d272", "date": "2026-04-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d273", "date": "2026-04-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d274", "date": "2026-04-04", "amount": 200.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d275", "date": "2026-04-06", "amount": -59.12, "currency": "EUR", "name": "Corner Market"}
-{"id": "d276", "date": "2026-04-07", "amount": -19.93, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d277", "date": "2026-04-07", "amount": -6.93, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d278", "date": "2026-04-09", "amount": -40.25, "currency": "EUR", "name": "Corner Market"}
-{"id": "d279", "date": "2026-04-10", "amount": -40.63, "currency": "EUR", "name": "Corner Market"}
-{"id": "d280", "date": "2026-04-10", "amount": -10.81, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d281", "date": "2026-04-12", "amount": -12.79, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d282", "date": "2026-04-14", "amount": -4.62, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d283", "date": "2026-04-15", "amount": -9.82, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d284", "date": "2026-04-18", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d285", "date": "2026-04-23", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d286", "date": "2026-04-23", "amount": -3.06, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d287", "date": "2026-04-25", "amount": -8.4, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d288", "date": "2026-04-26", "amount": -18.68, "currency": "EUR", "name": "Corner Market"}
-{"id": "d289", "date": "2026-05-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d290", "date": "2026-05-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d291", "date": "2026-05-04", "amount": 340.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d292", "date": "2026-05-04", "amount": -36.95, "currency": "EUR", "name": "Corner Market"}
-{"id": "d293", "date": "2026-05-04", "amount": -8.26, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d294", "date": "2026-05-08", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d295", "date": "2026-05-08", "amount": -3.87, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d296", "date": "2026-05-11", "amount": -3.34, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d297", "date": "2026-05-12", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d298", "date": "2026-05-12", "amount": -23.49, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d299", "date": "2026-05-14", "amount": -6.03, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d300", "date": "2026-05-15", "amount": -21.72, "currency": "EUR", "name": "Corner Market"}
-{"id": "d301", "date": "2026-05-15", "amount": -3.0, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d302", "date": "2026-05-17", "amount": -7.1, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d303", "date": "2026-05-20", "amount": -12.73, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d304", "date": "2026-05-22", "amount": -60.72, "currency": "EUR", "name": "Corner Market"}
-{"id": "d305", "date": "2026-05-24", "amount": -56.3, "currency": "EUR", "name": "Corner Market"}
-{"id": "d306", "date": "2026-06-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d307", "date": "2026-06-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d308", "date": "2026-06-03", "amount": -40.21, "currency": "EUR", "name": "Corner Market"}
-{"id": "d309", "date": "2026-06-03", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d310", "date": "2026-06-04", "amount": 500.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d311", "date": "2026-06-05", "amount": -22.0, "currency": "EUR", "name": "Corner Market"}
-{"id": "d312", "date": "2026-06-07", "amount": -5.47, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d313", "date": "2026-06-10", "amount": -46.86, "currency": "EUR", "name": "Corner Market"}
-{"id": "d314", "date": "2026-06-13", "amount": -14.84, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d315", "date": "2026-06-18", "amount": -5.88, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d316", "date": "2026-06-21", "amount": -24.33, "currency": "EUR", "name": "Corner Market"}
-{"id": "d317", "date": "2026-06-21", "amount": -7.63, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d318", "date": "2026-06-22", "amount": -11.49, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d319", "date": "2026-06-23", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d320", "date": "2026-06-25", "amount": -7.09, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d321", "date": "2026-06-26", "amount": -3.6, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d322", "date": "2026-06-27", "amount": -12.7, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d323", "date": "2026-07-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d324", "date": "2026-07-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d325", "date": "2026-07-04", "amount": 200.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d326", "date": "2026-07-05", "amount": -10.5, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d327", "date": "2026-07-06", "amount": -5.55, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d328", "date": "2026-07-07", "amount": -53.74, "currency": "EUR", "name": "Corner Market"}
-{"id": "d329", "date": "2026-07-07", "amount": -9.47, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d330", "date": "2026-07-17", "amount": -4.51, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d331", "date": "2026-07-23", "amount": -57.25, "currency": "EUR", "name": "Corner Market"}
-{"id": "d332", "date": "2026-07-23", "amount": -5.23, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d333", "date": "2026-07-24", "amount": -6.11, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d334", "date": "2026-07-25", "amount": -54.29, "currency": "EUR", "name": "Corner Market"}
-{"id": "d335", "date": "2026-07-25", "amount": -36.89, "currency": "EUR", "name": "Corner Market"}
-{"id": "d336", "date": "2026-07-25", "amount": -10.09, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d337", "date": "2026-07-25", "amount": -10.78, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d338", "date": "2026-07-27", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d339", "date": "2026-07-28", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d340", "date": "2026-08-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d341", "date": "2026-08-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d342", "date": "2026-08-04", "amount": 180.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d343", "date": "2026-08-05", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d344", "date": "2026-08-05", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d345", "date": "2026-08-05", "amount": -7.77, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d346", "date": "2026-08-05", "amount": -6.38, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d347", "date": "2026-08-09", "amount": -11.11, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d348", "date": "2026-08-10", "amount": -11.92, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d349", "date": "2026-08-11", "amount": -28.76, "currency": "EUR", "name": "Corner Market"}
-{"id": "d350", "date": "2026-08-18", "amount": -11.22, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d351", "date": "2026-08-18", "amount": -6.9, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d352", "date": "2026-08-19", "amount": -21.08, "currency": "EUR", "name": "Corner Market"}
-{"id": "d353", "date": "2026-08-23", "amount": -12.46, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d354", "date": "2026-08-24", "amount": -45.55, "currency": "EUR", "name": "Corner Market"}
-{"id": "d355", "date": "2026-08-24", "amount": -4.92, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d356", "date": "2026-08-28", "amount": -18.15, "currency": "EUR", "name": "Corner Market"}
-{"id": "d357", "date": "2026-09-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d358", "date": "2026-09-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d359", "date": "2026-09-04", "amount": 360.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d360", "date": "2026-09-04", "amount": -6.09, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d361", "date": "2026-09-05", "amount": -3.8, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d362", "date": "2026-09-07", "amount": -21.41, "currency": "EUR", "name": "Corner Market"}
-{"id": "d363", "date": "2026-09-07", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d364", "date": "2026-09-09", "amount": -45.84, "currency": "EUR", "name": "Corner Market"}
-{"id": "d365", "date": "2026-09-09", "amount": -6.7, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d366", "date": "2026-09-12", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d367", "date": "2026-09-12", "amount": -10.73, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d368", "date": "2026-09-12", "amount": -19.63, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d369", "date": "2026-09-17", "amount": -4.86, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d370", "date": "2026-09-20", "amount": -6.07, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d371", "date": "2026-09-22", "amount": -51.75, "currency": "EUR", "name": "Corner Market"}
-{"id": "d372", "date": "2026-09-23", "amount": -32.6, "currency": "EUR", "name": "Corner Market"}
-{"id": "d373", "date": "2026-09-24", "amount": -9.4, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d374", "date": "2026-10-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d375", "date": "2026-10-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d376", "date": "2026-10-04", "amount": 480.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d377", "date": "2026-10-05", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d378", "date": "2026-10-06", "amount": -9.56, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d379", "date": "2026-10-08", "amount": -4.58, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d380", "date": "2026-10-09", "amount": -22.0, "currency": "EUR", "name": "Metro pass"}
-{"id": "d381", "date": "2026-10-10", "amount": -19.55, "currency": "EUR", "name": "Night Owl Cinema"}
-{"id": "d382", "date": "2026-10-14", "amount": -7.83, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d383", "date": "2026-10-15", "amount": -61.73, "currency": "EUR", "name": "Corner Market"}
-{"id": "d384", "date": "2026-10-17", "amount": -18.77, "currency": "EUR", "name": "Corner Market"}
-{"id": "d385", "date": "2026-10-17", "amount": -60.6, "currency": "EUR", "name": "Corner Market"}
-{"id": "d386", "date": "2026-10-18", "amount": -4.99, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d387", "date": "2026-10-18", "amount": -3.01, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d388", "date": "2026-10-19", "amount": -21.36, "currency": "EUR", "name": "Corner Market"}
-{"id": "d389", "date": "2026-10-19", "amount": -6.99, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d390", "date": "2026-10-23", "amount": -6.93, "currency": "EUR", "name": "Campus Canteen"}
-{"id": "d391", "date": "2026-11-01", "amount": -420.0, "currency": "EUR", "name": "Flatmates Rent"}
-{"id": "d392", "date": "2026-11-02", "amount": 350.0, "currency": "EUR", "name": "Parents"}
-{"id": "d393", "date": "2026-11-03", "amount": -54.97, "currency": "EUR", "name": "Corner Market"}
-{"id": "d394", "date": "2026-11-04", "amount": 460.0, "currency": "EUR", "name": "Tutoring"}
-{"id": "d395", "date": "2026-11-04", "amount": -6.02, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d396", "date": "2026-11-04", "amount": -4.12, "currency": "EUR", "name": "Harbour Coffee"}
-{"id": "d397", "date": "2026-11-06", "amount": -34.55, "currency": "EUR", "name": "Corner Market"}
-{"id": "d398", "date": "2026-11-06", "amount": -35.0, "currency": "EUR", "name": "Riverside Gym"}
-{"id": "d399", "date": "2026-11-08", "amount": -14.2, "currency": "GBP", "name": "Museum Shop"}
-{"id": "d400", "date": "2026-11-09", "amount": -12.58, "currency": "EUR", "name": "Campus Canteen"}
+{"id": "d0000", "date": "2024-12-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0001", "date": "2024-12-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0002", "date": "2024-12-02", "amount": -4.45, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0003", "date": "2024-12-02", "amount": -18.16, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0004", "date": "2024-12-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0005", "date": "2024-12-03", "amount": -1.87, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0006", "date": "2024-12-04", "amount": -19.67, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0007", "date": "2024-12-05", "amount": 460, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0008", "date": "2024-12-05", "amount": -13.32, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0009", "date": "2024-12-05", "amount": -45.97, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0010", "date": "2024-12-06", "amount": -2.86, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0011", "date": "2024-12-07", "amount": -14.56, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0012", "date": "2024-12-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0013", "date": "2024-12-08", "amount": -16.9, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0014", "date": "2024-12-09", "amount": -62.54, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0015", "date": "2024-12-09", "amount": -40, "currency": "EUR", "name": "Cash machine", "kind": "ATM"}
+{"id": "d0016", "date": "2024-12-10", "amount": -3.49, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0017", "date": "2024-12-10", "amount": -23.05, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0018", "date": "2024-12-10", "amount": -20.65, "currency": "EUR", "name": "Farmacia Sol", "kind": "CARD_PAYMENT"}
+{"id": "d0019", "date": "2024-12-11", "amount": -12.55, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0020", "date": "2024-12-11", "amount": -5.37, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0021", "date": "2024-12-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0022", "date": "2024-12-12", "amount": -4.23, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0023", "date": "2024-12-14", "amount": -5.54, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0024", "date": "2024-12-15", "amount": -54.63, "currency": "EUR", "name": "Friend Split", "kind": "TRANSFER"}
+{"id": "d0025", "date": "2024-12-15", "amount": -4.57, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0026", "date": "2024-12-15", "amount": -3.73, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0027", "date": "2024-12-16", "amount": -2.97, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0028", "date": "2024-12-18", "amount": -5.01, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0029", "date": "2024-12-18", "amount": -10.14, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0030", "date": "2024-12-18", "amount": -17.3, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0031", "date": "2024-12-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0032", "date": "2024-12-19", "amount": -25.38, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0033", "date": "2024-12-19", "amount": -6.47, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0034", "date": "2024-12-19", "amount": -12.5, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0035", "date": "2024-12-20", "amount": -5.25, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0036", "date": "2024-12-20", "amount": -21.18, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0037", "date": "2024-12-20", "amount": -2.71, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0038", "date": "2024-12-22", "amount": -6.34, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0039", "date": "2024-12-22", "amount": -22.26, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0040", "date": "2024-12-25", "amount": -4.1, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0041", "date": "2024-12-25", "amount": -20.82, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0042", "date": "2024-12-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0043", "date": "2025-01-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0044", "date": "2025-01-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0045", "date": "2025-01-02", "amount": -2.84, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0046", "date": "2025-01-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0047", "date": "2025-01-04", "amount": -4.48, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0048", "date": "2025-01-05", "amount": 240, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0049", "date": "2025-01-07", "amount": -3.11, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0050", "date": "2025-01-07", "amount": -20.95, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0051", "date": "2025-01-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0052", "date": "2025-01-08", "amount": -4.04, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0053", "date": "2025-01-08", "amount": -24.54, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0054", "date": "2025-01-09", "amount": -27.74, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0055", "date": "2025-01-11", "amount": -17.66, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0056", "date": "2025-01-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0057", "date": "2025-01-15", "amount": -3.52, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0058", "date": "2025-01-16", "amount": -4.69, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0059", "date": "2025-01-17", "amount": -3.56, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0060", "date": "2025-01-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0061", "date": "2025-01-19", "amount": -13.07, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0062", "date": "2025-01-20", "amount": -4.29, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0063", "date": "2025-01-20", "amount": -26.84, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0064", "date": "2025-01-22", "amount": -26.12, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0065", "date": "2025-01-23", "amount": -6.32, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0066", "date": "2025-01-24", "amount": -5.39, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0067", "date": "2025-01-25", "amount": -24.18, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0068", "date": "2025-01-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0069", "date": "2025-01-28", "amount": -4.06, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0070", "date": "2025-01-28", "amount": -33.65, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0071", "date": "2025-02-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0072", "date": "2025-02-01", "amount": -4.3, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0073", "date": "2025-02-01", "amount": -40.65, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0074", "date": "2025-02-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0075", "date": "2025-02-02", "amount": -3.2, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0076", "date": "2025-02-02", "amount": -12.21, "currency": "EUR", "name": "Farmacia Sol", "kind": "CARD_PAYMENT"}
+{"id": "d0077", "date": "2025-02-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0078", "date": "2025-02-03", "amount": -4.8, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0079", "date": "2025-02-05", "amount": 380, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0080", "date": "2025-02-06", "amount": -6.24, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0081", "date": "2025-02-06", "amount": -9.61, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0082", "date": "2025-02-07", "amount": -3.97, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0083", "date": "2025-02-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0084", "date": "2025-02-08", "amount": -5.6, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0085", "date": "2025-02-08", "amount": -10.67, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0086", "date": "2025-02-09", "amount": -4.34, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0087", "date": "2025-02-09", "amount": -23.64, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0088", "date": "2025-02-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0089", "date": "2025-02-13", "amount": -29.42, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0090", "date": "2025-02-13", "amount": -1.9, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0091", "date": "2025-02-14", "amount": -3.67, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0092", "date": "2025-02-16", "amount": -3.37, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0093", "date": "2025-02-18", "amount": -14.27, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0094", "date": "2025-02-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0095", "date": "2025-02-21", "amount": -54.46, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0096", "date": "2025-02-21", "amount": -8.61, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0097", "date": "2025-02-22", "amount": -19.05, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0098", "date": "2025-02-22", "amount": -6.27, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0099", "date": "2025-02-22", "amount": -8.75, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0100", "date": "2025-02-23", "amount": -2.88, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0101", "date": "2025-02-24", "amount": -3.96, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0102", "date": "2025-02-24", "amount": -20.11, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0103", "date": "2025-02-24", "amount": -53.92, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0104", "date": "2025-02-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0105", "date": "2025-02-26", "amount": -21.87, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0106", "date": "2025-02-26", "amount": -35.79, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0107", "date": "2025-02-27", "amount": -4.14, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0108", "date": "2025-02-27", "amount": -10.87, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0109", "date": "2025-02-28", "amount": -4.24, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0110", "date": "2025-03-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0111", "date": "2025-03-01", "amount": -17.18, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0112", "date": "2025-03-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0113", "date": "2025-03-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0114", "date": "2025-03-04", "amount": -5.99, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0115", "date": "2025-03-05", "amount": 280, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0116", "date": "2025-03-05", "amount": -24.71, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0117", "date": "2025-03-07", "amount": -43.16, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0118", "date": "2025-03-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0119", "date": "2025-03-09", "amount": -12.19, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0120", "date": "2025-03-11", "amount": -3.08, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0121", "date": "2025-03-11", "amount": -20.35, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0122", "date": "2025-03-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0123", "date": "2025-03-13", "amount": -19.67, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0124", "date": "2025-03-14", "amount": -4.19, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0125", "date": "2025-03-14", "amount": -14.27, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0126", "date": "2025-03-15", "amount": -56.49, "currency": "EUR", "name": "Friend Split", "kind": "TRANSFER"}
+{"id": "d0127", "date": "2025-03-15", "amount": -19.72, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0128", "date": "2025-03-15", "amount": -40.47, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0129", "date": "2025-03-15", "amount": -17.86, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0130", "date": "2025-03-18", "amount": -6.45, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0131", "date": "2025-03-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0132", "date": "2025-03-19", "amount": -3.89, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0133", "date": "2025-03-19", "amount": -21.13, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0134", "date": "2025-03-20", "amount": -14.25, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0135", "date": "2025-03-21", "amount": -17.12, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0136", "date": "2025-03-23", "amount": -18.96, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0137", "date": "2025-03-24", "amount": -19.16, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0138", "date": "2025-03-25", "amount": -5.6, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0139", "date": "2025-03-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0140", "date": "2025-03-26", "amount": -4.75, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0141", "date": "2025-03-26", "amount": -15.9, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0142", "date": "2025-04-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0143", "date": "2025-04-01", "amount": -14.98, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0144", "date": "2025-04-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0145", "date": "2025-04-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0146", "date": "2025-04-03", "amount": -8.8, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0147", "date": "2025-04-04", "amount": -3.05, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0148", "date": "2025-04-05", "amount": 240, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0149", "date": "2025-04-05", "amount": -9.82, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0150", "date": "2025-04-05", "amount": -9.68, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0151", "date": "2025-04-06", "amount": -4.0, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0152", "date": "2025-04-06", "amount": -24.22, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0153", "date": "2025-04-06", "amount": -16.88, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0154", "date": "2025-04-07", "amount": -4.64, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0155", "date": "2025-04-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0156", "date": "2025-04-08", "amount": -5.9, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0157", "date": "2025-04-09", "amount": -6.06, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0158", "date": "2025-04-09", "amount": -10.8, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0159", "date": "2025-04-10", "amount": -3.84, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0160", "date": "2025-04-11", "amount": -39.2, "currency": "EUR", "name": "London Tube", "kind": "CARD_PAYMENT", "orig": "GBP"}
+{"id": "d0161", "date": "2025-04-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0162", "date": "2025-04-12", "amount": -30.78, "currency": "EUR", "name": "Thames Fish Bar", "kind": "CARD_PAYMENT", "orig": "GBP"}
+{"id": "d0163", "date": "2025-04-12", "amount": -47.04, "currency": "EUR", "name": "Borough Grocer", "kind": "CARD_PAYMENT", "orig": "GBP"}
+{"id": "d0164", "date": "2025-04-13", "amount": -17.63, "currency": "EUR", "name": "Borough Grocer", "kind": "CARD_PAYMENT", "orig": "GBP"}
+{"id": "d0165", "date": "2025-04-14", "amount": -25.71, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0166", "date": "2025-04-15", "amount": -5.77, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0167", "date": "2025-04-15", "amount": -13.85, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0168", "date": "2025-04-16", "amount": -16.85, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0169", "date": "2025-04-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0170", "date": "2025-04-20", "amount": -5.01, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0171", "date": "2025-04-20", "amount": -17.91, "currency": "EUR", "name": "Farmacia Sol", "kind": "CARD_PAYMENT"}
+{"id": "d0172", "date": "2025-04-21", "amount": -11.03, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0173", "date": "2025-04-22", "amount": -3.95, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0174", "date": "2025-04-22", "amount": -14.34, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0175", "date": "2025-04-23", "amount": -3.74, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0176", "date": "2025-04-23", "amount": -20.74, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0177", "date": "2025-04-24", "amount": -17.32, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0178", "date": "2025-04-24", "amount": -9.65, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0179", "date": "2025-04-25", "amount": -15.68, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0180", "date": "2025-04-25", "amount": -23.94, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0181", "date": "2025-04-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0182", "date": "2025-04-26", "amount": -3.74, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0183", "date": "2025-04-27", "amount": -15.85, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0184", "date": "2025-04-27", "amount": -5.1, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0185", "date": "2025-05-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0186", "date": "2025-05-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0187", "date": "2025-05-02", "amount": -4.4, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0188", "date": "2025-05-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0189", "date": "2025-05-04", "amount": -3.69, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0190", "date": "2025-05-04", "amount": -61.91, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0191", "date": "2025-05-05", "amount": 280, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0192", "date": "2025-05-06", "amount": -4.32, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0193", "date": "2025-05-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0194", "date": "2025-05-08", "amount": -55.32, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0195", "date": "2025-05-08", "amount": -20.19, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0196", "date": "2025-05-09", "amount": -5.96, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0197", "date": "2025-05-09", "amount": -40, "currency": "EUR", "name": "Cash machine", "kind": "ATM"}
+{"id": "d0198", "date": "2025-05-10", "amount": -17.38, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0199", "date": "2025-05-11", "amount": -5.64, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0200", "date": "2025-05-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0201", "date": "2025-05-12", "amount": -5.96, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0202", "date": "2025-05-15", "amount": -5.42, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0203", "date": "2025-05-15", "amount": -20.1, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0204", "date": "2025-05-17", "amount": -5.04, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0205", "date": "2025-05-17", "amount": -13.02, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0206", "date": "2025-05-18", "amount": -54.23, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0207", "date": "2025-05-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0208", "date": "2025-05-19", "amount": -5.78, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0209", "date": "2025-05-22", "amount": -8.03, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0210", "date": "2025-05-24", "amount": -4.89, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0211", "date": "2025-05-24", "amount": -25.72, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0212", "date": "2025-05-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0213", "date": "2025-05-26", "amount": -3.8, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0214", "date": "2025-05-28", "amount": -10.15, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0215", "date": "2025-06-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0216", "date": "2025-06-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0217", "date": "2025-06-02", "amount": -4.61, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0218", "date": "2025-06-02", "amount": -14.5, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0219", "date": "2025-06-02", "amount": -42.9, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0220", "date": "2025-06-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0221", "date": "2025-06-03", "amount": -20.83, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0222", "date": "2025-06-04", "amount": -13.06, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0223", "date": "2025-06-05", "amount": 260, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0224", "date": "2025-06-06", "amount": -9.46, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0225", "date": "2025-06-07", "amount": -12.57, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0226", "date": "2025-06-07", "amount": -7.04, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0227", "date": "2025-06-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0228", "date": "2025-06-09", "amount": -6.17, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0229", "date": "2025-06-09", "amount": -18.81, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0230", "date": "2025-06-11", "amount": -5.55, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0231", "date": "2025-06-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0232", "date": "2025-06-12", "amount": -4.66, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0233", "date": "2025-06-13", "amount": -25.79, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0234", "date": "2025-06-14", "amount": -5.31, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0235", "date": "2025-06-15", "amount": -59.24, "currency": "EUR", "name": "Friend Split", "kind": "TRANSFER"}
+{"id": "d0236", "date": "2025-06-16", "amount": -23.24, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0237", "date": "2025-06-17", "amount": -8.09, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0238", "date": "2025-06-18", "amount": -4.53, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0239", "date": "2025-06-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0240", "date": "2025-06-19", "amount": -6.46, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0241", "date": "2025-06-20", "amount": -56.28, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0242", "date": "2025-06-22", "amount": -5.76, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0243", "date": "2025-06-23", "amount": -2.94, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0244", "date": "2025-06-24", "amount": -61.47, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0245", "date": "2025-06-25", "amount": -32.94, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0246", "date": "2025-06-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0247", "date": "2025-06-26", "amount": -3.27, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0248", "date": "2025-06-27", "amount": -6.48, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0249", "date": "2025-07-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0250", "date": "2025-07-01", "amount": -11.09, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0251", "date": "2025-07-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0252", "date": "2025-07-02", "amount": -4.33, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0253", "date": "2025-07-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0254", "date": "2025-07-03", "amount": -19.38, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0255", "date": "2025-07-03", "amount": -34.49, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0256", "date": "2025-07-04", "amount": -46.93, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0257", "date": "2025-07-04", "amount": -6.73, "currency": "EUR", "name": "Farmacia Sol", "kind": "CARD_PAYMENT"}
+{"id": "d0258", "date": "2025-07-05", "amount": 320, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0259", "date": "2025-07-06", "amount": -3.83, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0260", "date": "2025-07-06", "amount": -58.45, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0261", "date": "2025-07-07", "amount": -3.01, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0262", "date": "2025-07-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0263", "date": "2025-07-08", "amount": -52.96, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0264", "date": "2025-07-08", "amount": -11.56, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0265", "date": "2025-07-10", "amount": -16.02, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0266", "date": "2025-07-11", "amount": -3.68, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0267", "date": "2025-07-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0268", "date": "2025-07-13", "amount": -4.89, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0269", "date": "2025-07-13", "amount": -19.51, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0270", "date": "2025-07-14", "amount": -5.53, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0271", "date": "2025-07-18", "amount": -3.23, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0272", "date": "2025-07-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0273", "date": "2025-07-19", "amount": -15.11, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0274", "date": "2025-07-20", "amount": -5.34, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0275", "date": "2025-07-21", "amount": -3.48, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0276", "date": "2025-07-21", "amount": -21.89, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0277", "date": "2025-07-22", "amount": -43.18, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0278", "date": "2025-07-22", "amount": -5.67, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0279", "date": "2025-07-23", "amount": -3.86, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0280", "date": "2025-07-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0281", "date": "2025-07-28", "amount": -4.0, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0282", "date": "2025-07-28", "amount": -25.11, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0283", "date": "2025-07-28", "amount": -30.06, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0284", "date": "2025-08-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0285", "date": "2025-08-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0286", "date": "2025-08-02", "amount": -4.08, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0287", "date": "2025-08-02", "amount": -14.95, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0288", "date": "2025-08-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0289", "date": "2025-08-04", "amount": -54.29, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0290", "date": "2025-08-05", "amount": 480, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0291", "date": "2025-08-06", "amount": -20.87, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0292", "date": "2025-08-07", "amount": -22.33, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0293", "date": "2025-08-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0294", "date": "2025-08-09", "amount": -44.55, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0295", "date": "2025-08-10", "amount": -4.59, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0296", "date": "2025-08-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0297", "date": "2025-08-12", "amount": -3.0, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0298", "date": "2025-08-14", "amount": -24.33, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0299", "date": "2025-08-14", "amount": -42.88, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0300", "date": "2025-08-15", "amount": -9.5, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0301", "date": "2025-08-16", "amount": -4.75, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0302", "date": "2025-08-17", "amount": -17.28, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0303", "date": "2025-08-18", "amount": -12.39, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0304", "date": "2025-08-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0305", "date": "2025-08-20", "amount": -3.21, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0306", "date": "2025-08-20", "amount": -1.84, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0307", "date": "2025-08-21", "amount": -20.99, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0308", "date": "2025-08-22", "amount": -2.86, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0309", "date": "2025-08-23", "amount": -6.06, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0310", "date": "2025-08-23", "amount": -11.55, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0311", "date": "2025-08-24", "amount": -4.73, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0312", "date": "2025-08-25", "amount": -9.52, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0313", "date": "2025-08-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0314", "date": "2025-08-27", "amount": -5.72, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0315", "date": "2025-08-27", "amount": -12.49, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0316", "date": "2025-08-28", "amount": -24.55, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0317", "date": "2025-08-28", "amount": -27.05, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0318", "date": "2025-09-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0319", "date": "2025-09-01", "amount": -2.96, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0320", "date": "2025-09-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0321", "date": "2025-09-02", "amount": -56.31, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0322", "date": "2025-09-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0323", "date": "2025-09-04", "amount": -24.67, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0324", "date": "2025-09-05", "amount": 260, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0325", "date": "2025-09-05", "amount": -4.59, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0326", "date": "2025-09-07", "amount": -36.66, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0327", "date": "2025-09-07", "amount": -14.21, "currency": "EUR", "name": "Farmacia Sol", "kind": "CARD_PAYMENT"}
+{"id": "d0328", "date": "2025-09-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0329", "date": "2025-09-09", "amount": -4.94, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0330", "date": "2025-09-11", "amount": -4.85, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0331", "date": "2025-09-11", "amount": -17.51, "currency": "EUR", "name": "Farmacia Sol", "kind": "CARD_PAYMENT"}
+{"id": "d0332", "date": "2025-09-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0333", "date": "2025-09-13", "amount": -14.43, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0334", "date": "2025-09-13", "amount": -3.0, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0335", "date": "2025-09-13", "amount": -44.62, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0336", "date": "2025-09-13", "amount": -13.42, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0337", "date": "2025-09-14", "amount": -12.31, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0338", "date": "2025-09-15", "amount": -52.14, "currency": "EUR", "name": "Friend Split", "kind": "TRANSFER"}
+{"id": "d0339", "date": "2025-09-15", "amount": -3.97, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0340", "date": "2025-09-16", "amount": -13.2, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0341", "date": "2025-09-17", "amount": -22.75, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0342", "date": "2025-09-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0343", "date": "2025-09-20", "amount": -4.28, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0344", "date": "2025-09-21", "amount": -6.07, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0345", "date": "2025-09-22", "amount": -29.74, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0346", "date": "2025-09-22", "amount": -12.86, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0347", "date": "2025-09-23", "amount": -2.65, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0348", "date": "2025-09-24", "amount": -21.86, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0349", "date": "2025-09-25", "amount": -6.35, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0350", "date": "2025-09-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0351", "date": "2025-09-26", "amount": -16.3, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0352", "date": "2025-09-27", "amount": -2.42, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0353", "date": "2025-09-28", "amount": -7.67, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0354", "date": "2025-10-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0355", "date": "2025-10-01", "amount": -15.44, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0356", "date": "2025-10-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0357", "date": "2025-10-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0358", "date": "2025-10-03", "amount": -4.89, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0359", "date": "2025-10-04", "amount": -3.71, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0360", "date": "2025-10-04", "amount": -16.19, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0361", "date": "2025-10-05", "amount": 240, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0362", "date": "2025-10-05", "amount": -9.48, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0363", "date": "2025-10-06", "amount": -62.99, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0364", "date": "2025-10-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0365", "date": "2025-10-08", "amount": -3.64, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0366", "date": "2025-10-09", "amount": -18.98, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0367", "date": "2025-10-09", "amount": -40, "currency": "EUR", "name": "Cash machine", "kind": "ATM"}
+{"id": "d0368", "date": "2025-10-10", "amount": -4.21, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0369", "date": "2025-10-10", "amount": -9.37, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0370", "date": "2025-10-11", "amount": -25.62, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0371", "date": "2025-10-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0372", "date": "2025-10-12", "amount": -9.43, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0373", "date": "2025-10-12", "amount": -24.16, "currency": "EUR", "name": "Farmacia Sol", "kind": "CARD_PAYMENT"}
+{"id": "d0374", "date": "2025-10-14", "amount": -9.82, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0375", "date": "2025-10-14", "amount": -12.64, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0376", "date": "2025-10-14", "amount": -7.1, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0377", "date": "2025-10-15", "amount": -15.18, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0378", "date": "2025-10-16", "amount": -17.02, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0379", "date": "2025-10-17", "amount": -12.25, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0380", "date": "2025-10-17", "amount": -20.53, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0381", "date": "2025-10-18", "amount": -28.02, "currency": "EUR", "name": "Farmacia Sol", "kind": "CARD_PAYMENT"}
+{"id": "d0382", "date": "2025-10-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0383", "date": "2025-10-19", "amount": -4.67, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0384", "date": "2025-10-20", "amount": -12.1, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0385", "date": "2025-10-21", "amount": -5.96, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0386", "date": "2025-10-21", "amount": -39.69, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0387", "date": "2025-10-22", "amount": -14.51, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0388", "date": "2025-10-23", "amount": -23.4, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0389", "date": "2025-10-24", "amount": -2.88, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0390", "date": "2025-10-24", "amount": -58.65, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0391", "date": "2025-10-24", "amount": -35.03, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0392", "date": "2025-10-25", "amount": -3.16, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0393", "date": "2025-10-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0394", "date": "2025-11-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0395", "date": "2025-11-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0396", "date": "2025-11-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0397", "date": "2025-11-03", "amount": -3.35, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0398", "date": "2025-11-05", "amount": 500, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0399", "date": "2025-11-05", "amount": -27.1, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0400", "date": "2025-11-07", "amount": -19.51, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0401", "date": "2025-11-07", "amount": -9.92, "currency": "EUR", "name": "Farmacia Sol", "kind": "CARD_PAYMENT"}
+{"id": "d0402", "date": "2025-11-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0403", "date": "2025-11-09", "amount": -4.88, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0404", "date": "2025-11-10", "amount": -3.83, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0405", "date": "2025-11-10", "amount": -3.46, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0406", "date": "2025-11-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0407", "date": "2025-11-12", "amount": -19.23, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0408", "date": "2025-11-14", "amount": -23.7, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0409", "date": "2025-11-14", "amount": -26.34, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0410", "date": "2025-11-15", "amount": -23.03, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0411", "date": "2025-11-15", "amount": -25.14, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0412", "date": "2025-11-15", "amount": -1.8, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0413", "date": "2025-11-15", "amount": -16.31, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0414", "date": "2025-11-16", "amount": -22.95, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0415", "date": "2025-11-17", "amount": -3.42, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0416", "date": "2025-11-18", "amount": -5.08, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0417", "date": "2025-11-18", "amount": -10.82, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0418", "date": "2025-11-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0419", "date": "2025-11-19", "amount": -4.22, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0420", "date": "2025-11-21", "amount": -6.43, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0421", "date": "2025-11-23", "amount": -5.69, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0422", "date": "2025-11-23", "amount": -19.69, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0423", "date": "2025-11-25", "amount": -2.8, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0424", "date": "2025-11-25", "amount": -9.03, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0425", "date": "2025-11-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0426", "date": "2025-11-26", "amount": -4.58, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0427", "date": "2025-11-28", "amount": -2.93, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0428", "date": "2025-11-28", "amount": -8.08, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0429", "date": "2025-12-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0430", "date": "2025-12-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0431", "date": "2025-12-02", "amount": -18.97, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0432", "date": "2025-12-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0433", "date": "2025-12-03", "amount": -12.94, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0434", "date": "2025-12-04", "amount": -4.44, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0435", "date": "2025-12-05", "amount": 200, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0436", "date": "2025-12-05", "amount": -3.78, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0437", "date": "2025-12-07", "amount": -3.24, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0438", "date": "2025-12-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0439", "date": "2025-12-08", "amount": -3.35, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0440", "date": "2025-12-08", "amount": -10.05, "currency": "EUR", "name": "Farmacia Sol", "kind": "CARD_PAYMENT"}
+{"id": "d0441", "date": "2025-12-09", "amount": -3.22, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0442", "date": "2025-12-10", "amount": -2.98, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0443", "date": "2025-12-10", "amount": -7.3, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0444", "date": "2025-12-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0445", "date": "2025-12-12", "amount": -38.14, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0446", "date": "2025-12-15", "amount": -25.56, "currency": "EUR", "name": "Friend Split", "kind": "TRANSFER"}
+{"id": "d0447", "date": "2025-12-15", "amount": -4.68, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0448", "date": "2025-12-16", "amount": -5.04, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0449", "date": "2025-12-16", "amount": -40.24, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0450", "date": "2025-12-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0451", "date": "2025-12-20", "amount": -38.65, "currency": "EUR", "name": "SBB Train", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0452", "date": "2025-12-21", "amount": -9.97, "currency": "EUR", "name": "Migros", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0453", "date": "2025-12-21", "amount": -20.82, "currency": "EUR", "name": "Alpine Bakery", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0454", "date": "2025-12-22", "amount": -39.62, "currency": "EUR", "name": "Migros", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0455", "date": "2025-12-22", "amount": -130.13, "currency": "EUR", "name": "Lakeside Hotel", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0456", "date": "2025-12-23", "amount": -10.65, "currency": "EUR", "name": "Lakeside Hotel", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0457", "date": "2025-12-23", "amount": -26.85, "currency": "EUR", "name": "SBB Train", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0458", "date": "2025-12-24", "amount": -23.61, "currency": "EUR", "name": "Alpine Bakery", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0459", "date": "2025-12-25", "amount": -16.17, "currency": "EUR", "name": "Alpine Bakery", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0460", "date": "2025-12-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0461", "date": "2025-12-26", "amount": -55.18, "currency": "EUR", "name": "Lakeside Hotel", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0462", "date": "2025-12-26", "amount": -27.68, "currency": "EUR", "name": "Alpine Bakery", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0463", "date": "2025-12-27", "amount": -16.83, "currency": "EUR", "name": "SBB Train", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0464", "date": "2025-12-27", "amount": -21.11, "currency": "EUR", "name": "Migros", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0465", "date": "2025-12-28", "amount": -20.36, "currency": "EUR", "name": "Migros", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0466", "date": "2026-01-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0467", "date": "2026-01-01", "amount": -5.23, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0468", "date": "2026-01-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0469", "date": "2026-01-02", "amount": -4.48, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0470", "date": "2026-01-02", "amount": -11.26, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0471", "date": "2026-01-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0472", "date": "2026-01-04", "amount": -24.17, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0473", "date": "2026-01-05", "amount": 220, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0474", "date": "2026-01-05", "amount": -4.35, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0475", "date": "2026-01-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0476", "date": "2026-01-09", "amount": -21.48, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0477", "date": "2026-01-10", "amount": -5.93, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0478", "date": "2026-01-10", "amount": -57.74, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0479", "date": "2026-01-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0480", "date": "2026-01-13", "amount": -5.34, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0481", "date": "2026-01-14", "amount": -12.38, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0482", "date": "2026-01-15", "amount": -3.17, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0483", "date": "2026-01-15", "amount": -4.63, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0484", "date": "2026-01-16", "amount": -6.24, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0485", "date": "2026-01-17", "amount": -31.01, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0486", "date": "2026-01-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0487", "date": "2026-01-19", "amount": -3.88, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0488", "date": "2026-01-20", "amount": -5.1, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0489", "date": "2026-01-20", "amount": -21.89, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0490", "date": "2026-01-20", "amount": -28.46, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0491", "date": "2026-01-20", "amount": -6.18, "currency": "EUR", "name": "Farmacia Sol", "kind": "CARD_PAYMENT"}
+{"id": "d0492", "date": "2026-01-21", "amount": -4.35, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0493", "date": "2026-01-24", "amount": -9.12, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0494", "date": "2026-01-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0495", "date": "2026-01-27", "amount": -3.43, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0496", "date": "2026-01-28", "amount": -4.22, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0497", "date": "2026-01-28", "amount": -19.77, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0498", "date": "2026-02-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0499", "date": "2026-02-01", "amount": -6.18, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0500", "date": "2026-02-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0501", "date": "2026-02-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0502", "date": "2026-02-05", "amount": 320, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0503", "date": "2026-02-05", "amount": -5.55, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0504", "date": "2026-02-05", "amount": -9.63, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0505", "date": "2026-02-06", "amount": -35.3, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0506", "date": "2026-02-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0507", "date": "2026-02-11", "amount": -6.46, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0508", "date": "2026-02-11", "amount": -6.4, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0509", "date": "2026-02-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0510", "date": "2026-02-13", "amount": -17.6, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0511", "date": "2026-02-15", "amount": -13.84, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0512", "date": "2026-02-18", "amount": -31.67, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0513", "date": "2026-02-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0514", "date": "2026-02-20", "amount": -16.49, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0515", "date": "2026-02-20", "amount": -20.23, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0516", "date": "2026-02-23", "amount": -23.37, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0517", "date": "2026-02-24", "amount": -16.95, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0518", "date": "2026-02-25", "amount": -4.71, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0519", "date": "2026-02-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0520", "date": "2026-02-26", "amount": -10.55, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0521", "date": "2026-02-27", "amount": -4.24, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0522", "date": "2026-02-27", "amount": -1.69, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0523", "date": "2026-03-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0524", "date": "2026-03-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0525", "date": "2026-03-02", "amount": -5.37, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0526", "date": "2026-03-02", "amount": -16.68, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0527", "date": "2026-03-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0528", "date": "2026-03-03", "amount": -15.05, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0529", "date": "2026-03-04", "amount": -4.43, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0530", "date": "2026-03-04", "amount": -13.09, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0531", "date": "2026-03-05", "amount": 500, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0532", "date": "2026-03-06", "amount": -20.8, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0533", "date": "2026-03-06", "amount": -2.77, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0534", "date": "2026-03-07", "amount": -21.34, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0535", "date": "2026-03-07", "amount": -21.95, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0536", "date": "2026-03-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0537", "date": "2026-03-08", "amount": -19.92, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0538", "date": "2026-03-08", "amount": -23.88, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0539", "date": "2026-03-09", "amount": -3.33, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0540", "date": "2026-03-09", "amount": -56.18, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0541", "date": "2026-03-09", "amount": -40, "currency": "EUR", "name": "Cash machine", "kind": "ATM"}
+{"id": "d0542", "date": "2026-03-11", "amount": -4.4, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0543", "date": "2026-03-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0544", "date": "2026-03-12", "amount": -5.3, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0545", "date": "2026-03-14", "amount": -38.18, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0546", "date": "2026-03-14", "amount": -2.76, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0547", "date": "2026-03-15", "amount": -22.01, "currency": "EUR", "name": "Friend Split", "kind": "TRANSFER"}
+{"id": "d0548", "date": "2026-03-16", "amount": -12.4, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0549", "date": "2026-03-16", "amount": -13.15, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0550", "date": "2026-03-17", "amount": -16.58, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0551", "date": "2026-03-18", "amount": -4.93, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0552", "date": "2026-03-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0553", "date": "2026-03-20", "amount": -5.19, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0554", "date": "2026-03-20", "amount": -19.75, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0555", "date": "2026-03-23", "amount": -5.35, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0556", "date": "2026-03-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0557", "date": "2026-03-26", "amount": -3.64, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0558", "date": "2026-04-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0559", "date": "2026-04-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0560", "date": "2026-04-02", "amount": -4.42, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0561", "date": "2026-04-02", "amount": -14.39, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0562", "date": "2026-04-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0563", "date": "2026-04-03", "amount": -12.28, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0564", "date": "2026-04-04", "amount": -10.46, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0565", "date": "2026-04-05", "amount": 440, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0566", "date": "2026-04-06", "amount": -5.71, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0567", "date": "2026-04-07", "amount": -18.6, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0568", "date": "2026-04-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0569", "date": "2026-04-10", "amount": -16.69, "currency": "EUR", "name": "London Tube", "kind": "CARD_PAYMENT", "orig": "GBP"}
+{"id": "d0570", "date": "2026-04-10", "amount": -47.46, "currency": "EUR", "name": "Covent Book Shop", "kind": "CARD_PAYMENT", "orig": "GBP"}
+{"id": "d0571", "date": "2026-04-11", "amount": -47.71, "currency": "EUR", "name": "Covent Book Shop", "kind": "CARD_PAYMENT", "orig": "GBP"}
+{"id": "d0572", "date": "2026-04-11", "amount": -42.13, "currency": "EUR", "name": "Covent Book Shop", "kind": "CARD_PAYMENT", "orig": "GBP"}
+{"id": "d0573", "date": "2026-04-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0574", "date": "2026-04-12", "amount": -42.55, "currency": "EUR", "name": "London Tube", "kind": "CARD_PAYMENT", "orig": "GBP"}
+{"id": "d0575", "date": "2026-04-12", "amount": -22.53, "currency": "EUR", "name": "London Tube", "kind": "CARD_PAYMENT", "orig": "GBP"}
+{"id": "d0576", "date": "2026-04-13", "amount": -12.06, "currency": "EUR", "name": "Covent Book Shop", "kind": "CARD_PAYMENT", "orig": "GBP"}
+{"id": "d0577", "date": "2026-04-13", "amount": -24.26, "currency": "EUR", "name": "Covent Book Shop", "kind": "CARD_PAYMENT", "orig": "GBP"}
+{"id": "d0578", "date": "2026-04-14", "amount": -3.36, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0579", "date": "2026-04-15", "amount": -38.29, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0580", "date": "2026-04-16", "amount": -17.58, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0581", "date": "2026-04-18", "amount": -5.07, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0582", "date": "2026-04-18", "amount": -14.62, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0583", "date": "2026-04-18", "amount": -66.24, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0584", "date": "2026-04-18", "amount": -9.65, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0585", "date": "2026-04-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0586", "date": "2026-04-20", "amount": -2.91, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0587", "date": "2026-04-21", "amount": -5.45, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0588", "date": "2026-04-21", "amount": -21.01, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0589", "date": "2026-04-22", "amount": -5.11, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0590", "date": "2026-04-22", "amount": -34.32, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0591", "date": "2026-04-22", "amount": -17.81, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0592", "date": "2026-04-23", "amount": -4.3, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0593", "date": "2026-04-24", "amount": -10.51, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0594", "date": "2026-04-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0595", "date": "2026-04-26", "amount": -5.23, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0596", "date": "2026-04-27", "amount": -18.48, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0597", "date": "2026-04-28", "amount": -40.2, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0598", "date": "2026-04-28", "amount": -17.12, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0599", "date": "2026-05-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0600", "date": "2026-05-01", "amount": -3.5, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0601", "date": "2026-05-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0602", "date": "2026-05-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0603", "date": "2026-05-03", "amount": -3.18, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0604", "date": "2026-05-04", "amount": -5.38, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0605", "date": "2026-05-05", "amount": 320, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0606", "date": "2026-05-06", "amount": -12.45, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0607", "date": "2026-05-07", "amount": -6.14, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0608", "date": "2026-05-07", "amount": -63.43, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0609", "date": "2026-05-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0610", "date": "2026-05-11", "amount": -66.94, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0611", "date": "2026-05-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0612", "date": "2026-05-13", "amount": -3.74, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0613", "date": "2026-05-13", "amount": -9.46, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0614", "date": "2026-05-14", "amount": -6.13, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0615", "date": "2026-05-15", "amount": -4.23, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0616", "date": "2026-05-17", "amount": -5.33, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0617", "date": "2026-05-17", "amount": -24.1, "currency": "EUR", "name": "Farmacia Sol", "kind": "CARD_PAYMENT"}
+{"id": "d0618", "date": "2026-05-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0619", "date": "2026-05-20", "amount": -4.96, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0620", "date": "2026-05-21", "amount": -2.99, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0621", "date": "2026-05-21", "amount": -14.17, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0622", "date": "2026-05-21", "amount": -16.39, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0623", "date": "2026-05-22", "amount": -5.49, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0624", "date": "2026-05-22", "amount": -11.38, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0625", "date": "2026-05-23", "amount": -5.84, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0626", "date": "2026-05-25", "amount": -4.59, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0627", "date": "2026-05-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0628", "date": "2026-05-26", "amount": -18.32, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0629", "date": "2026-05-26", "amount": -23.39, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0630", "date": "2026-05-28", "amount": -5.22, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0631", "date": "2026-06-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0632", "date": "2026-06-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0633", "date": "2026-06-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0634", "date": "2026-06-03", "amount": -53.61, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0635", "date": "2026-06-05", "amount": 280, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0636", "date": "2026-06-05", "amount": -5.99, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0637", "date": "2026-06-05", "amount": -12.58, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0638", "date": "2026-06-05", "amount": -9.33, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0639", "date": "2026-06-07", "amount": -8.7, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0640", "date": "2026-06-07", "amount": -14.51, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0641", "date": "2026-06-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0642", "date": "2026-06-08", "amount": -5.58, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0643", "date": "2026-06-11", "amount": -4.49, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0644", "date": "2026-06-11", "amount": -13.38, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0645", "date": "2026-06-11", "amount": -53.87, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0646", "date": "2026-06-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0647", "date": "2026-06-12", "amount": -16.0, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0648", "date": "2026-06-15", "amount": -59.01, "currency": "EUR", "name": "Friend Split", "kind": "TRANSFER"}
+{"id": "d0649", "date": "2026-06-15", "amount": -3.11, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0650", "date": "2026-06-16", "amount": -17.11, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0651", "date": "2026-06-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0652", "date": "2026-06-20", "amount": -2.82, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0653", "date": "2026-06-20", "amount": -60.74, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0654", "date": "2026-06-22", "amount": -10.13, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0655", "date": "2026-06-23", "amount": -45.17, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0656", "date": "2026-06-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0657", "date": "2026-06-26", "amount": -4.55, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0658", "date": "2026-06-27", "amount": -17.15, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0659", "date": "2026-06-27", "amount": -8.08, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0660", "date": "2026-06-28", "amount": -5.51, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0661", "date": "2026-07-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0662", "date": "2026-07-01", "amount": -23.3, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0663", "date": "2026-07-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0664", "date": "2026-07-02", "amount": -4.32, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0665", "date": "2026-07-02", "amount": -16.76, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0666", "date": "2026-07-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0667", "date": "2026-07-03", "amount": -5.04, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0668", "date": "2026-07-03", "amount": -48.56, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0669", "date": "2026-07-04", "amount": -13.39, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0670", "date": "2026-07-05", "amount": 420, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0671", "date": "2026-07-05", "amount": -6.04, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0672", "date": "2026-07-05", "amount": -60.5, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0673", "date": "2026-07-05", "amount": -36.08, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0674", "date": "2026-07-06", "amount": -2.86, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0675", "date": "2026-07-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0676", "date": "2026-07-08", "amount": -5.46, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0677", "date": "2026-07-10", "amount": -3.5, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0678", "date": "2026-07-10", "amount": -11.34, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0679", "date": "2026-07-11", "amount": -48.34, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0680", "date": "2026-07-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0681", "date": "2026-07-13", "amount": -12.61, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0682", "date": "2026-07-17", "amount": -3.35, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0683", "date": "2026-07-17", "amount": -20.65, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0684", "date": "2026-07-18", "amount": -23.84, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0685", "date": "2026-07-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0686", "date": "2026-07-19", "amount": -5.17, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0687", "date": "2026-07-19", "amount": -26.29, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0688", "date": "2026-07-19", "amount": -9.19, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0689", "date": "2026-07-20", "amount": -21.99, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0690", "date": "2026-07-23", "amount": -5.38, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0691", "date": "2026-07-23", "amount": -57.08, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0692", "date": "2026-07-24", "amount": -19.55, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0693", "date": "2026-07-24", "amount": -41.34, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0694", "date": "2026-07-24", "amount": -4.46, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0695", "date": "2026-07-25", "amount": -4.1, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0696", "date": "2026-07-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0697", "date": "2026-07-28", "amount": -3.47, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0698", "date": "2026-08-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0699", "date": "2026-08-01", "amount": -19.2, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0700", "date": "2026-08-01", "amount": -13.61, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0701", "date": "2026-08-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0702", "date": "2026-08-02", "amount": -19.38, "currency": "EUR", "name": "Migros", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0703", "date": "2026-08-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0704", "date": "2026-08-03", "amount": -23.33, "currency": "EUR", "name": "Lakeside Hotel", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0705", "date": "2026-08-04", "amount": -39.96, "currency": "EUR", "name": "Lakeside Hotel", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0706", "date": "2026-08-04", "amount": -10.02, "currency": "EUR", "name": "SBB Train", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0707", "date": "2026-08-05", "amount": 280, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0708", "date": "2026-08-05", "amount": -119.41, "currency": "EUR", "name": "Lakeside Hotel", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0709", "date": "2026-08-06", "amount": -47.05, "currency": "EUR", "name": "Alpine Bakery", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0710", "date": "2026-08-06", "amount": -28.18, "currency": "EUR", "name": "SBB Train", "kind": "CARD_PAYMENT", "orig": "CHF"}
+{"id": "d0711", "date": "2026-08-07", "amount": -13.73, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0712", "date": "2026-08-07", "amount": -8.24, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0713", "date": "2026-08-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0714", "date": "2026-08-09", "amount": -58.0, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0715", "date": "2026-08-09", "amount": -48.7, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0716", "date": "2026-08-09", "amount": -40, "currency": "EUR", "name": "Cash machine", "kind": "ATM"}
+{"id": "d0717", "date": "2026-08-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0718", "date": "2026-08-12", "amount": -5.76, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0719", "date": "2026-08-15", "amount": -3.95, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0720", "date": "2026-08-15", "amount": -10.48, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0721", "date": "2026-08-16", "amount": -4.41, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0722", "date": "2026-08-16", "amount": -14.08, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0723", "date": "2026-08-18", "amount": -21.8, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0724", "date": "2026-08-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0725", "date": "2026-08-19", "amount": -11.17, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0726", "date": "2026-08-20", "amount": -3.77, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0727", "date": "2026-08-21", "amount": -11.08, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0728", "date": "2026-08-22", "amount": -3.41, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0729", "date": "2026-08-25", "amount": -7.8, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0730", "date": "2026-08-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0731", "date": "2026-08-26", "amount": -4.75, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0732", "date": "2026-08-26", "amount": -11.69, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0733", "date": "2026-08-27", "amount": -4.15, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0734", "date": "2026-08-27", "amount": -48.83, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0735", "date": "2026-08-27", "amount": -6.98, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0736", "date": "2026-08-28", "amount": -4.79, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0737", "date": "2026-09-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0738", "date": "2026-09-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0739", "date": "2026-09-02", "amount": -50.22, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0740", "date": "2026-09-02", "amount": -7.13, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0741", "date": "2026-09-02", "amount": -15.4, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0742", "date": "2026-09-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0743", "date": "2026-09-03", "amount": -13.16, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0744", "date": "2026-09-04", "amount": -4.87, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0745", "date": "2026-09-04", "amount": -49.79, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0746", "date": "2026-09-04", "amount": -20.06, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0747", "date": "2026-09-05", "amount": 500, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0748", "date": "2026-09-05", "amount": -3.63, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0749", "date": "2026-09-06", "amount": -2.47, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0750", "date": "2026-09-07", "amount": -23.61, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0751", "date": "2026-09-07", "amount": -48.34, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0752", "date": "2026-09-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0753", "date": "2026-09-08", "amount": -4.79, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0754", "date": "2026-09-10", "amount": -11.7, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0755", "date": "2026-09-11", "amount": -46.36, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0756", "date": "2026-09-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0757", "date": "2026-09-12", "amount": -13.94, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0758", "date": "2026-09-12", "amount": -5.69, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0759", "date": "2026-09-13", "amount": -1.8, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0760", "date": "2026-09-14", "amount": -12.77, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0761", "date": "2026-09-15", "amount": -39.89, "currency": "EUR", "name": "Friend Split", "kind": "TRANSFER"}
+{"id": "d0762", "date": "2026-09-16", "amount": -26.79, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0763", "date": "2026-09-17", "amount": -4.24, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0764", "date": "2026-09-18", "amount": -4.8, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0765", "date": "2026-09-18", "amount": -45.97, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0766", "date": "2026-09-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0767", "date": "2026-09-19", "amount": -15.48, "currency": "EUR", "name": "Glovo", "kind": "CARD_PAYMENT"}
+{"id": "d0768", "date": "2026-09-20", "amount": -32.87, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0769", "date": "2026-09-21", "amount": -26.98, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d9001", "date": "2026-09-22", "amount": -47.0, "currency": "EUR", "name": "Claude.ai subscription", "kind": "CARD_PAYMENT"}
+{"id": "d0770", "date": "2026-09-23", "amount": -2.8, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0771", "date": "2026-09-24", "amount": -7.28, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0772", "date": "2026-09-25", "amount": -4.36, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0773", "date": "2026-09-25", "amount": -44.92, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0774", "date": "2026-09-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0775", "date": "2026-09-26", "amount": -3.96, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0776", "date": "2026-10-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0777", "date": "2026-10-01", "amount": -42.26, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0778", "date": "2026-10-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0779", "date": "2026-10-02", "amount": -4.78, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0780", "date": "2026-10-02", "amount": -15.76, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0781", "date": "2026-10-02", "amount": -1.59, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0782", "date": "2026-10-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0783", "date": "2026-10-04", "amount": -17.04, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0784", "date": "2026-10-05", "amount": 500, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0785", "date": "2026-10-05", "amount": -9.87, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0786", "date": "2026-10-05", "amount": -53.65, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0787", "date": "2026-10-07", "amount": -5.22, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0788", "date": "2026-10-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0789", "date": "2026-10-09", "amount": -10.73, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0790", "date": "2026-10-09", "amount": -34.24, "currency": "EUR", "name": "Zara", "kind": "CARD_PAYMENT"}
+{"id": "d0791", "date": "2026-10-10", "amount": -3.19, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0792", "date": "2026-10-11", "amount": -61.99, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0793", "date": "2026-10-11", "amount": -3.67, "currency": "EUR", "name": "Metro Madrid", "kind": "CARD_PAYMENT"}
+{"id": "d0794", "date": "2026-10-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0795", "date": "2026-10-12", "amount": -29.84, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0796", "date": "2026-10-13", "amount": -51.63, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0797", "date": "2026-10-14", "amount": -57.7, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0798", "date": "2026-10-15", "amount": -50.86, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0799", "date": "2026-10-16", "amount": -41.48, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0800", "date": "2026-10-18", "amount": -4.17, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0801", "date": "2026-10-18", "amount": -44.98, "currency": "EUR", "name": "Mercadona", "kind": "CARD_PAYMENT"}
+{"id": "d0802", "date": "2026-10-19", "amount": -2.99, "currency": "EUR", "name": "iCloud", "kind": "CARD_PAYMENT"}
+{"id": "d0803", "date": "2026-10-21", "amount": -5.87, "currency": "EUR", "name": "Harbour Coffee", "kind": "CARD_PAYMENT"}
+{"id": "d0804", "date": "2026-10-21", "amount": -21.47, "currency": "EUR", "name": "Campus Canteen", "kind": "CARD_PAYMENT"}
+{"id": "d0805", "date": "2026-10-22", "amount": -47, "currency": "EUR", "name": "Claude.ai subscription", "kind": "CARD_PAYMENT"}
+{"id": "d0806", "date": "2026-10-23", "amount": -14.97, "currency": "EUR", "name": "Night Owl Cinema", "kind": "CARD_PAYMENT"}
+{"id": "d0807", "date": "2026-10-24", "amount": -24.13, "currency": "EUR", "name": "Metro Rail", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0808", "date": "2026-10-25", "amount": -29.36, "currency": "EUR", "name": "Bayside Coffee", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0809", "date": "2026-10-25", "amount": -29.63, "currency": "EUR", "name": "Ocean Drive Diner", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0810", "date": "2026-10-25", "amount": -100, "currency": "EUR", "name": "To EUR Savings", "kind": "TRANSFER", "own": true}
+{"id": "d0811", "date": "2026-10-26", "amount": -25.21, "currency": "EUR", "name": "Bayside Coffee", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0812", "date": "2026-10-26", "amount": -42.81, "currency": "EUR", "name": "Metro Rail", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0813", "date": "2026-10-27", "amount": -17.05, "currency": "EUR", "name": "Ocean Drive Diner", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0814", "date": "2026-10-27", "amount": -39.49, "currency": "EUR", "name": "Ocean Drive Diner", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0815", "date": "2026-10-28", "amount": -30.89, "currency": "EUR", "name": "Ocean Drive Diner", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0816", "date": "2026-10-28", "amount": -19.31, "currency": "EUR", "name": "Metro Rail", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0817", "date": "2026-11-01", "amount": -420, "currency": "EUR", "name": "Flatmates Rent", "kind": "TRANSFER"}
+{"id": "d0818", "date": "2026-11-01", "amount": -36.4, "currency": "EUR", "name": "Metro Rail", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0819", "date": "2026-11-01", "amount": -26.19, "currency": "EUR", "name": "Metro Rail", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0820", "date": "2026-11-02", "amount": 350, "currency": "EUR", "name": "Parents", "kind": "TRANSFER"}
+{"id": "d0821", "date": "2026-11-02", "amount": -8.38, "currency": "EUR", "name": "Publix", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0822", "date": "2026-11-03", "amount": -35, "currency": "EUR", "name": "Riverside Gym", "kind": "CARD_PAYMENT"}
+{"id": "d0823", "date": "2026-11-03", "amount": -17.06, "currency": "EUR", "name": "Publix", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0824", "date": "2026-11-04", "amount": -27.35, "currency": "EUR", "name": "Sunshine Market", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0825", "date": "2026-11-04", "amount": -28.09, "currency": "EUR", "name": "Metro Rail", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0826", "date": "2026-11-05", "amount": 340, "currency": "EUR", "name": "Tutoring", "kind": "TRANSFER"}
+{"id": "d0827", "date": "2026-11-05", "amount": -41.54, "currency": "EUR", "name": "Publix", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0828", "date": "2026-11-05", "amount": -29.1, "currency": "EUR", "name": "Metro Rail", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0829", "date": "2026-11-06", "amount": -15.5, "currency": "EUR", "name": "Sunshine Market", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0830", "date": "2026-11-07", "amount": -31.48, "currency": "EUR", "name": "Bayside Coffee", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0831", "date": "2026-11-07", "amount": -14.2, "currency": "GBP", "name": "Museum Shop", "kind": "CARD_PAYMENT"}
+{"id": "d0832", "date": "2026-11-08", "amount": -15, "currency": "EUR", "name": "Bluewave Mobile", "kind": "CARD_PAYMENT"}
+{"id": "d0833", "date": "2026-11-08", "amount": -23.05, "currency": "EUR", "name": "Ocean Drive Diner", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0834", "date": "2026-11-08", "amount": -30.34, "currency": "EUR", "name": "Sunshine Market", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0835", "date": "2026-11-09", "amount": -38.17, "currency": "EUR", "name": "Sunshine Market", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0836", "date": "2026-11-09", "amount": -16.99, "currency": "EUR", "name": "Ocean Drive Diner", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0837", "date": "2026-11-10", "amount": -47.99, "currency": "EUR", "name": "Ocean Drive Diner", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0838", "date": "2026-11-10", "amount": -40.6, "currency": "EUR", "name": "Publix", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0839", "date": "2026-11-11", "amount": -12.29, "currency": "EUR", "name": "Metro Rail", "kind": "CARD_PAYMENT", "orig": "USD"}
+{"id": "d0840", "date": "2026-11-12", "amount": -10.99, "currency": "EUR", "name": "Spotify", "kind": "CARD_PAYMENT"}
+{"id": "d0841", "date": "2026-11-12", "amount": -42.87, "currency": "EUR", "name": "Bayside Coffee", "kind": "CARD_PAYMENT", "orig": "USD"}
