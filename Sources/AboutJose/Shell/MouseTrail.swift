@@ -36,8 +36,12 @@ struct MouseTrail: View {
 
     var body: some View {
         if trail.awake {
+            GeometryReader { frame in
+            // The points are in the window's space; this canvas may start lower or higher than the view that read them.
+            let origin = frame.frame(in: .global).origin
             TimelineView(.animation) { timeline in
                 Canvas { context, _ in
+                    context.translateBy(x: -origin.x, y: -origin.y)
                     if scheme == .dark { context.blendMode = .plusLighter }
                     let now = timeline.date
                     let points = trail.points.filter { now.timeIntervalSince($0.time) < Theme.trailLife }
@@ -66,6 +70,7 @@ struct MouseTrail: View {
                     }
                 }
                 .onChange(of: timeline.date) { trail.settle(now: timeline.date) }
+            }
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
