@@ -435,7 +435,8 @@
     "hand.tap": [["path", { d: "M9 12.500V7.200a1.600 1.600 0 0 1 3.200 0V12l5 1.200c1.300.300 2 1.300 1.800 2.600l-.8 4.700H11l-4.300-5.300c-.9-1.200.6-2.600 1.800-1.700z" }], ["path", { d: "M6.200 8.500a4.500 4.500 0 1 1 8.800 0" }]],
   };
   const icon = (name) => svg(ICONS[name] || [["circle", { cx: 12, cy: 12, r: 3 }]]);
-  const web = (text) => { try { const url = new URL(text); return url.protocol === "https:" ? url.href : null; } catch { return null; } };
+  // https, or mailto with one plain address: the story cannot make the page open anything else.
+  const web = (text) => { try { const url = new URL(text); return url.protocol === "https:" || (url.protocol === "mailto:" && !url.search && !url.hash && /^[\w.%+-]+@[\w.-]+\.[a-z]{2,}$/i.test(url.pathname)) ? url.href : null; } catch { return null; } };
   const link = (label, url) => web(url) ? el("a", { class: "btn", href: web(url), target: "_blank", rel: "noopener", text: label }) : null;
   const spaced = (unit) => unit ? (/^\p{L}/u.test(unit) ? " " + unit : unit) : null;
   function figure(f) {
@@ -1064,7 +1065,7 @@
         el("div", { class: "label", text: n.contactTitle }),
         n.contact.map((c) => {
           const empty = !c.value, url = web(c.url);
-          return el(url ? "a" : "div", { class: "item", href: url, target: url ? "_blank" : null, rel: url ? "noopener" : null },
+          return el(url ? "a" : "div", { class: "item", href: url, target: url?.startsWith("https:") ? "_blank" : null, rel: url ? "noopener" : null },
             el("span", { class: "badge" + (empty ? " caution" : "") }, icon(c.symbol)),
             el("div", { class: "titles" }, el("span", { class: "title", text: c.label }), empty ? null : el("span", { class: "small muted", text: c.value })),
             empty ? el("span", { class: "chip caution", text: story.placeholder }) : url ? el("span", { class: "out", text: "↗", "aria-hidden": "true" }) : null);

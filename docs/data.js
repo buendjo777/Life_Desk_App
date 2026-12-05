@@ -630,14 +630,14 @@ window.STORY = {
     "contact": [
       {
         "label": "Email",
-        "value": "",
-        "url": "",
+        "value": "josealbertobuendiag@gmail.com",
+        "url": "mailto:josealbertobuendiag@gmail.com",
         "symbol": "envelope"
       },
       {
         "label": "LinkedIn",
-        "value": "",
-        "url": "",
+        "value": "linkedin.com/in/jose-alberto-buendia-garcia-90928a347",
+        "url": "https://www.linkedin.com/in/jose-alberto-buendia-garcia-90928a347/",
         "symbol": "person.crop.rectangle"
       },
       {

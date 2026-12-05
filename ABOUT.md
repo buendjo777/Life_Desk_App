@@ -5,7 +5,7 @@ A storytelling portfolio for Mac, built on the same platform as Desk (`Sources/D
 ## Change the words
 Everything the app says is in **`about/story.json`**. Edit it, then build again. No code needed.
 
-- A contact row with an empty `"value"` shows a **Placeholder** chip. Fill `"value"` (what is shown) and `"url"` (an `https://` link, or leave it empty).
+- A contact row with an empty `"value"` shows a **Placeholder** chip. Fill `"value"` (what is shown) and `"url"` (an `https://` link, a `mailto:` address, or leave it empty).
 - `"symbol"` is an SF Symbol name.
 - Desk screens: `"file"` is a name from `design/screenshots/` without `-light.png`. A screen with no `"file"` stays closed.
 - The Desk demo: one step per box of the diagram, and one for the way back. Places (`"look"`, `"tap"`, `"tab"`, `"at"`) are fractions of the screen, across then down.

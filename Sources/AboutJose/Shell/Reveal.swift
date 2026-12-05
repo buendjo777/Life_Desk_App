@@ -86,11 +86,17 @@ struct GroupLabel: View {
     }
 }
 
-/// Opens a web link in the browser. Only https: the story file cannot make the app open anything else.
+/// Opens a link: https in the browser, or mailto with one plain address in the mail app.
+/// The story file cannot make the app open anything else.
 enum Web {
+    private static let address = #"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"#
+
     static func url(_ text: String) -> URL? {
-        guard let url = URL(string: text), url.scheme == "https", url.host != nil else { return nil }
-        return url
+        guard let url = URL(string: text) else { return nil }
+        if url.scheme == "https" { return url.host != nil ? url : nil }
+        // No subject, body or extra recipients: only the address itself.
+        if text.hasPrefix("mailto:"), String(text.dropFirst(7)).range(of: address, options: .regularExpression) != nil { return url }
+        return nil
     }
 
     @MainActor

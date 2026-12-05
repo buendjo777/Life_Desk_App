@@ -21,13 +21,17 @@ final class StoryTests: XCTestCase {
         }
     }
 
-    /// Links are https only, and every Desk screen the story names exists in both schemes.
+    /// Links are https, or mailto with one plain address, and every Desk screen the story names exists in both schemes.
     func testLinksAreHttpsAndScreensExist() throws {
         let story = try story()
         XCTAssertNotNil(Web.url(story.thesis.repoUrl))
         XCTAssertNotNil(Web.url(story.desk.repoUrl))
         XCTAssertNil(Web.url("file:///etc/passwd"))
         XCTAssertNil(Web.url("http://example.com"))
+        XCTAssertNil(Web.url("javascript:alert(1)"))
+        XCTAssertNotNil(Web.url("mailto:someone@example.com"))
+        XCTAssertNil(Web.url("mailto:someone@example.com?subject=Hi"))
+        XCTAssertNil(Web.url("mailto:someone@example.com,other@example.com"))
         for contact in story.next.contact where !contact.url.isEmpty { XCTAssertNotNil(Web.url(contact.url), contact.label) }
         for file in story.desk.screens.compactMap(\.file) {
             for dark in [false, true] { XCTAssertTrue(FileManager.default.fileExists(atPath: Resources.screen(file, dark: dark).path), file) }
