@@ -247,7 +247,7 @@ final class Store {
     }
 
     /// The sidebar's tabs: those switched on, and Health only once it has data.
-    var visibleTabs: [Tab] { Tab.sidebar.filter { prefs.shows($0) && ($0 != .health || d.hasHealthData) } }
+    var visibleTabs: [Tab] { Tab.sidebar.filter { prefs.shows($0) && ($0 != .health || d.hasHealthData) && ($0 != .finance || d.hasFinanceData) } }
 
     /// Customise → Tabs. Switching off the tab on screen goes back to Today.
     func setTab(_ tab: Tab, shown: Bool) {

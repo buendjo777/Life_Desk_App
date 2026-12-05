@@ -49,11 +49,13 @@ extension Derived {
     /// The last 24 months up to this one; a month without lessons is an empty bar.
     var historyBars: [Earnings] {
         let byMonth = earnings { $0.month }
+        return lastMonths.map { byMonth[$0] ?? Earnings(key: $0) }
+    }
+
+    /// The last 24 month keys, oldest first, ending with this month.
+    var lastMonths: [String] {
         guard let start = Parse.day(currentMonth + "-01", cal) else { return [] }
-        return (0..<Self.historyMonths).reversed().map { back in
-            let key = cal.monthKey(cal.add(months: -back, to: start))
-            return byMonth[key] ?? Earnings(key: key)
-        }
+        return (0..<Self.historyMonths).reversed().map { cal.monthKey(cal.add(months: -$0, to: start)) }
     }
 
     /// Newest year first.

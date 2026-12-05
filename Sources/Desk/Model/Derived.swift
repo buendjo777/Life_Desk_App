@@ -264,6 +264,7 @@ extension Derived {
         case .uni: uniSummary
         case .tutoring: tutoringSummary
         case .history: historySummary
+        case .finance: financeSummary
         case .health: healthSummary
         case .system: systemSummary
         case .portfolio: [Phrase(text: "The showcase.", strong: true),

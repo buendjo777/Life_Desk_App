@@ -89,7 +89,7 @@ private struct NavRow: View {
                 if open {
                     Text(verbatim: tab.title).style(selected ? \.bodyStrong : \.nav).lineLimit(1).minimumScaleFactor(t.tightScale)
                     Spacer(minLength: 0)
-                    Text(verbatim: "⌘\(tab.shortcut)").style(\.small, \.panelMuted)
+                    if let number = tab.shortcut { Text(verbatim: "⌘\(number)").style(\.small, \.panelMuted) }
                 }
             }
             .foregroundStyle(t.panelText.opacity(selected ? 1 : t.navIdleOpacity))

@@ -33,21 +33,42 @@ struct HistoryStat: View {
     }
 }
 
-/// Euros per month for the last 24 months; this month in the deep tone.
+/// Tutoring earnings per month for the last 24 months.
 struct EarningsBars: View {
     @Environment(Store.self) private var store
-    @Environment(\.theme) private var t
 
     var body: some View {
         let d = store.d
         let bars = d.historyBars
+        MonthBars(caption: "€ per month · \(d.money(bars.map(\.amount).reduce(0, +))) in all",
+                  bars: bars.map { .init(key: $0.key, amount: $0.amount, detail: Derived.plural($0.lessons, "lesson")) })
+    }
+}
+
+/// An amount per month for the last 24 months; this month in the deep tone (History and Finance).
+struct MonthBars: View {
+    struct Bar: Identifiable {
+        let key: String
+        let amount: Double
+        /// Read out by VoiceOver after the amount.
+        let detail: String
+        var id: String { key }
+    }
+
+    @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
+    let caption: String
+    let bars: [Bar]
+
+    var body: some View {
+        let d = store.d
         let top = max(bars.map(\.amount).max() ?? 0, 1)
         SurfaceCard {
             VStack(alignment: .leading, spacing: t.sp12) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(verbatim: "Last \(Derived.historyMonths) months").style(\.cardTitle, \.ink)
                     Spacer()
-                    Text(verbatim: "€ per month · \(d.money(bars.map(\.amount).reduce(0, +))) in all").style(\.small, \.inkMuted)
+                    Text(verbatim: caption).style(\.small, \.inkMuted)
                 }
                 GeometryReader { proxy in
                     let room = max(t.sp2, proxy.size.height - t.sp32 - t.sp16)
@@ -67,7 +88,7 @@ struct EarningsBars: View {
                             }
                             .frame(maxWidth: .infinity)
                             .accessibilityElement()
-                            .accessibilityLabel(Text(verbatim: "\(d.monthName(bar.key)): \(d.money(bar.amount)), \(Derived.plural(bar.lessons, "lesson"))"))
+                            .accessibilityLabel(Text(verbatim: "\(d.monthName(bar.key)): \(d.money(bar.amount)), \(bar.detail)"))
                         }
                     }
                     .frame(height: proxy.size.height, alignment: .bottom)

@@ -3,7 +3,7 @@
 **The canonical spec for the app.** It lives in this repo (`buendjo777/Life_Desk_App`). A summary and the status are in the Proyecto Nini Project (`claude/desk-app.md`); the nightly agents, the vault and the safety rules are in `claude/life-os.md` there.
 
 ## What it is
-A native macOS app called **Desk**: a full window, not a menu-bar widget or a web view. Nine tabs: **Today, Studying, Projects, Internship apps, Uni apps, Tutoring, History, Health, System.** It reads what the nightly cloud agents write into Jose's private vault (`jose-brain`), Jose's own notes and his Mac calendar, and hands work back to Claude in one click. It ships with `demo-vault/`, invented data for every tab, which is also the portfolio showcase.
+A native macOS app called **Desk**: a full window, not a menu-bar widget or a web view. Ten tabs: **Today, Studying, Projects, Internship apps, Uni apps, Tutoring, History, Finance, Health, System.** It reads what the nightly cloud agents write into Jose's private vault (`jose-brain`), Jose's own notes and his Mac calendar, and hands work back to Claude in one click. It ships with `demo-vault/`, invented data for every tab, which is also the portfolio showcase.
 
 ## How to build it
 - **All at once.** One build session builds everything in this spec, following "Build order". No phases, no dates.
@@ -119,6 +119,7 @@ Every countdown closes at the deadline's exact time, not at midnight, and follow
    - The payments table, archive included, with status chips (Not sent · Sent · Paid) and Mark paid.
    - This week's lessons: the ones logged in the Classes note (`lesson-dates.csv`), then the calendar's still to come. The inspector shows the last note and the student's history.
 7. **History.** From `tutoring/lessons.csv`: earned this year, last year, all time and in the best month; euros per month for the last 24 months; each year (lessons, hours, students, change on the year before); each student's total, former students included, with their name.
+   - **Finance** (no ⌘ number; shown once there is data). From `finance/transactions.jsonl` and `finance/accounts.json`: balance, spent and received this month, a usual month, spending per month for 24 months, where it goes, and every payment. Desk only reads these files. The vault's `scripts/bank.py` writes them with read-only bank access, and its key never touches Desk or the vault.
 8. **Health.** Hidden while there is no activity data. From an optional `agent/exports/strava.json` (no agent writes it today): this week's sessions, time and distance; a 7-day streak grid; 12-week bars; the activity list.
 9. **System.** Run history from `runs.jsonl` (time, status, duration, models, failures, usage note); a 14-day strip of runs; models used. This is the showcase panel.
 

@@ -1,0 +1,19 @@
+{
+ "updated": "2026-11-12T08:00:00+01:00",
+ "until": "2027-05-01",
+ "problem": null,
+ "accounts": [
+  {
+   "id": "a1",
+   "name": "Everyday",
+   "currency": "EUR",
+   "balance": 1284.35
+  },
+  {
+   "id": "a2",
+   "name": "Travel",
+   "currency": "GBP",
+   "balance": 45.8
+  }
+ ]
+}

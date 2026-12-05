@@ -385,6 +385,42 @@ struct LessonDate: Hashable {
     var hours: Double
 }
 
+/// One line of `finance/transactions.jsonl`, written by the vault's `scripts/bank.py`. Negative amounts are money out.
+struct Transaction: Codable, Hashable, Identifiable {
+    var id: String
+    var date: String
+    var amount: Double
+    var currency: String
+    var name: String
+    /// Moved between his own currencies.
+    var own: Bool?
+    var month: String { String(date.prefix(7)) }
+}
+
+/// `finance/accounts.json`: balances and the state of the bank connection.
+struct BankAccounts: Codable {
+    struct Account: Codable {
+        var id: String
+        var name: String
+        var currency: String
+        var balance: Double?
+    }
+    var updated: String?
+    var until: String?
+    var problem: String?
+    var accounts: [Account] = []
+}
+
+struct Finance {
+    /// Oldest first.
+    var transactions: [Transaction] = []
+    var bank = BankAccounts()
+    var accounts: [BankAccounts.Account] { bank.accounts }
+    var updated: String? { bank.updated }
+    var until: String? { bank.until }
+    var problem: String? { bank.problem }
+}
+
 struct Tutoring {
     var students: [Student] = []
     /// This term's invoices (`payments.csv`), the ones Desk marks sent and paid.
