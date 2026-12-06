@@ -46,6 +46,8 @@ public extension EnvironmentValues {
 @MainActor
 public enum Snapshot {
     public static func render(_ view: some View, scheme: ColorScheme, size: CGSize = Theme().designSize, to url: URL) throws {
+        // `SNAPSHOT_SIZE=960x600` draws every snapshot at another window size, to check small windows.
+        let size = ProcessInfo.processInfo.environment["SNAPSHOT_SIZE"].flatMap(Self.size) ?? size
         let renderer = ImageRenderer(
             content: view
                 .frame(width: size.width, height: size.height)
@@ -57,5 +59,10 @@ public enum Snapshot {
               let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
         else { throw CocoaError(.fileWriteUnknown) }
         try png.write(to: url)
+    }
+
+    private static func size(_ text: String) -> CGSize? {
+        let parts = text.split(separator: "x").compactMap { Double($0) }
+        return parts.count == 2 ? CGSize(width: parts[0], height: parts[1]) : nil
     }
 }

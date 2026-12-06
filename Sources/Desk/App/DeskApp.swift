@@ -9,6 +9,7 @@ struct DeskApp: App {
             RootView()
                 .environment(store)
                 .frame(minWidth: Theme().minWindow.width, minHeight: Theme().minWindow.height)
+                .fitsScreen()
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(Theme().designSize)

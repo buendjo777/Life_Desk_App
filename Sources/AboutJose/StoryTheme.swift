@@ -26,6 +26,9 @@ extension Theme {
     var stepBadge: CGFloat { 28 }
     var ecgHeight: CGFloat { 150 }
     var screenHeight: CGFloat { 338 }
+    /// The smallest window, and the size the story is laid out at: a smaller window shows it scaled down, whole.
+    var storyMinWindow: CGSize { CGSize(width: 960, height: 600) }
+    var stageSize: CGSize { CGSize(width: 1280, height: 800) }
     /// Desk is drawn at 1440 × 900.
     var screenAspect: CGFloat { designSize.width / designSize.height }
     var stepHeight: CGFloat { 96 }

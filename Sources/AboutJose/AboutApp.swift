@@ -34,7 +34,8 @@ struct AboutApp: App {
                     StoryProblem(message: loaded.problem ?? "")
                 }
             }
-            .frame(minWidth: Theme().minWindow.width, minHeight: Theme().minWindow.height)
+            .frame(minWidth: Theme().storyMinWindow.width, minHeight: Theme().storyMinWindow.height)
+            .fitsScreen()
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(Theme().designSize)

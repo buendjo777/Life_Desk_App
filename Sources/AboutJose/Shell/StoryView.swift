@@ -16,26 +16,30 @@ struct StoryView: View {
     var body: some View {
         let t = Theme(scheme: scheme, palette: reader.palette, solid: reduceTransparency || contrast == .increased)
         ZStack {
-            if reader.isSnapshot {
-                // Scroll views cannot be drawn offscreen: a snapshot is the one scene.
-                ChapterScene(chapter: reader.chapter)
-            } else {
-                Pager()
+            Stage(size: t.stageSize) {
+            ZStack {
+                if reader.isSnapshot {
+                    // Scroll views cannot be drawn offscreen: a snapshot is the one scene.
+                    ChapterScene(chapter: reader.chapter)
+                } else {
+                    Pager()
+                }
+                ChapterRail()
+                    .padding(.leading, t.storyInset)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                if !reader.isLast && !reader.deskOpen {
+                    ScrollHint()
+                        .padding(.bottom, t.sp16)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                }
+                DeskInside(grown: reader.deskOpen ? 1 : 0)
+                    .animation(still ? nil : .spring(response: t.insideSpring, dampingFraction: t.liftDamping), value: reader.deskOpen)
+                LookControls()
+                    .padding(.top, t.sp16)
+                    .padding(.trailing, t.storyInset)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
-            ChapterRail()
-                .padding(.leading, t.storyInset)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            if !reader.isLast && !reader.deskOpen {
-                ScrollHint()
-                    .padding(.bottom, t.sp16)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
-            DeskInside(grown: reader.deskOpen ? 1 : 0)
-                .animation(still ? nil : .spring(response: t.insideSpring, dampingFraction: t.liftDamping), value: reader.deskOpen)
-            LookControls()
-                .padding(.top, t.sp16)
-                .padding(.trailing, t.storyInset)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             if !still { MouseTrail(trail: trail) }
             if reader.intro && !still {
                 ZStack {
@@ -337,6 +341,22 @@ private struct RailDrop: ViewModifier {
             content.liquid(in: RoundedRectangle(cornerRadius: Theme().radiusNav), tint: tint, id: "chapter", namespace: namespace)
         } else {
             content
+        }
+    }
+}
+
+/// Lays the story out at no less than `size` and scales it down, whole and evenly, to fit a smaller window.
+struct Stage<Content: View>: View {
+    let size: CGSize
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        GeometryReader { room in
+            let scale = min(1, room.size.width / size.width, room.size.height / size.height)
+            content
+                .frame(width: room.size.width / scale, height: room.size.height / scale)
+                .scaleEffect(scale)
+                .frame(width: room.size.width, height: room.size.height)
         }
     }
 }
