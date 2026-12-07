@@ -159,14 +159,14 @@ extension Derived {
     /// How far back before a trip a travel booking still counts towards it.
     static let tripBookingDays = 120
 
-    /// An all-day event counts as a trip if it has a location, or its title has one of his trip words.
-    static func isTrip(_ event: CalEvent, words: [String]) -> Bool {
-        !(event.location ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || words.contains { !$0.isEmpty && event.title.localizedCaseInsensitiveContains($0) }
+    /// An all-day event counts as a trip if its title names a place (LISBON, MEGEVE) or has one of his trip words.
+    static func isTrip(_ event: CalEvent, words: [String], places: Set<String> = Places.names) -> Bool {
+        words.contains { !$0.isEmpty && event.title.localizedCaseInsensitiveContains($0) }
+            || Places.named(in: event.title, among: places)
     }
 
-    /// His trips: the all-day events of two days or more in his iCloud calendars that have a location
-    /// or one of the `trip_words` in settings. Newest first. A travel booking before a trip goes to the first trip after it.
+    /// His trips: the all-day events of two days or more in his iCloud calendars whose title names a place
+    /// or has one of the `trip_words` in settings. Newest first. A travel booking before a trip goes to the first trip after it.
     var trips: [Trip] {
         let fixed = Set(fixedCosts.map { $0.name.lowercased() })
         let spans = data.trips.filter { Self.isTrip($0, words: data.settings.tripWords) }.map { event -> (CalEvent, Date, Date) in

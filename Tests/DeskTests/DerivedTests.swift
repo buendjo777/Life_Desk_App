@@ -387,6 +387,20 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(finance.transactions[0].category, .fun)
     }
 
+    func testTripsAreEventsNamingAPlace() {
+        func event(_ title: String) -> CalEvent {
+            CalEvent(id: title, calendar: "Trips", title: title, start: demoNow, end: demoNow, allDay: true)
+        }
+        // From the real list in data/places.txt.
+        for title in ["LISBON", "MEGEVE", "Megève", "Ski Val Thorens", "Basel", "GINEBRA", "Trip to Chamonix"] {
+            XCTAssertTrue(Derived.isTrip(event(title), words: []), title)
+        }
+        for title in ["RESIS", "LIDERAZGO", "Exams", "TFG"] {
+            XCTAssertFalse(Derived.isTrip(event(title), words: []), title)
+        }
+        XCTAssertTrue(Derived.isTrip(event("Weekend with Alex"), words: ["alex"]))
+    }
+
     func testFixedCostsTripsAndBudgets() {
         var data = VaultData()
         data.cal = d.cal
@@ -409,9 +423,9 @@ final class DerivedTests: XCTestCase {
                      allDay: true, location: place)
         }
         // London and back; Zurich now; Lisbon next month. All-day events end the midnight after the last day.
-        // Exam week has no location and no Alex, so it is not a trip; Alex's visit has no location but counts.
-        data.trips = [trip("London", "2026-09-09", "2026-09-13", at: "London"), trip("Lisbon", "2026-12-19", "2026-12-24", at: "Lisbon"),
-                      trip("Zurich", "2026-11-08", "2026-11-15", at: "Zürich, Switzerland"), trip("Exam week", "2026-06-01", "2026-06-06"),
+        // Exam week names no place and no Alex, so it is not a trip; Alex's visit names no place but counts.
+        data.trips = [trip("LONDON", "2026-09-09", "2026-09-13"), trip("Lisbon", "2026-12-19", "2026-12-24"),
+                      trip("Zurich", "2026-11-08", "2026-11-15", at: "Somewhere"), trip("Exam week", "2026-06-01", "2026-06-06"),
                       trip("Weekend with Alex", "2026-05-08", "2026-05-11")]
         data.settings.tripWords = ["alex"]
         data.finance.categories = ["Flat Rent": .home]
@@ -420,7 +434,7 @@ final class DerivedTests: XCTestCase {
         let money = Derived(data: data, now: demoNow)
         XCTAssertEqual(money.fixedCosts.map(\.name), ["Flat Rent"])
         XCTAssertEqual(money.fixedCosts.first?.amount, 400)
-        XCTAssertEqual(money.trips.map(\.title), ["Lisbon", "Zurich", "London", "Weekend with Alex"])
+        XCTAssertEqual(money.trips.map(\.title), ["Lisbon", "Zurich", "LONDON", "Weekend with Alex"])
         XCTAssertEqual(money.trips.map(\.upcoming), [true, false, false, false])
         XCTAssertEqual(money.trips[1].ongoing, true)
         XCTAssertEqual(money.trips[1].total, 25)  // rent on the 1st is a fixed cost, and before the trip
