@@ -1,0 +1,8 @@
+[
+  {"id": "t001", "calendar": "Trips", "title": "London", "start": "2025-04-11", "end": "2025-04-14", "all_day": true},
+  {"id": "t002", "calendar": "Trips", "title": "Zurich", "start": "2025-12-20", "end": "2025-12-29", "all_day": true},
+  {"id": "t003", "calendar": "Trips", "title": "London", "start": "2026-04-10", "end": "2026-04-14", "all_day": true},
+  {"id": "t004", "calendar": "Trips", "title": "Geneva", "start": "2026-08-02", "end": "2026-08-07", "all_day": true},
+  {"id": "t005", "calendar": "Trips", "title": "New York and Boston", "start": "2026-10-24", "end": "2026-11-21", "all_day": true},
+  {"id": "t006", "calendar": "Trips", "title": "Lisbon", "start": "2026-12-19", "end": "2026-12-24", "all_day": true}
+]

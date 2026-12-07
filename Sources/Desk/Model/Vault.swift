@@ -55,8 +55,8 @@ struct VaultData {
     var events: [CalEvent] = []
     var tutoring = Tutoring()
     var finance = Finance()
-    /// Flights from booking emails: Finance's trips.
-    var flights: [Flight] = []
+    /// Finance's trips: all-day events of two days or more in his iCloud calendars.
+    var trips: [CalEvent] = []
     /// Trusted Markdown from Jose's own docs (the two master's docs and each project's `doc:`), by path,
     /// with wikilinks already shown as plain text.
     var docs: [String: String] = [:]
@@ -68,11 +68,12 @@ struct VaultData {
     static let snapshotFile = "agent/snapshot.json"
     static let runsFile = "agent/runs.jsonl"
     static let stravaFile = "agent/exports/strava.json"
-    static let flightsFile = "agent/flights.json"
     static let tasksFile = "TASKS.md"
     static let settingsFile = "desk/settings.json"
     static let decisionsFile = "desk/decisions.jsonl"
     static let eventsFile = "calendar/events.json"
+    /// Demo stand-in for the iCloud trips; Live reads them from the Mac calendar.
+    static let tripsFile = "calendar/trips.json"
     /// Jose's internship board: "openings" (postings) and "targets" (companies and labs). Desk sets statuses in it;
     /// the Monday scan adds postings.
     static let boardFile = "internships/board.json"
@@ -140,9 +141,6 @@ extension VaultData {
         if let text = read(stravaFile) {
             if let activities = Parse.array(Activity.self, text, cal) { data.activities = activities } else { malformed(stravaFile) }
         }
-        if let text = read(flightsFile) {
-            if let flights = Parse.array(Flight.self, text, cal) { data.flights = flights } else { malformed(flightsFile) }
-        }
         data.drafts = reader.list("agent/drafts", ext: "md").compactMap { path in
             reader.text(path).flatMap { Parse.draft(path: path, $0, cal) }
         }
@@ -173,6 +171,7 @@ extension VaultData {
         }
         if let text = reader.text(decisionsFile) { data.decisions = Parse.lines(Decision.self, text, cal) }
         if let text = reader.text(eventsFile) { data.events = Parse.array(CalEvent.self, text, cal) ?? [] }
+        if let text = reader.text(tripsFile) { data.trips = Parse.array(CalEvent.self, text, cal) ?? [] }
 
         if let text = reader.text(transactionsFile) { data.finance.transactions = Parse.lines(Transaction.self, text, cal) }
         if let text = reader.text(bankAccountsFile) { data.finance.bank = Parse.json(BankAccounts.self, text, cal) ?? BankAccounts() }

@@ -13,8 +13,6 @@ struct DeskSettings: Decodable {
     var tutoringCalendar = "Tutoring"
     var tutoringLocale = "es_ES"
     var currency = "EUR"
-    /// Where trips start and end: the IATA code of his home airport.
-    var homeAirport = "MAD"
     var links = Links()
     /// Demo vault only: the pinned clock.
     var demoToday: String?
@@ -35,7 +33,7 @@ struct DeskSettings: Decodable {
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case name, timezone, scheduledRunLocal, exam, tutoringCalendar, tutoringLocale, currency, homeAirport, links, demoToday
+        case name, timezone, scheduledRunLocal, exam, tutoringCalendar, tutoringLocale, currency, links, demoToday
     }
 
     init(from decoder: Decoder) throws {
@@ -48,7 +46,6 @@ struct DeskSettings: Decodable {
         tutoringCalendar = try c.decodeIfPresent(String.self, forKey: .tutoringCalendar) ?? fallback.tutoringCalendar
         tutoringLocale = try c.decodeIfPresent(String.self, forKey: .tutoringLocale) ?? fallback.tutoringLocale
         currency = try c.decodeIfPresent(String.self, forKey: .currency) ?? fallback.currency
-        homeAirport = try c.decodeIfPresent(String.self, forKey: .homeAirport) ?? fallback.homeAirport
         links = (try? c.decodeIfPresent(Links.self, forKey: .links)) ?? Links()
         demoToday = try c.decodeIfPresent(String.self, forKey: .demoToday)
     }
@@ -408,17 +405,6 @@ struct Transaction: Codable, Hashable, Identifiable {
 
     var month: String { String(date.prefix(7)) }
     var day: Int { Int(date.suffix(2)) ?? 1 }
-}
-
-/// `agent/flights.json`: one leg per entry, found in booking emails and cleaned by the nightly run.
-/// The city names came from email: draw them with `Text(verbatim:)`.
-struct Flight: Codable, Hashable {
-    var date: String
-    /// IATA airport codes.
-    var from: String
-    var to: String
-    var fromCity: String?
-    var toCity: String?
 }
 
 /// `finance/accounts.json`: balances and the state of the bank connection.

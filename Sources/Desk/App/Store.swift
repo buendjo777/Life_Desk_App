@@ -42,6 +42,7 @@ final class Store {
     @ObservationIgnored private var epoch = 0
     /// Live calendar events, refreshed on sync.
     @ObservationIgnored private var liveEvents: [CalEvent] = []
+    @ObservationIgnored private var liveTrips: [CalEvent] = []
     /// Live: changes waiting behind a git job, shown at once (path → text). Each path counts its waiting writes.
     @ObservationIgnored private var pendingText: [String: String] = [:]
     @ObservationIgnored private var pendingCount: [String: Int] = [:]
@@ -133,6 +134,7 @@ final class Store {
         overlay = [:]
         addedEvents = []
         liveEvents = []
+        liveTrips = []
         banner = nil
         lastSync = nil
         busy = 0
@@ -200,6 +202,7 @@ final class Store {
         } else {
             // `calendar/events.json` is a Demo stand-in; Live shows the Mac calendar only.
             data.events = liveEvents
+            data.trips = liveTrips
         }
         let pinned = mode == .demo ? Parse.day(data.settings.demoToday, data.cal) : nil
         d = derive(data, now: pinned ?? Date())
@@ -672,6 +675,7 @@ final class Store {
             self.calendarHint = granted ? nil : "Calendar access is off: System Settings → Privacy & Security → Calendars → Desk."
             let today = Date()
             self.liveEvents = granted ? calendar.events(from: self.cal.add(days: -62, to: today), to: self.cal.add(days: 120, to: today)) : []
+            self.liveTrips = granted ? calendar.trips(from: self.cal.add(days: -730, to: today), to: self.cal.add(days: 365, to: today)) : []
             self.reload()
         }
     }

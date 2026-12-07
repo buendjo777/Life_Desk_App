@@ -367,7 +367,7 @@ struct SpendingCalendar: View {
 
 // MARK: 2. Trips
 
-/// Trips from his flight emails, with what he spent on each.
+/// Trips from his calendar, with what he spent on each.
 struct TripsCard: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -380,40 +380,32 @@ struct TripsCard: View {
         let next = trips.last { $0.upcoming }
         let shown = expanded ? trips : Array(trips.prefix(3))
         VStack(alignment: .leading, spacing: t.sp8) {
-            SectionHeader(title: "Trips", subtitle: "From your flight emails") { EmptyView() }
+            SectionHeader(title: "Trips", subtitle: "From your calendar") { EmptyView() }
             HStack(spacing: t.sp8) {
                 MiniFigure(label: "Trips this year", value: String(year.count))
                 MiniFigure(label: "Days away", value: String(year.days))
                 MiniFigure(label: "Spent away", value: d.money(year.spent.rounded()))
-                MiniFigure(label: "Next trip", value: next.map { d.cal.format($0.start, "d MMM") } ?? "None booked")
+                MiniFigure(label: "Next trip", value: next.map { d.cal.format($0.start, "d MMM") } ?? "None planned")
             }
             if trips.isEmpty {
-                EmptyState(line: "No flights found yet.", hint: "The nightly run reads flight booking emails and lists each trip here.")
+                EmptyState(line: "No trips in your calendar yet.", hint: "Add each trip as an all-day event, two days or more, in an iCloud calendar.")
             }
             ForEach(shown) { trip in
-                let dates = trip.openStart ? "back " + d.cal.format(trip.end ?? trip.start, "d MMM yyyy")
-                    : trip.openEnd ? "from " + d.cal.format(trip.start, "d MMM yyyy")
-                    : d.cal.format(trip.start, "d MMM") + (trip.ongoing && trip.end == nil ? " – now"
-                        : trip.end.map { $0 == trip.start ? "" : " – " + d.cal.format($0, "d MMM yyyy") } ?? "")
+                let dates = d.cal.format(trip.start, "d MMM") + (trip.end == trip.start ? "" : " – " + d.cal.format(trip.end, "d MMM yyyy"))
                 HStack(spacing: t.sp12) {
                     Badge(content: .symbol("airplane"), hue: t.hue(SpendCategory.travel.hue))
                     VStack(alignment: .leading, spacing: t.sp4) {
                         Text(verbatim: "\(trip.title) · \(dates)").style(\.rowTitle, \.ink).lineLimit(1)
                         HStack(spacing: t.sp6) {
                             if trip.upcoming { Chip(text: "Upcoming") } else if trip.ongoing { Chip(text: "Now") }
-                            if trip.openStart { Chip(text: "No flight out found") }
-                            if trip.openEnd { Chip(text: "No flight home found") }
-                            if trip.counted || trip.upcoming, let end = trip.end ?? (trip.ongoing ? d.today : nil) {
-                                let days = d.cal.days(from: trip.start, to: end) + 1
-                                Chip(text: days == 1 ? "1 day" : "\(days) days")
-                            }
+                            Chip(text: trip.days == 1 ? "1 day" : "\(trip.days) days")
                             ForEach(trip.categories.prefix(3), id: \.0) { part in
                                 Chip(text: "\(part.0.title) \(Int((part.1 / max(trip.total, 1) * 100).rounded()))%")
                             }
                         }
                     }
                     Spacer()
-                    if trip.counted { Text(verbatim: d.money(trip.total.rounded())).style(\.cardTitle, \.ink) }
+                    if !trip.upcoming { Text(verbatim: d.money(trip.total.rounded())).style(\.cardTitle, \.ink) }
                 }
                 .padding(t.sp12)
                 .background(t.surface, in: RoundedRectangle(cornerRadius: t.radiusRow))
