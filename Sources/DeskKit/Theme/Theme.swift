@@ -271,7 +271,8 @@ public struct Theme {
     // MARK: Sizes
 
     public let designSize = CGSize(width: 1440, height: 900)
-    public let minWindow = CGSize(width: 1280, height: 800)
+    /// Desk's smallest window: fits a 13-inch screen with the Dock showing. Columns and the sidebar scroll below their full height.
+    public let minWindow = CGSize(width: 1100, height: 600)
     public let sidebarWidth: CGFloat = 232
     /// The slim sidebar: icons only, until the pointer is over it.
     public let sidebarSlim: CGFloat = 76

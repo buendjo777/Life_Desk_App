@@ -372,6 +372,7 @@ struct TripsCard: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     @State private var expanded = false
+    @State private var open: String?
 
     var body: some View {
         let d = store.d
@@ -391,7 +392,23 @@ struct TripsCard: View {
                 EmptyState(line: "No trips in your calendar yet.", hint: "Add each trip as an all-day event, two days or more, in an iCloud calendar.")
             }
             ForEach(shown) { trip in
-                let dates = d.cal.format(trip.start, "d MMM") + (trip.end == trip.start ? "" : " – " + d.cal.format(trip.end, "d MMM yyyy"))
+                tripRow(trip, d: d)
+            }
+            if !expanded && trips.count > shown.count {
+                MoreLine(phrases: [.init(text: "+ "), .init(text: String(trips.count - shown.count), strong: true), .init(text: " earlier trips")]) { expanded = true }
+            }
+        }
+    }
+
+    /// A trip; clicked, it opens to every payment counted towards it.
+    @ViewBuilder private func tripRow(_ trip: Derived.Trip, d: Derived) -> some View {
+        let dates = d.cal.format(trip.start, "d MMM") + (trip.end == trip.start ? "" : " – " + d.cal.format(trip.end, "d MMM yyyy"))
+        let isOpen = open == trip.id
+        let paid = !trip.booked.isEmpty || !trip.during.isEmpty
+        VStack(alignment: .leading, spacing: t.sp8) {
+            Button {
+                open = isOpen ? nil : trip.id
+            } label: {
                 HStack(spacing: t.sp12) {
                     Badge(content: .symbol("airplane"), hue: t.hue(SpendCategory.travel.hue))
                     VStack(alignment: .leading, spacing: t.sp4) {
@@ -405,14 +422,42 @@ struct TripsCard: View {
                         }
                     }
                     Spacer()
-                    if !trip.upcoming { Text(verbatim: d.money(trip.total.rounded())).style(\.cardTitle, \.ink) }
+                    if paid { Text(verbatim: d.money(trip.total.rounded())).style(\.cardTitle, \.ink) }
+                    if paid { Image(systemName: isOpen ? "chevron.up" : "chevron.down").style(\.small, \.inkMuted) }
                 }
-                .padding(t.sp12)
-                .background(t.surface, in: RoundedRectangle(cornerRadius: t.radiusRow))
+                .contentShape(Rectangle())
             }
-            if !expanded && trips.count > shown.count {
-                MoreLine(phrases: [.init(text: "+ "), .init(text: String(trips.count - shown.count), strong: true), .init(text: " earlier trips")]) { expanded = true }
+            .buttonStyle(.plain)
+            // Nothing to open: the row stays at full strength, it just does not react.
+            .allowsHitTesting(paid)
+            .accessibilityLabel(Text(verbatim: "\(trip.title), \(dates): \(d.money(trip.total)). \(isOpen ? "Hide" : "Show") its payments"))
+            if isOpen {
+                if !trip.booked.isEmpty { paymentList("Booked before", trip.booked, d: d) }
+                if !trip.during.isEmpty { paymentList(trip.ongoing ? "Away so far" : "While away", trip.during, d: d) }
             }
         }
+        .padding(t.sp12)
+        .background(t.surface, in: RoundedRectangle(cornerRadius: t.radiusRow))
+    }
+
+    @ViewBuilder private func paymentList(_ title: String, _ items: [Transaction], d: Derived) -> some View {
+        VStack(alignment: .leading, spacing: t.sp4) {
+            HStack {
+                Text(verbatim: title).style(\.label, \.inkMuted)
+                Spacer()
+                Text(verbatim: d.money(-items.map(\.amount).reduce(0, +))).style(\.smallStrong, \.inkMuted)
+            }
+            ForEach(items) { item in
+                HStack(spacing: t.sp8) {
+                    Badge(content: .symbol(item.category.symbol), small: true, hue: t.hue(item.category.hue))
+                    Text(verbatim: item.name).style(\.small, \.ink).lineLimit(1)
+                    Spacer()
+                    Text(verbatim: Parse.day(item.date, d.cal).map { d.cal.format($0, "d MMM") } ?? item.date).style(\.small, \.inkMuted)
+                    Text(verbatim: d.money(-item.amount)).style(\.smallStrong, \.ink).frame(width: t.financeAmount, alignment: .trailing)
+                }
+            }
+        }
+        .padding(.leading, t.sp32 + t.sp12)
+        .padding(.top, t.sp4)
     }
 }

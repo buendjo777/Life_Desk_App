@@ -145,29 +145,56 @@ extension Derived {
         let upcoming: Bool
         let ongoing: Bool
         let days: Int
-        /// Spent from the first day to the last, or to today; fixed costs left out.
-        let total: Double
+        /// Travel bookings (flights, hotels) paid in the weeks before it, oldest first.
+        let booked: [Transaction]
+        /// Paid from the first day to the last, or to today; fixed costs left out. Oldest first.
+        let during: [Transaction]
         /// Highest first.
         let categories: [(SpendCategory, Double)]
         var id: String { "\(start.timeIntervalSince1970)-\(title)" }
+        /// Bookings and spending away together.
+        var total: Double { -(booked + during).map(\.amount).reduce(0, +) }
     }
 
-    /// His trips: the all-day events of two days or more in his iCloud calendars. Newest first.
+    /// How far back before a trip a travel booking still counts towards it.
+    static let tripBookingDays = 120
+
+    /// An all-day event counts as a trip if it has a location, or its title has one of his trip words.
+    static func isTrip(_ event: CalEvent, words: [String]) -> Bool {
+        !(event.location ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || words.contains { !$0.isEmpty && event.title.localizedCaseInsensitiveContains($0) }
+    }
+
+    /// His trips: the all-day events of two days or more in his iCloud calendars that have a location
+    /// or one of the `trip_words` in settings. Newest first. A travel booking before a trip goes to the first trip after it.
     var trips: [Trip] {
         let fixed = Set(fixedCosts.map { $0.name.lowercased() })
-        return data.trips.compactMap { event -> Trip? in
+        let spans = data.trips.filter { Self.isTrip($0, words: data.settings.tripWords) }.map { event -> (CalEvent, Date, Date) in
             let start = cal.startOfDay(event.start)
             // An all-day event ends at midnight after its last day.
-            let end = max(start, cal.add(days: -1, to: cal.startOfDay(event.end)))
+            return (event, start, max(start, cal.add(days: -1, to: cal.startOfDay(event.end))))
+        }
+        .sorted { $0.1 < $1.1 }
+        let counted = spending.filter { !fixed.contains($0.name.lowercased()) }
+        var claimed = Set<String>()
+        var built: [Trip] = []
+        for (event, start, end) in spans {
             let upcoming = start > today
             let from = cal.isoDay(start), to = cal.isoDay(min(end, today))
-            let items = upcoming ? [] : spending.filter { $0.date >= from && $0.date <= to && !fixed.contains($0.name.lowercased()) }
-            let byCategory = items.reduce(into: [SpendCategory: Double]()) { $0[$1.category, default: 0] -= $1.amount }
-            return Trip(title: event.title.isEmpty ? "Trip" : event.title, start: start, end: end, upcoming: upcoming,
-                        ongoing: !upcoming && end >= today, days: cal.days(from: start, to: end) + 1,
-                        total: -items.map(\.amount).reduce(0, +), categories: byCategory.sorted { $0.value > $1.value })
+            let during = upcoming ? [] : counted.filter { $0.date >= from && $0.date <= to }
+            claimed.formUnion(during.map(\.id))
+            // Bookings before the trip, back to the previous trip or the booking window, whichever is nearer.
+            let earliest = cal.isoDay(cal.add(days: -Self.tripBookingDays, to: start))
+            let booked = counted.filter {
+                $0.category == .travel && $0.date >= earliest && $0.date < from && !claimed.contains($0.id)
+            }
+            claimed.formUnion(booked.map(\.id))
+            let byCategory = (booked + during).reduce(into: [SpendCategory: Double]()) { $0[$1.category, default: 0] -= $1.amount }
+            built.append(Trip(title: event.title.isEmpty ? "Trip" : event.title, start: start, end: end, upcoming: upcoming,
+                              ongoing: !upcoming && end >= today, days: cal.days(from: start, to: end) + 1,
+                              booked: booked, during: during, categories: byCategory.sorted { $0.value > $1.value }))
         }
-        .sorted { $0.start > $1.start }
+        return built.sorted { $0.start > $1.start }
     }
 
     /// This year's trips so far: how many, days away up to today, spent away.

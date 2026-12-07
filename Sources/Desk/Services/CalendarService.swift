@@ -46,7 +46,7 @@ final class EventKitCalendar: CalendarSource {
         }
         .map { event in
             CalEvent(id: event.eventIdentifier ?? UUID().uuidString, calendar: event.calendar?.title ?? "", title: event.title ?? "",
-                     start: event.startDate, end: event.endDate, allDay: true, location: nil)
+                     start: event.startDate, end: event.endDate, allDay: true, location: event.location)
         }
     }
 

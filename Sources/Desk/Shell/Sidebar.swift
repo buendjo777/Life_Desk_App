@@ -14,19 +14,25 @@ struct Sidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             lights
             brand.opacity(open ? 1 : 0)
-            // A group whose tabs are all switched off disappears with them.
-            ForEach(TabGroup.allCases.filter { group in group.tabs.contains { store.visibleTabs.contains($0) } }) { group in
-                Text(verbatim: group.rawValue)
-                    .style(\.label, \.panelMuted)
-                    .padding(.leading, t.sp12)
-                    .padding(.top, t.sp20 + t.sp2)
-                    .padding(.bottom, t.sp6)
-                    .opacity(open ? 1 : 0)
-                ForEach(group.tabs.filter { store.visibleTabs.contains($0) }) { tab in
-                    NavRow(tab: tab, open: open)
+            // In a short window the tab list scrolls, so the sync box stays in view.
+            Scroller {
+                VStack(alignment: .leading, spacing: 0) {
+                    // A group whose tabs are all switched off disappears with them.
+                    ForEach(TabGroup.allCases.filter { group in group.tabs.contains { store.visibleTabs.contains($0) } }) { group in
+                        Text(verbatim: group.rawValue)
+                            .style(\.label, \.panelMuted)
+                            .padding(.leading, t.sp12)
+                            .padding(.top, t.sp20 + t.sp2)
+                            .padding(.bottom, t.sp6)
+                            .opacity(open ? 1 : 0)
+                        ForEach(group.tabs.filter { store.visibleTabs.contains($0) }) { tab in
+                            NavRow(tab: tab, open: open)
+                        }
+                    }
                 }
+                .padding(.bottom, t.sp16)
             }
-            Spacer(minLength: t.sp16)
+            .scrollBounceBehavior(.basedOnSize)
             SyncBox(open: open)
         }
         .padding(.horizontal, t.sidebarPadding)

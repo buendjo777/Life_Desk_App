@@ -42,7 +42,7 @@ SF Pro (the system font). The mockup uses Inter as a stand-in.
 | Caption | 10–11 / Semibold, uppercase | Tracking +0.6, under figures |
 
 ## Layout
-- Designed at 1440×900; minimum window 1280×800. Hidden title bar; the traffic lights sit on the sidebar.
+- Designed at 1440×900; minimum window 1100×600, opening inside the screen's free area (clear of the Dock). Below its full height the sidebar's tab list scrolls. Hidden title bar; the traffic lights sit on the sidebar.
 - **Sidebar:** floating panel, inset 12 pt from the window edges, 24 pt corners. Slim by default: a 76 pt rail of icons that opens to 232 pt over the page while the pointer is on it, and closes when it leaves (Customise → Slim sidebar turns this off). Open, it shows: The "Desk" wordmark and a mode chip (LIVE or DEMO). Groups with small uppercase labels: **Focus** (Today, Studying) · **Pipeline** (Projects, Internship apps, Uni apps) · **Life** (Tutoring, History, Health) · **Machine** (System). Rows 36 pt with an SF Symbol, the label and a muted ⌘ shortcut. The selected row: a 3 pt rust bar on the left and a faint light fill. At the bottom: sync time, vault and run status.
 - **Content column:** a 24 pt gap after the sidebar. A search field across the top (⌘F) with scope chips; the greeting; the summary sentence; then the tab's content.
 - **Right rail** (Today, Tutoring): 336 pt, 24 pt from the right edge. Status chip and round `control` icon buttons on top.

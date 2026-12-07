@@ -13,6 +13,8 @@ struct DeskSettings: Decodable {
     var tutoringCalendar = "Tutoring"
     var tutoringLocale = "es_ES"
     var currency = "EUR"
+    /// Words that make an all-day event without a location a trip, like the name of someone he visits.
+    var tripWords: [String] = []
     var links = Links()
     /// Demo vault only: the pinned clock.
     var demoToday: String?
@@ -33,7 +35,7 @@ struct DeskSettings: Decodable {
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case name, timezone, scheduledRunLocal, exam, tutoringCalendar, tutoringLocale, currency, links, demoToday
+        case name, timezone, scheduledRunLocal, exam, tutoringCalendar, tutoringLocale, currency, tripWords, links, demoToday
     }
 
     init(from decoder: Decoder) throws {
@@ -46,6 +48,7 @@ struct DeskSettings: Decodable {
         tutoringCalendar = try c.decodeIfPresent(String.self, forKey: .tutoringCalendar) ?? fallback.tutoringCalendar
         tutoringLocale = try c.decodeIfPresent(String.self, forKey: .tutoringLocale) ?? fallback.tutoringLocale
         currency = try c.decodeIfPresent(String.self, forKey: .currency) ?? fallback.currency
+        tripWords = (try? c.decodeIfPresent([String].self, forKey: .tripWords)) ?? []
         links = (try? c.decodeIfPresent(Links.self, forKey: .links)) ?? Links()
         demoToday = try c.decodeIfPresent(String.self, forKey: .demoToday)
     }

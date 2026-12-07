@@ -73,7 +73,7 @@ struct TodayCard: View {
     var body: some View {
         let d = store.d
         StatCard(title: "Today", subtitle: d.cal.weekdayDay(d.now), accent: .focus, tall: true) {
-            HStack(alignment: .top, spacing: t.sp24 + t.sp2) {
+            FigureRow(spacing: t.sp24 + t.sp2) {
                 Figure(String(d.focus.count), caption: "Focus")
                 Figure(String(d.dueToday.count), caption: "Due today")
                 Figure(String(d.leftovers.count), caption: "Leftovers")
@@ -170,7 +170,7 @@ struct InboxCard: View {
     var body: some View {
         let d = store.d
         StatCard(title: "Inbox", subtitle: d.scannedText, accent: .info) {
-            HStack(alignment: .top, spacing: t.sp24 + t.sp2) {
+            FigureRow(spacing: t.sp24 + t.sp2) {
                 Figure(String(d.emails.count), caption: "Important")
                 Figure(String(d.emails(.needsReply).count), caption: "Need reply")
                 Figure(String(d.emails(.deadline).count), caption: "Deadline")
@@ -189,7 +189,7 @@ struct HealthCard: View {
         let week = d.weekActivities
         let (hours, minutes) = Derived.hoursMinutes(week.map(\.durationS).reduce(0, +))
         StatCard(title: "Health", subtitle: "This week", accent: .good) {
-            HStack(alignment: .top, spacing: t.sp24) {
+            FigureRow(spacing: t.sp24) {
                 Figure(String(week.count), caption: "Sessions")
                 Figure(parts: [.init(text: String(hours)), .init(text: "h", unit: true), .init(text: String(format: " %02d", minutes))], caption: "Time")
                 if let last = d.lastActivity {
@@ -201,6 +201,20 @@ struct HealthCard: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// A row of figures at its design spacing, closing up when the window is too narrow for it, so no caption is cut.
+struct FigureRow<Content: View>: View {
+    @Environment(\.theme) private var t
+    let spacing: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: spacing) { content }
+            HStack(alignment: .top, spacing: t.sp12) { content }
         }
     }
 }
