@@ -384,6 +384,7 @@ final class FakeCalendar: CalendarSource {
     func events(from start: Date, to end: Date) -> [CalEvent] {
         added.map { CalEvent(id: $0.title, calendar: "Desk", title: $0.title, start: $0.start, end: $0.end, allDay: $0.allDay) }
     }
+    func trips(from start: Date, to end: Date) -> [CalEvent] { [] }
     func add(title: String, start: Date, end: Date, allDay: Bool) throws {
         added.append(Added(title: title, start: start, end: end, allDay: allDay))
     }

@@ -26,6 +26,7 @@ if [ -n "${DESK_VERSION:-}" ]; then
 fi
 cp -R demo-vault "$APP/Contents/Resources/demo-vault"
 cp -R starter-vault "$APP/Contents/Resources/starter-vault"
+cp data/places.txt "$APP/Contents/Resources/places.txt"
 
 # The icon is drawn by the app itself, then packed with iconutil.
 ICONSET="$STAGE/AppIcon.iconset"

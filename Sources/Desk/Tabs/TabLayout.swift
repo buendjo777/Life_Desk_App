@@ -145,47 +145,65 @@ enum TabLayout {
     }
 
     /// Packs sections into rows: a section starts a new row when it no longer fits.
-    static func rows(_ sections: [DeskSection]) -> [[DeskSection]] {
-        var rows: [[DeskSection]] = []
+    /// Packs design widths left to right into rows no wider than `capacity`: the indices of each row.
+    static func rows(_ widths: [CGFloat], capacity: CGFloat = rowWidth) -> [[Int]] {
+        var rows: [[Int]] = []
         var used: CGFloat = 0
         let slack: CGFloat = 24
-        for section in sections {
-            if rows.isEmpty || used + section.width > rowWidth + slack {
-                rows.append([section])
-                used = section.width
+        for (index, width) in widths.enumerated() {
+            if rows.isEmpty || used + width > capacity + slack {
+                rows.append([index])
+                used = width
             } else {
-                rows[rows.count - 1].append(section)
-                used += section.width
+                rows[rows.count - 1].append(index)
+                used += width
             }
         }
         return rows
     }
 }
 
-/// Lays a row's sections side by side, sharing the width in proportion to their design widths.
-struct WeightedRow: Layout {
-    let weights: [CGFloat]
+/// Flows the main column's sections into rows, each stretched to the column's width and shared in proportion
+/// to the sections' design widths. A column narrower than the design packs fewer sections per row instead of
+/// squeezing them; a wider one keeps the design's rows.
+struct SectionRows: Layout {
+    let widths: [CGFloat]
     let spacing: CGFloat
 
-    private func widths(total: CGFloat) -> [CGFloat] {
-        let available = max(0, total - spacing * CGFloat(max(0, weights.count - 1)))
-        let sum = max(weights.reduce(0, +), 1)
-        return weights.map { available * $0 / sum }
+    private func rows(_ total: CGFloat, count: Int) -> [[Int]] {
+        TabLayout.rows(Array(widths.prefix(count)), capacity: min(total, TabLayout.rowWidth))
+    }
+
+    private func shares(_ row: [Int], total: CGFloat) -> [CGFloat] {
+        let available = max(0, total - spacing * CGFloat(max(0, row.count - 1)))
+        let sum = max(row.map { widths[$0] }.reduce(0, +), 1)
+        return row.map { available * widths[$0] / sum }
+    }
+
+    private func heights(_ total: CGFloat, subviews: Subviews) -> [CGFloat] {
+        rows(total, count: subviews.count).map { row in
+            zip(row, shares(row, total: total)).map { index, width in
+                subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+            }.max() ?? 0
+        }
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let total = proposal.width ?? TabLayout.rowWidth
-        let heights = zip(subviews, widths(total: total)).map { subview, width in
-            subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
-        }
-        return CGSize(width: total, height: heights.max() ?? 0)
+        let rowHeights = heights(total, subviews: subviews)
+        return CGSize(width: total, height: rowHeights.reduce(0, +) + spacing * CGFloat(max(0, rowHeights.count - 1)))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX
-        for (subview, width) in zip(subviews, widths(total: bounds.width)) {
-            subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
-            x += width + spacing
+        let rowHeights = heights(bounds.width, subviews: subviews)
+        var y = bounds.minY
+        for (row, height) in zip(rows(bounds.width, count: subviews.count), rowHeights) {
+            var x = bounds.minX
+            for (index, width) in zip(row, shares(row, total: bounds.width)) {
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: width, height: height))
+                x += width + spacing
+            }
+            y += height + spacing
         }
     }
 }
@@ -196,12 +214,12 @@ struct SectionFlow: View {
     let sections: [DeskSection]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: t.sp16) {
-            ForEach(Array(TabLayout.rows(sections).enumerated()), id: \.offset) { index, row in
-                WeightedRow(weights: row.map(\.width), spacing: t.sp16) {
-                    ForEach(row) { $0.view }
-                }
-                .entrance(index + 1)
+        let rowOf = Dictionary(uniqueKeysWithValues: TabLayout.rows(sections.map(\.width)).enumerated()
+            .flatMap { row, members in members.map { ($0, row) } })
+        SectionRows(widths: sections.map(\.width), spacing: t.sp16) {
+            ForEach(Array(sections.enumerated()), id: \.element.id) { index, section in
+                // One view per section, whatever it draws. Sections enter row by row, as the design lays them out.
+                ZStack(alignment: .topLeading) { section.view }.entrance((rowOf[index] ?? 0) + 1)
             }
         }
     }

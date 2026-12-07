@@ -101,15 +101,3 @@ enum SpendCategory: String, CaseIterable, Identifiable, Codable {
         return kind == "TRANSFER" ? .people : .other
     }
 }
-
-/// The country of a trip, from the currency paid in.
-enum TripCountry {
-    private static let names = [
-        "USD": "United States", "GBP": "United Kingdom", "CHF": "Switzerland", "SEK": "Sweden", "NOK": "Norway", "DKK": "Denmark",
-        "PLN": "Poland", "CZK": "Czechia", "HUF": "Hungary", "RON": "Romania", "MAD": "Morocco", "JPY": "Japan", "MXN": "Mexico",
-        "CAD": "Canada", "AUD": "Australia", "TRY": "Türkiye", "ISK": "Iceland", "THB": "Thailand", "AED": "United Arab Emirates",
-        "BRL": "Brazil", "ARS": "Argentina", "COP": "Colombia", "CNY": "China", "HKD": "Hong Kong", "SGD": "Singapore", "INR": "India",
-    ]
-
-    static func name(_ currency: String) -> String { names[currency] ?? currency }
-}

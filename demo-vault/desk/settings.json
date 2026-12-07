@@ -11,6 +11,7 @@
   "tutoring_calendar": "Tutoring",
   "tutoring_locale": "es_ES",
   "currency": "EUR",
+  "trip_words": ["Alex"],
   "links": {
     "internship_board": "https://example.com/demo/internship-board",
     "contacts_board": "https://example.com/demo/contacts-board",

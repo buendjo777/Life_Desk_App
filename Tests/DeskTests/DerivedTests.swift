@@ -387,6 +387,20 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(finance.transactions[0].category, .fun)
     }
 
+    func testTripsAreEventsNamingAPlace() {
+        func event(_ title: String) -> CalEvent {
+            CalEvent(id: title, calendar: "Trips", title: title, start: demoNow, end: demoNow, allDay: true)
+        }
+        // From the real list in data/places.txt.
+        for title in ["LISBON", "MEGEVE", "Megève", "Ski Val Thorens", "Basel", "GINEBRA", "Trip to Chamonix"] {
+            XCTAssertTrue(Derived.isTrip(event(title), words: []), title)
+        }
+        for title in ["RESIS", "LIDERAZGO", "Exams", "TFG"] {
+            XCTAssertFalse(Derived.isTrip(event(title), words: []), title)
+        }
+        XCTAssertTrue(Derived.isTrip(event("Weekend with Alex"), words: ["alex"]))
+    }
+
     func testFixedCostsTripsAndBudgets() {
         var data = VaultData()
         data.cal = d.cal
@@ -398,19 +412,38 @@ final class DerivedTests: XCTestCase {
             pay("2026-07-01", -400, "Flat Rent"), pay("2026-08-01", -400, "Flat Rent"), pay("2026-09-01", -410, "Flat Rent"),
             pay("2026-10-01", -400, "Flat Rent"), pay("2026-11-01", -400, "Flat Rent"),
             pay("2026-08-05", -20, "Gym"), pay("2026-09-05", -40, "Gym"), pay("2026-10-05", -20, "Gym"),
-            // Two trips in pounds, more than four days apart; then a day in Switzerland.
-            pay("2026-09-10", -30, "Pret", orig: "GBP"), pay("2026-09-12", -50, "Tube ride", orig: "GBP"),
-            pay("2026-09-20", -15, "Pret", orig: "GBP"), pay("2026-11-09", -25, "Coop", orig: "CHF"),
+            // Spent during a London trip, and after it.
+            pay("2026-09-10", -30, "Pret"), pay("2026-09-12", -50, "Tube ride"), pay("2026-09-20", -15, "Pret"),
+            pay("2026-11-09", -25, "Coop"),
+            // The London flight, booked three weeks ahead.
+            pay("2026-08-20", -120, "Ryanair"),
         ]
+        func trip(_ title: String, _ start: String, _ end: String, at place: String? = nil) -> CalEvent {
+            CalEvent(id: title, calendar: "Trips", title: title, start: Parse.day(start, d.cal)!, end: Parse.day(end, d.cal)!,
+                     allDay: true, location: place)
+        }
+        // London and back; Zurich now; Lisbon next month. All-day events end the midnight after the last day.
+        // Exam week names no place and no Alex, so it is not a trip; Alex's visit names no place but counts.
+        data.trips = [trip("LONDON", "2026-09-09", "2026-09-13"), trip("Lisbon", "2026-12-19", "2026-12-24"),
+                      trip("Zurich", "2026-11-08", "2026-11-15", at: "Somewhere"), trip("Exam week", "2026-06-01", "2026-06-06"),
+                      trip("Weekend with Alex", "2026-05-08", "2026-05-11")]
+        data.settings.tripWords = ["alex"]
         data.finance.categories = ["Flat Rent": .home]
         data.finance.budgets = ["health": 100]
         data.finance.categorise()
         let money = Derived(data: data, now: demoNow)
         XCTAssertEqual(money.fixedCosts.map(\.name), ["Flat Rent"])
         XCTAssertEqual(money.fixedCosts.first?.amount, 400)
-        XCTAssertEqual(money.trips.map(\.currency), ["CHF", "GBP", "GBP"])
-        XCTAssertEqual(money.trips.last?.total, 80)
-        XCTAssertEqual(money.trips.first?.ongoing, true)
+        XCTAssertEqual(money.trips.map(\.title), ["Lisbon", "Zurich", "LONDON", "Weekend with Alex"])
+        XCTAssertEqual(money.trips.map(\.upcoming), [true, false, false, false])
+        XCTAssertEqual(money.trips[1].ongoing, true)
+        XCTAssertEqual(money.trips[1].total, 25)  // rent on the 1st is a fixed cost, and before the trip
+        XCTAssertEqual(money.trips[2].total, 200)  // the flight booked before, then 80 away
+        XCTAssertEqual(money.trips[2].booked.map(\.name), ["Ryanair"])
+        XCTAssertEqual(money.trips[2].during.map(\.name), ["Pret", "Tube ride"])
+        XCTAssertEqual(money.trips[2].days, 4)
+        XCTAssertEqual(money.tripsThisYear.count, 3)
+        XCTAssertEqual(money.tripsThisYear.days, 3 + 4 + 4)  // Alex's weekend, London, and Zurich up to today
         // Rent is due in full on the 1st: home is on track, not far ahead.
         let home = money.categorySpend(.thisMonth).first { $0.category == .home }
         XCTAssertEqual(home?.spent, 400)
