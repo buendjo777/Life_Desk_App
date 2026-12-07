@@ -8,7 +8,7 @@ window.STORY = {
   },
   "opening": {
     "rail": "Opening",
-    "line": "Engineer aiming at MedTech: AI applied to medicine, in biomedical data, devices and software.",
+    "line": "Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.",
     "degree": "Industrial Technologies Engineering, Electronics. ICAI, Madrid.",
     "livedTitle": "Lived in",
     "lived": [
