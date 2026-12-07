@@ -63,8 +63,8 @@ window.STORY = {
   },
   "thesis": {
     "rail": "Thesis",
-    "headline": "Can synthetic heartbeats help detect atrial fibrillation?",
-    "context": "Bachelor's thesis, done at IIT.",
+    "headline": "Can synthetic heartbeats help detect atrial fibrillation? No.",
+    "context": "Bachelor's thesis, done at IIT. The detector works, about 86% accurate on unseen patients; the synthetic heartbeats did not make it better.",
     "strip": {
       "normal": "Normal rhythm",
       "af": "Atrial fibrillation",
@@ -198,7 +198,7 @@ window.STORY = {
   },
   "icai": {
     "rail": "ICAI",
-    "headline": "Three labs worth opening.",
+    "headline": "Circuits, biosignals and control: three labs worth opening.",
     "note": "Lab projects from the fourth year at ICAI.",
     "hint": "← → to turn · Return to open · Esc to close",
     "openLabel": "Open the bench",
@@ -331,7 +331,7 @@ window.STORY = {
   },
   "desk": {
     "rail": "Desk",
-    "headline": "Desk: a life desk run by nightly agents.",
+    "headline": "Desk: AI agents turn the inbox and calendar into a morning brief.",
     "summary": "Cloud agents read the inbox and the calendar every night and write a brief into a private git vault. Desk is the native Mac app that reads it: what is due, what needs a reply, what to confirm. It holds no credentials, renders untrusted text as plain text, and changes nothing without a click.",
     "figures": [
       {
@@ -565,7 +565,7 @@ window.STORY = {
   },
   "tutoring": {
     "rail": "Tutoring",
-    "headline": "Four years tutoring maths, physics and chemistry.",
+    "headline": "Four years as an independent tutor in maths, physics and chemistry.",
     "figures": [
       {
         "value": "4",
@@ -613,7 +613,7 @@ window.STORY = {
   },
   "next": {
     "rail": "Next",
-    "headline": "What comes next.",
+    "headline": "An internship from December 2026, then a master's in autumn 2027.",
     "goals": [
       {
         "title": "Master's",
