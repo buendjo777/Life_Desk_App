@@ -55,6 +55,8 @@ struct VaultData {
     var events: [CalEvent] = []
     var tutoring = Tutoring()
     var finance = Finance()
+    /// Flights from booking emails: Finance's trips.
+    var flights: [Flight] = []
     /// Trusted Markdown from Jose's own docs (the two master's docs and each project's `doc:`), by path,
     /// with wikilinks already shown as plain text.
     var docs: [String: String] = [:]
@@ -66,6 +68,7 @@ struct VaultData {
     static let snapshotFile = "agent/snapshot.json"
     static let runsFile = "agent/runs.jsonl"
     static let stravaFile = "agent/exports/strava.json"
+    static let flightsFile = "agent/flights.json"
     static let tasksFile = "TASKS.md"
     static let settingsFile = "desk/settings.json"
     static let decisionsFile = "desk/decisions.jsonl"
@@ -136,6 +139,9 @@ extension VaultData {
         }
         if let text = read(stravaFile) {
             if let activities = Parse.array(Activity.self, text, cal) { data.activities = activities } else { malformed(stravaFile) }
+        }
+        if let text = read(flightsFile) {
+            if let flights = Parse.array(Flight.self, text, cal) { data.flights = flights } else { malformed(flightsFile) }
         }
         data.drafts = reader.list("agent/drafts", ext: "md").compactMap { path in
             reader.text(path).flatMap { Parse.draft(path: path, $0, cal) }

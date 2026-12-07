@@ -365,9 +365,9 @@ struct SpendingCalendar: View {
     }
 }
 
-// MARK: 2. Places and trips
+// MARK: 2. Trips
 
-/// Home against abroad; payments in another currency grouped into trips.
+/// Trips from his flight emails, with what he spent on each.
 struct TripsCard: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -376,33 +376,44 @@ struct TripsCard: View {
     var body: some View {
         let d = store.d
         let trips = d.trips
-        let split = d.homeAndAbroad
+        let year = d.tripsThisYear
+        let next = trips.last { $0.upcoming }
         let shown = expanded ? trips : Array(trips.prefix(3))
         VStack(alignment: .leading, spacing: t.sp8) {
-            SectionHeader(title: "Places and trips", subtitle: "From the currency paid in") { EmptyView() }
+            SectionHeader(title: "Trips", subtitle: "From your flight emails") { EmptyView() }
             HStack(spacing: t.sp8) {
-                MiniFigure(label: "At home this month", value: d.money(split.home.rounded()))
-                MiniFigure(label: "Abroad this month", value: d.money(split.abroad.rounded()))
-                MiniFigure(label: "Trips this year", value: String(trips.filter { d.cal.format($0.start, "yyyy") == d.currentYear }.count))
-                MiniFigure(label: "Countries", value: String(Set(trips.map(\.currency)).count))
+                MiniFigure(label: "Trips this year", value: String(year.count))
+                MiniFigure(label: "Days away", value: String(year.days))
+                MiniFigure(label: "Spent away", value: d.money(year.spent.rounded()))
+                MiniFigure(label: "Next trip", value: next.map { d.cal.format($0.start, "d MMM") } ?? "None booked")
             }
             if trips.isEmpty {
-                EmptyState(line: "No payments in another currency yet.", hint: "Trips show once the bank sends the currency of each payment.")
+                EmptyState(line: "No flights found yet.", hint: "The nightly run reads flight booking emails and lists each trip here.")
             }
             ForEach(shown) { trip in
-                let dates = d.cal.format(trip.start, "d MMM") + (trip.ongoing ? " – now" : trip.end == trip.start ? "" : " – " + d.cal.format(trip.end, "d MMM yyyy"))
+                let dates = trip.openStart ? "back " + d.cal.format(trip.end ?? trip.start, "d MMM yyyy")
+                    : trip.openEnd ? "from " + d.cal.format(trip.start, "d MMM yyyy")
+                    : d.cal.format(trip.start, "d MMM") + (trip.ongoing && trip.end == nil ? " – now"
+                        : trip.end.map { $0 == trip.start ? "" : " – " + d.cal.format($0, "d MMM yyyy") } ?? "")
                 HStack(spacing: t.sp12) {
                     Badge(content: .symbol("airplane"), hue: t.hue(SpendCategory.travel.hue))
                     VStack(alignment: .leading, spacing: t.sp4) {
-                        Text(verbatim: "\(trip.country) · \(dates) · paid in \(trip.currency)").style(\.rowTitle, \.ink).lineLimit(1)
+                        Text(verbatim: "\(trip.title) · \(dates)").style(\.rowTitle, \.ink).lineLimit(1)
                         HStack(spacing: t.sp6) {
+                            if trip.upcoming { Chip(text: "Upcoming") } else if trip.ongoing { Chip(text: "Now") }
+                            if trip.openStart { Chip(text: "No flight out found") }
+                            if trip.openEnd { Chip(text: "No flight home found") }
+                            if trip.counted || trip.upcoming, let end = trip.end ?? (trip.ongoing ? d.today : nil) {
+                                let days = d.cal.days(from: trip.start, to: end) + 1
+                                Chip(text: days == 1 ? "1 day" : "\(days) days")
+                            }
                             ForEach(trip.categories.prefix(3), id: \.0) { part in
                                 Chip(text: "\(part.0.title) \(Int((part.1 / max(trip.total, 1) * 100).rounded()))%")
                             }
                         }
                     }
                     Spacer()
-                    Text(verbatim: d.money(trip.total.rounded())).style(\.cardTitle, \.ink)
+                    if trip.counted { Text(verbatim: d.money(trip.total.rounded())).style(\.cardTitle, \.ink) }
                 }
                 .padding(t.sp12)
                 .background(t.surface, in: RoundedRectangle(cornerRadius: t.radiusRow))

@@ -137,42 +137,75 @@ extension Derived {
     // MARK: Trips
 
     struct Trip: Identifiable {
-        let currency: String
+        /// Where he went, in order.
+        let places: [String]
+        /// The first flight on file.
         let start: Date
-        let end: Date
-        let total: Double
+        /// The day he flew home; `nil` while that flight is not booked.
+        let end: Date?
+        /// No flight out on file (a train, or another inbox): when it began is unknown.
+        let openStart: Bool
+        /// No flight home on file, but he was back by a later trip: when it ended is unknown.
+        let openEnd: Bool
+        let upcoming: Bool
         let ongoing: Bool
+        /// Known only when both ends are: days away, and what he spent (fixed costs left out).
+        let days: Int
+        let total: Double
         /// Highest first.
         let categories: [(SpendCategory, Double)]
-        var country: String { TripCountry.name(currency) }
-        var id: String { "\(currency)-\(start.timeIntervalSince1970)" }
+        var counted: Bool { !upcoming && !openStart && !openEnd }
+        var title: String { places.joined(separator: ", ") }
+        var id: String { "\(start.timeIntervalSince1970)-\(title)" }
     }
 
-    /// Payments made in another currency, joined into one trip while the gaps stay under five days. Newest first.
+    /// Flights joined into trips: each starts with a flight from the home airport and ends with the flight back. Newest first.
     var trips: [Trip] {
-        var groups: [[Transaction]] = []
-        for item in spending where item.abroad {
-            if let last = groups.last?.last, last.orig == item.orig,
-               let a = Parse.day(last.date, cal), let b = Parse.day(item.date, cal), cal.days(from: a, to: b) <= 4 {
-                groups[groups.count - 1].append(item)
+        let home = data.settings.homeAirport
+        var groups: [[Flight]] = []
+        for flight in data.flights.sorted(by: { ($0.date, $0.from) < ($1.date, $1.from) }) {
+            if groups.isEmpty || flight.from == home || groups[groups.count - 1].last?.to == home {
+                groups.append([flight])
             } else {
-                groups.append([item])
+                groups[groups.count - 1].append(flight)
             }
         }
-        return groups.compactMap { items -> Trip? in
-            guard let currency = items[0].orig, let start = Parse.day(items[0].date, cal),
-                  let end = Parse.day(items[items.count - 1].date, cal) else { return nil }
+        let fixed = Set(fixedCosts.map { $0.name.lowercased() })
+        return groups.indices.compactMap { index -> Trip? in
+            let legs = groups[index]
+            guard let first = legs.first, let last = legs.last, let start = Parse.day(first.date, cal) else { return nil }
+            let end = last.to == home ? Parse.day(last.date, cal) : nil
+            let nextStart = index + 1 < groups.count ? Parse.day(groups[index + 1][0].date, cal) : nil
+            let openStart = first.from != home
+            let openEnd = end == nil && ((nextStart.map { $0 <= today } ?? false) || cal.days(from: start, to: today) > 90)
+            var places: [String] = []
+            var at: String?
+            for leg in legs {
+                if leg.from != home, at != leg.from { places.append(leg.fromCity ?? leg.from) }
+                if leg.to != home { places.append(leg.toCity ?? leg.to) }
+                at = leg.to
+            }
+            places = places.reduce(into: []) { if $0.last != $1 { $0.append($1) } }
+            if places.isEmpty { places = [first.fromCity ?? first.from] }
+            let upcoming = start > today
+            let counted = !upcoming && !openStart && !openEnd
+            let from = cal.isoDay(start), to = cal.isoDay(min(end ?? today, today))
+            let items = counted ? spending.filter { $0.date >= from && $0.date <= to && !fixed.contains($0.name.lowercased()) } : []
             let byCategory = items.reduce(into: [SpendCategory: Double]()) { $0[$1.category, default: 0] -= $1.amount }
-            return Trip(currency: currency, start: start, end: end, total: -items.map(\.amount).reduce(0, +),
-                        ongoing: cal.days(from: end, to: today) <= 3, categories: byCategory.sorted { $0.value > $1.value })
+            return Trip(places: places, start: start, end: end, openStart: openStart, openEnd: openEnd, upcoming: upcoming,
+                        ongoing: counted && (end ?? today) >= today,
+                        days: counted ? cal.days(from: start, to: end ?? today) + 1 : 0,
+                        total: -items.map(\.amount).reduce(0, +), categories: byCategory.sorted { $0.value > $1.value })
         }
         .reversed()
     }
 
-    /// This month: spent at home, and abroad.
-    var homeAndAbroad: (home: Double, abroad: Double) {
-        spending.filter { $0.month == currentMonth }.reduce(into: (0.0, 0.0)) { sum, item in
-            if item.abroad { sum.1 -= item.amount } else { sum.0 -= item.amount }
+    /// This year's trips so far: how many, days away up to today, spent away.
+    var tripsThisYear: (count: Int, days: Int, spent: Double) {
+        trips.filter { !$0.upcoming && cal.format($0.start, "yyyy") == currentYear }.reduce(into: (0, 0, 0.0)) { sum, trip in
+            sum.0 += 1
+            if trip.counted { sum.1 += cal.days(from: trip.start, to: min(trip.end ?? today, today)) + 1 }
+            sum.2 += trip.total
         }
     }
 
@@ -258,10 +291,10 @@ extension Derived {
             found.append(Insight(symbol: "chart.line.uptrend.xyaxis", hue: jump.category.hue, title: "\(jump.category.title) is up \(Int((change * 100).rounded()))%",
                                  detail: "\(money(jump.spent.rounded())) so far, against \(money(jump.expected(pace: pace).rounded())) by this day in a usual month."))
         }
-        if let trip = trips.first, cal.days(from: trip.end, to: today) <= 45 {
+        if let trip = trips.first(where: { !$0.upcoming }), trip.total > 0, cal.days(from: trip.end ?? today, to: today) <= 45 {
             let top = trip.categories.prefix(2).map { $0.0.title.lowercased() }.joined(separator: " and ")
-            found.append(Insight(symbol: "airplane", hue: SpendCategory.travel.hue, title: "\(trip.country)\(trip.ongoing ? " so far" : ""): \(money(trip.total.rounded()))",
-                                 detail: "\(cal.format(trip.start, "d MMM"))\(trip.ongoing ? " to now" : " – " + cal.format(trip.end, "d MMM")). Mostly \(top)."))
+            found.append(Insight(symbol: "airplane", hue: SpendCategory.travel.hue, title: "\(trip.title)\(trip.ongoing ? " so far" : ""): \(money(trip.total.rounded()))",
+                                 detail: "\(cal.format(trip.start, "d MMM"))\(trip.ongoing ? " to now" : " – " + cal.format(trip.end ?? trip.start, "d MMM")). Mostly \(top)."))
         }
         if let charge = newMonthlyCharge {
             found.append(Insight(symbol: "repeat", hue: SpendCategory.subscriptions.hue, title: "A new monthly charge",

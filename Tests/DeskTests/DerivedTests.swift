@@ -398,19 +398,35 @@ final class DerivedTests: XCTestCase {
             pay("2026-07-01", -400, "Flat Rent"), pay("2026-08-01", -400, "Flat Rent"), pay("2026-09-01", -410, "Flat Rent"),
             pay("2026-10-01", -400, "Flat Rent"), pay("2026-11-01", -400, "Flat Rent"),
             pay("2026-08-05", -20, "Gym"), pay("2026-09-05", -40, "Gym"), pay("2026-10-05", -20, "Gym"),
-            // Two trips in pounds, more than four days apart; then a day in Switzerland.
-            pay("2026-09-10", -30, "Pret", orig: "GBP"), pay("2026-09-12", -50, "Tube ride", orig: "GBP"),
-            pay("2026-09-20", -15, "Pret", orig: "GBP"), pay("2026-11-09", -25, "Coop", orig: "CHF"),
+            // Spent during a London trip, and after it.
+            pay("2026-09-10", -30, "Pret"), pay("2026-09-12", -50, "Tube ride"), pay("2026-09-20", -15, "Pret"),
+            pay("2026-11-09", -25, "Coop"),
         ]
+        func leg(_ date: String, _ from: String, _ to: String, _ city: String) -> Flight {
+            Flight(date: date, from: from, to: to, fromCity: nil, toCity: city)
+        }
+        // Out to Milan by train, flown back; London and back; Zurich, then Basel by plane, no flight home yet; Lisbon next month.
+        data.flights = [leg("2026-04-05", "LIN", "MAD", "Madrid"),
+                        leg("2026-09-09", "MAD", "LHR", "London"), leg("2026-09-12", "LHR", "MAD", "Madrid"),
+                        leg("2026-11-08", "MAD", "ZRH", "Zurich"), leg("2026-11-10", "ZRH", "BSL", "Basel"),
+                        leg("2026-12-19", "MAD", "LIS", "Lisbon")]
+        data.flights[0].fromCity = "Milan"
         data.finance.categories = ["Flat Rent": .home]
         data.finance.budgets = ["health": 100]
         data.finance.categorise()
         let money = Derived(data: data, now: demoNow)
         XCTAssertEqual(money.fixedCosts.map(\.name), ["Flat Rent"])
         XCTAssertEqual(money.fixedCosts.first?.amount, 400)
-        XCTAssertEqual(money.trips.map(\.currency), ["CHF", "GBP", "GBP"])
-        XCTAssertEqual(money.trips.last?.total, 80)
-        XCTAssertEqual(money.trips.first?.ongoing, true)
+        XCTAssertEqual(money.trips.map(\.title), ["Lisbon", "Zurich, Basel", "London", "Milan"])
+        XCTAssertEqual(money.trips.map(\.upcoming), [true, false, false, false])
+        XCTAssertTrue(money.trips[3].openStart)
+        XCTAssertFalse(money.trips[3].counted)
+        XCTAssertEqual(money.trips[1].ongoing, true)
+        XCTAssertEqual(money.trips[1].total, 25)  // rent on the 1st is a fixed cost, and before the trip
+        XCTAssertEqual(money.trips[2].total, 80)
+        XCTAssertEqual(money.trips[2].days, 4)
+        XCTAssertEqual(money.tripsThisYear.count, 3)
+        XCTAssertEqual(money.tripsThisYear.days, 4 + 4)  // London, and Zurich so far; Milan has no start
         // Rent is due in full on the 1st: home is on track, not far ahead.
         let home = money.categorySpend(.thisMonth).first { $0.category == .home }
         XCTAssertEqual(home?.spent, 400)

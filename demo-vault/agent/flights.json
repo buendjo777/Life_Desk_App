@@ -1,0 +1,15 @@
+[
+ {"date": "2025-04-11", "from": "MAD", "to": "LHR", "from_city": "Madrid", "to_city": "London"},
+ {"date": "2025-04-13", "from": "LHR", "to": "MAD", "from_city": "London", "to_city": "Madrid"},
+ {"date": "2025-12-20", "from": "MAD", "to": "ZRH", "from_city": "Madrid", "to_city": "Zurich"},
+ {"date": "2025-12-28", "from": "ZRH", "to": "MAD", "from_city": "Zurich", "to_city": "Madrid"},
+ {"date": "2026-04-10", "from": "MAD", "to": "LGW", "from_city": "Madrid", "to_city": "London"},
+ {"date": "2026-04-13", "from": "LGW", "to": "MAD", "from_city": "London", "to_city": "Madrid"},
+ {"date": "2026-08-02", "from": "MAD", "to": "GVA", "from_city": "Madrid", "to_city": "Geneva"},
+ {"date": "2026-08-06", "from": "GVA", "to": "MAD", "from_city": "Geneva", "to_city": "Madrid"},
+ {"date": "2026-10-24", "from": "MAD", "to": "JFK", "from_city": "Madrid", "to_city": "New York"},
+ {"date": "2026-11-05", "from": "JFK", "to": "BOS", "from_city": "New York", "to_city": "Boston"},
+ {"date": "2026-11-20", "from": "BOS", "to": "MAD", "from_city": "Boston", "to_city": "Madrid"},
+ {"date": "2026-12-19", "from": "MAD", "to": "LIS", "from_city": "Madrid", "to_city": "Lisbon"},
+ {"date": "2026-12-23", "from": "LIS", "to": "MAD", "from_city": "Lisbon", "to_city": "Madrid"}
+]
