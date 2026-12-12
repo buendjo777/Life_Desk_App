@@ -38,7 +38,11 @@ struct StoryView: View {
                     .padding(.top, t.sp16)
                     .padding(.trailing, t.storyInset)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                if reader.askOpen, let asking = reader.asking {
+                    AskPanel(asking: asking).transition(.opacity)
+                }
             }
+            .animation(still ? nil : .easeOut(duration: t.entrance), value: reader.askOpen)
             }
             if !still { MouseTrail(trail: trail) }
             if reader.intro && !still {
@@ -81,6 +85,7 @@ struct StoryView: View {
         .onKeyPress(keys: [.rightArrow]) { _ in side(1) }
         .onKeyPress(keys: [.leftArrow]) { _ in side(-1) }
         .onKeyPress(.return) {
+            guard !reader.askOpen else { return .ignored }
             switch reader.chapter {
             case .icai: reader.projectOpen.toggle()
             case .desk: if reader.deskOpen { reader.deskOpen = false } else { reader.openDesk() }
@@ -89,11 +94,17 @@ struct StoryView: View {
             return .handled
         }
         .onKeyPress(.escape) {
+            if reader.askOpen {
+                reader.askOpen = false
+                return .handled
+            }
             guard reader.projectOpen || reader.deskOpen else { return .ignored }
             reader.projectOpen = false
             reader.deskOpen = false
             return .handled
         }
+        // The keys go back to the story when the panel closes.
+        .onChange(of: reader.askOpen) { _, open in if !open { keysFocused = true } }
         .animation(reduceMotion ? nil : .easeInOut(duration: t.pageTurn), value: reader.chapter)
     }
 
@@ -122,6 +133,7 @@ struct StoryView: View {
     }
 
     private func side(_ by: Int) -> KeyPress.Result {
+        guard !reader.askOpen else { return .ignored }
         guard reader.chapter == .icai else { return turn(by) }
         if !reader.projectOpen { reader.turnProject(by) }
         return .handled
@@ -129,6 +141,8 @@ struct StoryView: View {
 
     /// The next chapter or, inside Desk, the next of its tabs.
     private func turn(_ by: Int) -> KeyPress.Result {
+        // While a question is being typed, space and the arrows belong to the text.
+        guard !reader.askOpen else { return .ignored }
         if reader.deskOpen { reader.turnScreen(by) } else { reader.step(by) }
         return .handled
     }
@@ -279,7 +293,7 @@ private struct ChapterRail: View {
     }
 }
 
-/// Top right: the three colourways and light or dark.
+/// Top right: "Ask the story", the three colourways, and light or dark.
 private struct LookControls: View {
     @Environment(Reader.self) private var reader
     @Environment(\.theme) private var t
@@ -290,6 +304,11 @@ private struct LookControls: View {
         // With Liquid Glass, each control is a drop, and neighbours merge.
         LiquidContainer(spacing: t.sp8) {
         HStack(spacing: t.sp8) {
+            if reader.asking != nil {
+                Button(reader.story.ask.button) { reader.askOpen = true }
+                    .buttonStyle(.deskSecondary)
+                    .padding(.trailing, t.sp8)
+            }
             ForEach(Palette.allCases) { palette in
                 let look = Theme(scheme: scheme, palette: palette)
                 let current = palette == reader.palette

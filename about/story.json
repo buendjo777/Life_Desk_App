@@ -665,5 +665,23 @@
         }
       ]
     }
+  },
+  "ask": {
+    "button": "Ask the story",
+    "title": "Does José fit what you need?",
+    "note": "Paste a job ad or ask a question. The AI runs on this Mac and answers only with lines from this story.",
+    "saved": "Questions and answers are saved in José's notes.",
+    "prompt": "For example: does José speak German?",
+    "send": "Check",
+    "reading": "Reading, this can take a minute…",
+    "found": "in the story",
+    "near": "close",
+    "absent": "missing",
+    "closest": "Closest line in the story:",
+    "missing": "Not in the story",
+    "nothing": "There was nothing to check in that text. Try a job ad or a question.",
+    "failed": "The AI could not answer that. Try a shorter text.",
+    "long": "Only the first 8,000 characters are read.",
+    "close": "Close"
   }
 }

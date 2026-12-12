@@ -41,6 +41,9 @@ final class Reader {
     @ObservationIgnored var title = CGRect.zero
     /// The day the timeline marks as today. Fixed in snapshots, so they do not change overnight.
     let today: Date
+    /// "Ask the story". Nil where the Mac has no AI of its own, and in tests and snapshots: the button is then not there.
+    var asking: Asking?
+    var askOpen = false
     /// False until the window is on screen, so the first scene plays its entrance too.
     var started = false
     /// Play the launch sequence before the first scene. Off unless AboutApp turns it on, so snapshots and tests never play it.

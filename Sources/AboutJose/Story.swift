@@ -19,6 +19,28 @@ struct Story: Decodable {
     let desk: DeskCase
     let tutoring: Tutoring
     let next: Next
+    let ask: Ask
+
+    /// The words around "Ask the story". The answers themselves are lines of the story.
+    struct Ask: Decodable {
+        let button: String
+        let title: String
+        let note: String
+        /// Shown only where questions are kept.
+        let saved: String
+        let prompt: String
+        let send: String
+        let reading: String
+        let found: String
+        let near: String
+        let absent: String
+        let closest: String
+        let missing: String
+        let nothing: String
+        let failed: String
+        let long: String
+        let close: String
+    }
 
     struct Figure: Decodable, Hashable {
         let value: String

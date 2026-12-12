@@ -16,6 +16,9 @@ struct AboutApp: App {
             case .success(let story):
                 let reader = Reader(story: story, defaults: .standard)
                 reader.intro = true
+                if Advisor.isAvailable {
+                    reader.asking = Asking(notebook: Notebook(vault: Notebook.vault)) { try await Advisor.answer($0, story: story, progress: $1) }
+                }
                 self.reader = reader
                 problem = nil
             case .failure(let error):

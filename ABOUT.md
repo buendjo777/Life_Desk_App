@@ -29,6 +29,14 @@ Writes `docs/`: one static page with the same six chapters, the same words (`abo
 
 **Live at https://buendjo777.github.io/Life_Desk_App/** (GitHub Pages, branch `main`, folder `/docs`, switched on 14 Nov 2026). To update it: change the words, run the script, commit and push to `main`. A test fails if `docs/` is older than the story.
 
+## Ask the story
+The button at the top right takes a job ad or a question, in English, Spanish or German. For each thing it asks, the answer shows the line of the story that has it, the closest line, or "Not in the story".
+
+- It uses the AI built into macOS 26 (Apple Intelligence). It runs on the Mac: nothing is sent, and there is no key. Without it the button is not there.
+- The AI only points. It cannot write about Jose, and the code checks every pick (`Sources/AboutJose/Ask/Answer.swift`).
+- On Jose's Mac each question and its answer are added to a note a day in the vault, `Career/Portfolio feedback/`. Where there is no vault nothing is kept.
+- To try it without the window, and without saving: `AboutJose --ask "Does José speak German?"`
+
 ## Snapshots
 ```bash
 swift run AboutJose --render-snapshots design/about

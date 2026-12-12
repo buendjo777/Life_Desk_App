@@ -45,7 +45,22 @@ enum Snapshots {
                 try Snapshot.render(StoryView().environment(reader), scheme: scheme,
                                     to: folder.appendingPathComponent("\(Chapter.desk.number)-desk-inside-\(scheme == .dark ? "dark" : "light").png"))
             }
-            print("Rendered \(Chapter.allCases.count * 2 + 6 + (story.thesis.stations.count - 1) * 2) snapshots to \(folder.path)")
+            // "Ask the story", answered. The ad is invented and the answer picked by hand: the picture does not need the AI.
+            let ad = "Biomedical signal engineer, Basel. ECG signal processing, MATLAB, German and English. Start January 2027. PLC programming is a plus."
+            let facts = story.facts
+            func check(_ need: String, _ part: String, isClose: Bool = false) -> Answer.Check {
+                .init(need: need, fact: facts.first { $0.text.contains(part) }, isClose: isClose)
+            }
+            let answer = Answer(checks: [check("ECG signal processing", "Cleaning real ECG"), check("MATLAB", "Controllers for"), check("German", "German"), check("English", "English"),
+                                         check("Start January 2027", "Internship", isClose: true), .init(need: "PLC programming", fact: nil)])
+            for scheme in [ColorScheme.light, .dark] {
+                let reader = Reader(story: story, chapter: .next, isSnapshot: true)
+                reader.asking = Asking(text: ad, answer: answer) { _, _ in answer }
+                reader.askOpen = true
+                try Snapshot.render(StoryView().environment(reader), scheme: scheme,
+                                    to: folder.appendingPathComponent("\(Chapter.next.number)-next-ask-\(scheme == .dark ? "dark" : "light").png"))
+            }
+            print("Rendered \(Chapter.allCases.count * 2 + 8 + (story.thesis.stations.count - 1) * 2) snapshots to \(folder.path)")
         } catch {
             fail("Snapshot failed: \((error as? StoryError)?.message ?? error.localizedDescription)")
         }
