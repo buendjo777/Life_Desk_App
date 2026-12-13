@@ -324,6 +324,35 @@
   .out { color: var(--muted); font-weight: 700; }
 
   /* Narrow windows and phones: the rail becomes a bar on top, and rows become columns. */
+  /* "Ask me": a pill on every chapter, and the panel it opens. */
+  #ask { position: fixed; z-index: 3; right: var(--inset); bottom: 12px; height: 36px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--focus); color: var(--on-focus); font: 600 13px var(--font); cursor: pointer; }
+  #chat {
+    position: fixed; z-index: 6; right: var(--inset); bottom: 16px; width: 384px; height: min(580px, calc(100vh - 32px)); border-radius: var(--r-panel); overflow: hidden;
+    display: flex; flex-direction: column; background: linear-gradient(var(--raised), var(--raised)), var(--canvas); box-shadow: inset 0 0 0 1px var(--line-soft), 0 18px 34px rgba(0, 0, 0, .34);
+  }
+  #ask[hidden], #chat[hidden], body.inside #ask, body.inside #chat { display: none; }
+  #chat .top { display: flex; align-items: flex-start; gap: 8px; padding: 14px 10px 12px 16px; border-bottom: 1px solid var(--line-soft); }
+  #chat .top > div { flex: 1; }
+  #chat .shut { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--muted); font: 400 20px/1 var(--font); cursor: pointer; }
+  #chat .talk { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  #chat .said { max-width: 88%; padding: 9px 13px; border-radius: 16px; background: var(--tint); white-space: pre-line; overflow-wrap: anywhere; }
+  #chat .said.mine { align-self: flex-end; background: var(--focus); color: var(--on-focus); }
+  #chat .said a { color: inherit; text-decoration: underline; }
+  #chat .more { display: flex; flex-wrap: wrap; gap: 6px; }
+  #chat .tab { text-align: left; }
+  #chat .wait { display: flex; gap: 5px; padding: 14px; }
+  #chat .wait i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: wait 1.2s infinite; }
+  #chat .wait i:nth-child(2) { animation-delay: .15s; } #chat .wait i:nth-child(3) { animation-delay: .3s; }
+  @keyframes wait { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+  #chat form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line-soft); }
+  #chat input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 0; border-radius: 99px; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: 400 14px var(--font); }
+  #chat input:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+  @media (max-width: 900px) {
+    #ask { right: 12px; }
+    /* On a phone it fills what the keyboard leaves free. */
+    #chat { left: 12px; right: 12px; top: 12px; bottom: auto; width: auto; height: calc(var(--seen, 100svh) - 24px); }
+    #chat input { font-size: 16px; }
+  }
   @media (max-width: 900px) {
     body { font-size: 15px; }
     #pager { scroll-snap-type: y proximity; }
@@ -1142,6 +1171,73 @@
     event.preventDefault();
     go(current + step);
   });
+
+  // ---------- "Ask me": the chat. chat/ holds the part that answers; the page only shows it, as plain text.
+  // It is off until CHAT holds that part's address. On this Mac, scripts/chat.sh try shows it at /?chat.
+  const CHAT = "";
+  const trying = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("chat");
+  const chatAt = trying ? location.origin : CHAT;
+  if (chatAt) {
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
+    const told = [], OFF = "I can't answer right now. My email is in the last chapter.";
+    const LINK = /(https?:\/\/[^\s)]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b(?:[\w-]+\.)+(?:com|org|io)\/[^\s)]+)/;
+    let hello = null, busy = false;
+    const notice = el("div", { class: "small muted" }), more = el("div", { class: "more" });
+    const talk = el("div", { class: "talk", role: "log", "aria-live": "polite", tabindex: "0", "aria-label": "Conversation" });
+    const box = el("input", { type: "text", maxlength: 500, autocomplete: "off", enterkeyhint: "send", placeholder: "Ask me anything", "aria-label": "Your question" });
+    const pill = el("button", { id: "ask", type: "button", text: "Ask me", onclick: () => show(true) });
+    const panel = el("section", { id: "chat", role: "dialog", "aria-label": "Ask me", hidden: "", onkeydown: (e) => { e.stopPropagation(); if (e.key === "Escape") show(false); } },
+      el("div", { class: "top" }, el("div", {}, el("div", { class: "card-title", text: "Ask me" }), notice),
+        el("button", { class: "shut", type: "button", "aria-label": "Close", text: "\u00d7", onclick: () => show(false) })),
+      talk, el("form", { onsubmit: (e) => { e.preventDefault(); more.remove(); ask(box.value.trim()); } }, box, el("button", { class: "btn", text: "Send" })));
+    document.body.append(pill, panel);
+
+    function say(text, mine) {
+      const parts = mine ? [text] : text.split(LINK).flatMap((part, i) => {
+        if (i % 2 === 0) return part;
+        const bare = part.replace(/[.,;:!?]+$/, ""), mail = bare.includes("@");
+        return [el("a", { href: mail ? "mailto:" + bare : bare.replace(/^(?!https?:)/, "https://"), target: mail ? null : "_blank", rel: "noopener", text: bare }), part.slice(bare.length)];
+      });
+      const line = el("div", { class: "said" + (mine ? " mine" : "") }, parts);
+      talk.append(line);
+      // An answer that names a chapter gets a button that goes there.
+      const chapter = mine || !/chapter|chapitre|cap[i\u00ed]tulo|kapitel/i.test(text) ? -1 : chapters.findIndex((name) => new RegExp("\\b" + story[name].rail + "\\b").test(text));
+      if (chapter >= 0) talk.append(el("button", { class: "tab", type: "button", text: "Go to " + story[chapters[chapter]].rail, onclick: () => go(chapter) }));
+      if (more.isConnected) talk.append(more);
+      // A long answer is read from its top.
+      talk.scrollTop = mine ? talk.scrollHeight : Math.max(0, line.offsetTop - talk.offsetTop - 60);
+    }
+    async function ask(text, ready) {
+      if (!text || busy) return;
+      busy = true; box.value = "";
+      say(text, true); told.push({ role: "user", content: text });
+      let answer = ready;
+      if (!answer) {
+        const dots = el("div", { class: "said wait", role: "status", "aria-label": "Thinking" }, el("i"), el("i"), el("i"));
+        talk.append(dots); talk.scrollTop = talk.scrollHeight;
+        try {
+          const response = await fetch(chatAt + "/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, messages: told }), signal: AbortSignal.timeout(40000) });
+          answer = (await response.json()).text;
+        } catch {}
+        dots.remove();
+      }
+      say(answer || OFF);
+      if (answer) told.push({ role: "assistant", content: answer });
+      busy = false;
+    }
+    async function show(open) {
+      panel.hidden = !open; pill.hidden = open;
+      (open ? box : pill).focus();
+      if (!open || hello) return;
+      try { hello = await (await fetch(chatAt + "/hello")).json(); } catch { say(OFF); return; }
+      notice.textContent = hello.notice;
+      say(hello.greeting); told.push({ role: "assistant", content: hello.greeting });
+      more.append(...hello.chips.map((chip) => el("button", { class: "tab", type: "button", text: chip.q, onclick: (e) => { if (!busy) { e.currentTarget.remove(); ask(chip.q, chip.a); } } })));
+      talk.append(more);
+    }
+    const seen = window.visualViewport;
+    seen?.addEventListener("resize", () => panel.style.setProperty("--seen", seen.height + "px"));
+  }
 
   // ---------- The look: three colourways, light or dark, all from the app's own theme
   const store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } }, set(key, value) { try { localStorage.setItem(key, value); } catch {} } };

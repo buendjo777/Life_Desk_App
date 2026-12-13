@@ -51,9 +51,11 @@ Every chapter, light and dark, at 1440 × 900.
 | Sizes and type only this app uses | `Sources/AboutJose/StoryTheme.swift` |
 | Colours, glass, motion, backdrop (shared with Desk) | `Sources/DeskKit/` |
 | The web page | `web/index.html` (layout and behaviour), built into `docs/` |
+| The website's chat, "Ask me" | `chat/` (the part that answers, on Cloudflare's free plan), run with `scripts/chat.sh`. Off until Jose turns it on |
 | Tests | `Tests/AboutJoseTests/` |
 
 ## Rules it keeps
 - Nothing invented: every fact comes from Jose's own notes. The ECG trace is drawn by the app and says so.
 - No grade average, no student names, no earnings. Invented ones look real, so Desk's Tutoring and History tabs stay closed in the demo.
 - No third-party packages, no network calls: links open in the browser, https only.
+- One exception, on the website only: "Ask me" sends what a visitor types to `chat/` (DECISIONS 146). The Mac app stays offline.
