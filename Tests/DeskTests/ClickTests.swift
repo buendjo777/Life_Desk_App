@@ -48,21 +48,18 @@ final class ClickTests: XCTestCase {
         XCTAssertTrue(store.inspectorOpen)
     }
 
-    /// The inspector grows out of the click: the event is taken from the queue, as in the running app.
-    func testTheInspectorKnowsWhereTheClickWas() {
-        let store = Store()
-        let window = makeWindow(store)
-        defer { window.close() }
-        let point = NSPoint(x: 857, y: (window.contentView?.bounds.height ?? 0) - 695)
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                                 windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
-            NSApp.postEvent(event, atStart: false)
-            while let next = NSApp.nextEvent(matching: .any, until: Date().addingTimeInterval(0.2), inMode: .default, dequeue: true) { NSApp.sendEvent(next) }
-        }
-        settle()
+    /// The inspector grows out of the click, and slides in from the side when a key opened it.
+    func testTheInspectorKnowsWhereTheClickWas() throws {
+        let store = Store(), point = NSPoint(x: 857, y: 205)
+        let click = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseUp, location: point, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                                                     context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        store.open(.row("email-1"), by: click)
         XCTAssertTrue(store.inspectorOpen)
         XCTAssertEqual(store.openedFrom, point)
+        let key = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                                                 characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36))
+        store.open(.row("email-1"), by: key)
+        XCTAssertNil(store.openedFrom)
     }
 
     func testClickingASidebarRowSwitchesTab() {

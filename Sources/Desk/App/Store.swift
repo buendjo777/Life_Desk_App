@@ -249,9 +249,11 @@ final class Store {
 
     // MARK: Selection
 
-    func open(_ item: DeskItem) {
+    func open(_ item: DeskItem) { open(item, by: NSApp?.currentEvent) }
+
+    func open(_ item: DeskItem, by event: NSEvent?) {
         selection = item
-        openedFrom = NSApp?.currentEvent.flatMap { [.leftMouseUp, .leftMouseDown].contains($0.type) ? $0.locationInWindow : nil }
+        openedFrom = event.flatMap { [.leftMouseUp, .leftMouseDown].contains($0.type) ? $0.locationInWindow : nil }
         inspectorOpen = true
     }
 
