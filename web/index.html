@@ -54,14 +54,13 @@
   .scene.active [data-reveal] { opacity: 1; transform: none; transition: opacity .72s ease-out, transform .72s ease-out; transition-delay: calc(var(--i) * 80ms); }
 
   /* Type */
-  .eyebrow { font-size: 10.5px; font-weight: 600; letter-spacing: .9px; text-transform: uppercase; color: var(--focus); }
-  .label { font-size: 10.5px; font-weight: 600; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); }
+  .label { font-size: 13px; font-weight: 600; color: var(--muted); }
   .hero { font-size: clamp(38px, 6.2vw, 68px); font-weight: 600; letter-spacing: -.03em; line-height: 1.05; }
   .headline { font-size: clamp(24px, 3.4vw, 32px); font-weight: 600; letter-spacing: -.025em; line-height: 1.15; }
   .lead { font-size: clamp(17px, 2vw, 21px); letter-spacing: -.2px; line-height: 1.4; max-width: 760px; }
   .muted { color: var(--muted); }
   .small { font-size: 12px; font-weight: 500; }
-  .caption { font-size: 10px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; color: var(--muted); }
+  .caption { font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--muted); }
   .card-title { font-size: 17px; font-weight: 600; }
   .strong { font-weight: 600; }
   .stack { display: flex; flex-direction: column; }
@@ -80,11 +79,10 @@
   .pad16 { padding: 16px; } .pad20 { padding: 20px; }
 
   .stat { padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; overflow: hidden; min-height: 136px; }
-  .stat::after { content: ""; position: absolute; right: -48px; top: -58px; width: 176px; height: 176px; border-radius: 50%; background: var(--shape); pointer-events: none; }
   .figure { display: flex; flex-direction: column; gap: 3px; }
   .figure .value { font-size: 26px; font-weight: 700; letter-spacing: -.4px; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .figure .unit { font-size: 15px; font-weight: 600; letter-spacing: 0; }
-  .figure .caption { color: inherit; opacity: .72; white-space: pre-line; line-height: 1.5; }
+  .figure .caption { white-space: pre-line; }
   .figures { display: flex; gap: 24px; align-items: flex-start; }
 
   .item { display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 6px 12px 6px 9px; border-radius: var(--r-row); background: var(--surface); color: inherit; text-decoration: none; transition: background .18s ease-out; }
@@ -109,7 +107,6 @@
   #rail button:hover { background: var(--raised); }
   #rail button .n { font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
   #rail button[aria-current="true"] { background: var(--selection); color: var(--ink); }
-  #rail button[aria-current="true"] .n { color: var(--focus); }
   #rail .track { height: 8px; margin: 8px 10px 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
   #rail .track i { display: block; height: 100%; width: 100%; border-radius: 99px; background: var(--focus); transform-origin: left; transform: scaleX(0); }
   #look { position: fixed; z-index: 3; top: 16px; right: var(--inset); display: flex; align-items: center; gap: 8px; }
@@ -124,9 +121,13 @@
   /* Chapters */
   .opening-top { gap: 12px; }
   .opening-grid { display: flex; gap: 24px; align-items: flex-start; margin-top: 16px; }
-  .lived { display: flex; gap: 12px; }
-  .lived .stat { flex: 1 1 0; min-height: 214px; }
+  /* Plain facts stand on the page itself, under a hairline; glass is for what can be used. */
+  .fact { flex: 1 1 0; min-width: 0; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; transition: border-color .18s; }
+  .fact .value { font-size: 26px; font-weight: 700; letter-spacing: -.4px; line-height: 1.15; }
+  .lived { display: flex; gap: 24px; }
+  .lived .fact.on { border-color: var(--focus); }
   .languages { width: 330px; flex: none; }
+  .languages .line { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
   .strip-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .strip-head .caption { margin-left: auto; }
   #ecg { display: block; width: 100%; flex: 1 1 auto; min-height: 150px; border-radius: 15px; }
@@ -143,7 +144,7 @@
   @keyframes fade { from { opacity: 0; } }
   .lab .words { width: 250px; flex: none; display: flex; flex-direction: column; gap: 10px; }
   .lab .words .spring { flex: 1 1 auto; }
-  .lab .words .go { font-size: 10px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; color: var(--focus); }
+  .lab .words .go { font-size: 12px; font-weight: 600; color: var(--focus); }
   .intro { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 100; background: #04060D; color-scheme: dark; transition: opacity .25s; }
   .intro.clear { background: none; }
   .intro.gone { opacity: 0; pointer-events: none; }
@@ -180,7 +181,7 @@
   .bar .track i { display: block; height: 100%; border-radius: 99px; background: var(--focus); transition: width .5s cubic-bezier(.25, 1.15, .4, 1); }
   .bar .v { font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
   .bar .chip { justify-self: start; transition: opacity .2s; }
-  .baseline { width: 282px; flex: none; padding: 16px; border-radius: var(--r-row); display: flex; flex-direction: column; gap: 8px; }
+  .baseline { width: 282px; flex: none; padding-left: 8px; display: flex; flex-direction: column; gap: 8px; }
   /* Small tricks */
   .opening-head { display: flex; align-items: flex-end; gap: 24px; }
   .opening-head .stack { flex: 1 1 auto; }
@@ -190,7 +191,6 @@
   .map .halo { fill: var(--focus); opacity: 0; transition: opacity .18s; }
   .map text { fill: var(--muted); font: 500 12px var(--font); transition: fill .18s; }
   .map g.on circle { fill: var(--focus); } .map g.on .halo { opacity: .32; } .map g.on text { fill: var(--ink); }
-  .lived .stat.on { box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--focus); }
   .subject { transform-style: preserve-3d; transition: transform .3s cubic-bezier(.3, 1.3, .5, 1); }
   .timeline { position: relative; height: 64px; }
   .timeline .rail, .timeline .span { position: absolute; top: 20px; height: 22px; border-radius: 99px; }
@@ -203,7 +203,7 @@
   .step { flex: 1 1 0; padding: 16px; border-radius: var(--r-row); display: flex; flex-direction: column; gap: 6px; }
   .step .head { display: flex; align-items: center; gap: 8px; }
   .step .n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--focus); color: var(--on-focus); font-size: 13px; font-weight: 700; }
-  .result { display: flex; align-items: center; gap: 24px; }
+  .result { display: flex; align-items: center; gap: 24px; padding: 4px 0; }
   .result .finding { flex: 1 1 0; min-width: 0; font-weight: 600; }
   .result .btn { align-self: center; }
   /* ICAI: the story turns sideways. Cards stand in depth; the one facing the reader opens into a bench. */
@@ -311,15 +311,11 @@
   body.inside #look { z-index: 5; }
   #trail { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
   .tutoring-grid { display: flex; gap: 16px; align-items: stretch; min-height: 214px; }
-  .tutoring-grid > .stat { width: 300px; flex: none; }
+  .tutoring-grid > .years { width: 220px; flex: none; align-self: center; }
   .subjects { flex: 1 1 0; display: flex; gap: 12px; }
   .subject { flex: 1 1 0; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
   .subject .spring { flex: 1 1 auto; }
-  .facts { display: flex; gap: 12px; }
-  .facts .item { flex: 1 1 0; }
-  .goals { display: flex; gap: 16px; }
-  .goals .stat { flex: 1 1 0; min-height: 168px; }
-  .goals .value { font-size: 26px; font-weight: 700; letter-spacing: -.4px; }
+  .facts, .goals { display: flex; gap: 24px; }
   .contact { max-width: 560px; }
   .out { color: var(--muted); font-weight: 700; }
 
@@ -359,7 +355,9 @@
     .scene { padding: 84px 16px 40px; align-items: flex-start; scroll-snap-stop: normal; }
     #rail { top: 12px; left: 12px; transform: none; width: auto; flex-direction: row; padding: 6px; gap: 2px; }
     #rail button { height: 32px; padding: 0 9px; }
-    #rail button .name, #rail .track, #hint { display: none; }
+    #rail button:not([aria-current="true"]) .name, #rail .track, #hint { display: none; }
+    #rail button { gap: 6px; font-size: 14px; }
+    #look .swatch:not([aria-pressed="true"]) { display: none; }
     #rail button .n { font-size: 12px; }
     #look { top: 12px; right: 12px; gap: 6px; }
     #look .mode { width: 36px; height: 36px; margin-left: 2px; }
@@ -371,8 +369,9 @@
     .bar { grid-template-columns: 74px 1fr 44px; } .bar .chip { display: none; }
     .opening-head { flex-direction: column; align-items: stretch; } .map { width: 100%; height: 150px; }
     .opening-grid, .desk-grid, .tutoring-grid, .steps, .arch, .facts, .goals, .result, .subjects { flex-direction: column; align-items: stretch; }
-    .lived { flex-wrap: wrap; } .lived .stat { min-height: 136px; flex-basis: 30%; }
-    .languages, .desk-screens, .tutoring-grid > .stat { width: auto; }
+    .lived { gap: 16px; }
+    .languages, .desk-screens, .tutoring-grid > .years { width: auto; }
+    .tutoring-grid > .years { align-self: flex-start; }
     .arrow { transform: rotate(90deg); }
     .wire { width: auto; height: 44px; } .wire span { left: calc(50% + 16px); right: auto; top: 12px; }
     .way-back { height: auto; margin: 0; } .way-back svg { display: none; }
@@ -391,7 +390,7 @@
     .result .btn, .result .figures { align-self: flex-start; }
     .subject { flex-direction: row; align-items: center; } .subject .spring { display: none; }
   }
-  @media (max-width: 520px) { .lived .stat { flex-basis: 100%; } #rail button { padding: 0 7px; } }
+  @media (max-width: 520px) { #rail button { padding: 0 7px; } }
   @media (prefers-reduced-motion: reduce) {
     #pager { scroll-behavior: auto; }
     [data-reveal], .scene.active [data-reveal] { opacity: 1; transform: none; transition: none; }
@@ -495,10 +494,8 @@
   // ---------- Chapters
   const chapters = ["opening", "thesis", "icai", "desk", "tutoring", "next"];
   const number = (i) => String(i + 1).padStart(2, "0");
-  function header(name, headline, note) {
-    const i = chapters.indexOf(name);
+  function header(headline, note) {
     return el("div", { class: "stack gap8", reveal: 0 },
-      el("div", { class: "eyebrow", text: number(i) + " · " + story[chapters[i]].rail }),
       el("h2", { class: "headline", text: headline }),
       note ? el("div", { class: "muted", text: note }) : null);
   }
@@ -520,7 +517,7 @@
       map.append(g);
       return g;
     });
-    const cards = o.lived.map((p) => el("div", { class: "glass lifts stat" }, el("div", { class: "card-title", text: p.place }), figure(p)));
+    const cards = o.lived.map((p) => el("div", { class: "fact" }, el("div", { class: "strong", text: p.place }), figure(p)));
     const light = (i) => { dots.forEach((g, j) => g.classList.toggle("on", i === j)); cards.forEach((c, j) => c.classList.toggle("on", i === j)); };
     [...dots, ...cards].forEach((node, k) => {
       const i = k % o.lived.length;
@@ -529,7 +526,6 @@
     return [
       el("div", { class: "opening-head" },
         el("div", { class: "stack opening-top" },
-          el("div", { class: "eyebrow", reveal: 0, text: number(0) + " · " + o.rail }),
           el("h1", { class: "hero", reveal: 1, text: story.name }),
           el("p", { class: "lead", reveal: 2, text: o.line }),
           el("p", { class: "muted", reveal: 3, text: o.degree })),
@@ -540,8 +536,7 @@
           el("div", { class: "lived" }, cards)),
         el("div", { class: "stack gap8 languages", reveal: 5 },
           el("div", { class: "label", text: o.languagesTitle }),
-          o.languages.map((l) => el("div", { class: "item" }, el("span", { class: "badge", text: l.code }),
-            el("div", { class: "titles" }, el("span", { class: "title", text: l.name })), el("span", { class: "chip", text: l.level }))))),
+          el("div", {}, o.languages.map((l) => el("div", { class: "line" }, el("span", { class: "strong", text: l.name }), el("span", { class: "muted", text: l.level })))))),
     ];
   }
 
@@ -611,7 +606,7 @@
     const classifier = el("div", { class: "panel" },
       el("div", { class: "bars" }, tabs([{ id: false, title: c.real }, { id: true, title: c.synthetic }], false, showBars),
         rows.map((r) => r.row), el("div", { class: "spring" }), el("div", { class: "small muted", text: c.caption })),
-      el("div", { class: "glass raised baseline" }, el("div", { class: "eyebrow", text: c.baselineTitle }), el("p", { text: c.baseline })));
+      el("div", { class: "baseline" }, el("div", { class: "card-title", text: c.baselineTitle }), el("p", { text: c.baseline })));
     classifier.querySelector(".bars").lastElementChild.previousElementSibling.style.flex = "1 1 auto";
 
     const panels = { signal, transform, generator, classifier };
@@ -626,11 +621,10 @@
     }
     choose(0);
     return [
-      header("thesis", t.headline, t.context),
+      header(t.headline, t.context),
       el("div", { class: "stations", reveal: 1 }, withArrows(buttons)),
       lab,
-      el("div", { class: "glass lifts pad20 result", reveal: 3 },
-        el("span", { class: "eyebrow", text: t.resultTitle }), figures(t.figures),
+      el("div", { class: "result", reveal: 3, role: "group", "aria-label": t.resultTitle }, figures(t.figures),
         el("p", { class: "finding", text: t.finding }), link(t.repoLabel, t.repoUrl)),
     ];
   }
@@ -731,7 +725,7 @@
       const canvas = el("canvas", { "aria-hidden": "true" });
       previews.push(bench(p.kind, canvas, false));
       return el("div", { class: "glass pcard", role: "button", tabindex: "0", "aria-label": p.title, onclick: () => { if (i === project) openProject(true); else turnProject(i - project); } },
-        el("div", { class: "eyebrow", text: p.course }), el("div", { class: "ptitle", text: p.title }), el("div", { class: "muted", text: p.summary }),
+        el("div", { class: "ptitle", text: p.title }), el("div", { class: "muted", text: p.summary }),
         canvas,
         el("div", { class: "pfoot" }, p.tools.map((tool) => el("span", { class: "chip", text: tool })), el("span", { class: "grow" }), el("span", { class: "btn", text: c.openLabel })));
     });
@@ -776,7 +770,7 @@
         say();
         deep.replaceChildren(
           el("div", { class: "words" },
-            el("div", { class: "eyebrow", text: p.course }), el("div", { class: "dtitle", text: p.title }),
+            el("div", { class: "dtitle", text: p.title }), el("div", { class: "small muted", text: p.course }),
             p.facts.map((f) => el("div", {}, el("div", { class: "strong", text: f.title }), el("div", { class: "small muted", text: f.detail }))),
             el("div", { class: "spring" }),
             el("div", { class: "dfoot" }, p.figure ? figure(p.figure) : el("span"), el("button", { class: "btn quiet", type: "button", text: c.closeLabel, onclick: () => openProject(false) }))),
@@ -810,7 +804,7 @@
     stage.append(...cards, deep);
     place();
     return [
-      header("icai", c.headline, c.note), stage,
+      header(c.headline, c.note), stage,
       el("div", { class: "cfoot", reveal: 2 }, el("div", { class: "dots" }, dots), el("span", { class: "small muted", text: c.hint })),
     ];
   }
@@ -962,7 +956,7 @@
     const refresh = inside(d, stage, () => shotAt(steps, time()));
     loadDesk = () => { near.forEach((img, i) => { img.src = picture(files[i]); }); refresh(); };
     return [
-      header("desk", d.headline),
+      header(d.headline),
       el("div", { class: "desk-grid" },
         el("div", { class: "desk-words", reveal: 1 },
           el("p", { text: d.summary }), figures(d.figures), el("div", { class: "spring" }),
@@ -970,8 +964,8 @@
         el("div", { class: "desk-screens", reveal: 2 },
           el("div", { class: "glass screen" }, stage), el("div", { class: "moments" }, bars),
           el("div", { class: "stack" }, say, el("div", { class: "caption", text: d.screensNote })))),
-      el("div", { class: "glass pad16 stack gap12", reveal: 3 },
-        el("div", { class: "arch-head" }, el("span", { class: "eyebrow", text: d.architectureTitle }), el("span", { class: "small muted", text: d.architectureNote })),
+      el("div", { class: "stack gap12", reveal: 3 },
+        el("div", { class: "arch-head" }, el("span", { class: "card-title", text: d.architectureTitle }), el("span", { class: "small muted", text: d.architectureNote })),
         arch, el("div", { class: "way-back small muted" }, back.node, d.loop)),
     ];
   }
@@ -1065,16 +1059,15 @@
   function tutoring() {
     const t = story.tutoring;
     return [
-      header("tutoring", t.headline),
+      header(t.headline),
       el("div", { class: "tutoring-grid", reveal: 1 },
-        el("div", { class: "glass lifts stat" }, el("div", { class: "card-title", text: t.rail }), figures(t.figures)),
+        el("div", { class: "years" }, figures(t.figures)),
         el("div", { class: "subjects" }, t.subjects.map((s) => tilting(el("div", { class: "glass subject" },
           el("span", { class: "badge" }, icon(s.symbol)), el("div", { class: "spring" }),
           el("div", {}, el("div", { class: "card-title", text: s.name }), s.detail ? el("div", { class: "small muted", text: s.detail }) : null)))))),
       el("div", { class: "stack gap8", reveal: 2 },
         el("div", { class: "label", text: t.factsTitle }),
-        el("div", { class: "facts" }, t.facts.map((f) => el("div", { class: "item" }, el("span", { class: "badge" }, icon(f.symbol)),
-          el("div", { class: "titles" }, el("span", { class: "title", text: f.title }), el("span", { class: "small muted", text: f.detail })))))),
+        el("div", { class: "facts" }, t.facts.map((f) => el("div", { class: "fact" }, el("span", { class: "strong", text: f.title }), el("span", { class: "muted", text: f.detail }))))),
     ];
   }
 
@@ -1094,10 +1087,9 @@
   function next() {
     const n = story.next;
     return [
-      header("next", n.headline),
-      el("div", { class: "goals", reveal: 1 }, n.goals.map((g) => el("div", { class: "glass lifts stat" },
-        el("div", { class: "card-title", text: g.title }),
-        el("div", {}, el("div", { class: "value", text: g.value }), el("div", { text: g.detail }))))),
+      header(n.headline),
+      el("div", { class: "goals", reveal: 1 }, n.goals.map((g) => el("div", { class: "fact" },
+        el("div", { class: "strong", text: g.title }), el("div", { class: "value", text: g.value }), el("div", { class: "muted", text: g.detail })))),
       timeline(n.timeline),
       el("div", { class: "stack gap8 contact", reveal: 3 },
         el("div", { class: "label", text: n.contactTitle }),
@@ -1257,11 +1249,12 @@
   const css = (c, alpha) => "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (alpha == null ? c[3] : alpha) + ")";
   let colors = null;
 
-  const look = document.getElementById("look");
+  const look = document.getElementById("look"), narrow = window.matchMedia("(max-width: 900px)");
   const swatches = theme.order.map((id) => {
     const core = el("i");
     return el("button", { class: "swatch", type: "button", title: theme.palettes[id].title, "aria-label": "Colours: " + theme.palettes[id].title,
-      onclick: () => { palette = id; store.set("palette", id); applyLook(); } }, core);
+      // A narrow window shows only the current colours: a tap there goes to the next ones.
+      onclick: () => { palette = narrow.matches ? theme.order[(theme.order.indexOf(id) + 1) % theme.order.length] : id; store.set("palette", palette); applyLook(); } }, core);
   });
   const mode = el("button", { class: "mode", type: "button", onclick: () => { chosen = scheme() === "dark" ? "light" : "dark"; store.set("scheme", chosen); applyLook(); } });
   look.append(...swatches, mode);
@@ -1272,7 +1265,7 @@
     const set = (name, value) => root.setProperty("--" + name, value);
     for (const [name, key] of Object.entries({ canvas: "canvas", surface: "surface", raised: "raised", line: "line", edge: "edge", ink: "ink", muted: "muted",
       focus: "focus", "on-focus": "onFocus", selection: "selection", primary: "primary", "on-primary": "onPrimary", control: "control",
-      "control-ink": "controlInk", floating: "floating", good: "good", tint: "tint", "tint-focus": "tintFocus", "tint-caution": "tintCaution", shape: "shape" })) set(name, css(colors[key]));
+      "control-ink": "controlInk", floating: "floating", good: "good", tint: "tint", "tint-focus": "tintFocus", "tint-caution": "tintCaution" })) set(name, css(colors[key]));
     set("edge-soft", css(colors.edge, colors.edge[3] * 0.55));
     set("line-soft", css(colors.line, colors.line[3] * 0.6));
     document.documentElement.style.colorScheme = scheme();

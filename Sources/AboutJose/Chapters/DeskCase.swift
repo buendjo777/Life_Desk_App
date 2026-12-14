@@ -8,13 +8,13 @@ struct DeskChapter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: t.sp16) {
-            ChapterHeader(chapter: .desk, headline: desk.headline).reveal(0)
+            ChapterHeader(headline: desk.headline).reveal(0)
             HStack(alignment: .top, spacing: t.sp24) {
                 VStack(alignment: .leading, spacing: t.sp16) {
                     Text(verbatim: desk.summary).style(\.body, \.ink).lineSpacing(t.sp4).fixedSize(horizontal: false, vertical: true)
                     HStack(alignment: .top, spacing: t.sp24) {
                         ForEach(desk.figures, id: \.self) { figure in
-                            Figure(figure.value, unit: figure.spacedUnit, caption: figure.caption)
+                            Figure(figure.value, unit: figure.spacedUnit, caption: figure.caption, captionStyle: \.note)
                         }
                     }
                     .foregroundStyle(t.ink)

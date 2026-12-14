@@ -17,7 +17,7 @@ struct IcaiChapter: View {
         let open = reader.projectOpen && icai.projects.indices.contains(reader.project)
         let spring = animated ? Animation.spring(response: t.carouselSpring, dampingFraction: t.liftDamping) : nil
         VStack(alignment: .leading, spacing: t.sp12) {
-            ChapterHeader(chapter: .icai, headline: icai.headline, note: icai.note).reveal(0)
+            ChapterHeader(headline: icai.headline, note: icai.note).reveal(0)
             ZStack {
                 carousel(spread: active || !animated ? 1 : 0)
                     .scaleEffect(open ? t.carouselBack : 1)
@@ -95,7 +95,7 @@ private struct ProjectCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: t.sp10) {
-            Text(verbatim: project.course).style(\.label, \.focus).lineLimit(1).minimumScaleFactor(t.tightScale)
+            Text(verbatim: project.course).style(\.groupTitle, \.ink).lineLimit(1).minimumScaleFactor(t.tightScale)
             Text(verbatim: project.title).style(\.section, \.ink).fixedSize(horizontal: false, vertical: true)
             Text(verbatim: project.summary).style(\.body, \.inkMuted).lineSpacing(t.sp2).fixedSize(horizontal: false, vertical: true)
             Bench(project: project, moving: facing)
@@ -131,7 +131,7 @@ private struct ProjectBench: View {
     var body: some View {
         HStack(alignment: .top, spacing: t.sp24) {
             VStack(alignment: .leading, spacing: t.sp12) {
-                Text(verbatim: project.course).style(\.label, \.focus).fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: project.course).style(\.groupTitle, \.ink).fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: project.title).style(\.title, \.ink).fixedSize(horizontal: false, vertical: true)
                 ForEach(project.facts, id: \.self) { fact in
                     VStack(alignment: .leading, spacing: t.sp2) {
@@ -142,7 +142,7 @@ private struct ProjectBench: View {
                 Spacer(minLength: 0)
                 HStack(alignment: .bottom) {
                     if let figure = project.figure {
-                        Figure(figure.value, unit: figure.spacedUnit, caption: figure.caption).foregroundStyle(t.ink)
+                        Figure(figure.value, unit: figure.spacedUnit, caption: figure.caption, captionStyle: \.note).foregroundStyle(t.ink)
                     }
                     Spacer(minLength: t.sp8)
                     Button(close, action: dismiss).buttonStyle(.deskSecondary)

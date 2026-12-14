@@ -11,7 +11,7 @@ struct NextChapter: View {
     var body: some View {
         let next = story.next
         VStack(alignment: .leading, spacing: t.sp16) {
-            ChapterHeader(chapter: .next, headline: next.headline).reveal(0)
+            ChapterHeader(headline: next.headline).reveal(0)
             HStack(spacing: t.sp16) {
                 ForEach(Array(next.goals.enumerated()), id: \.offset) { index, goal in
                     StatCard(title: goal.title, accent: .focus) {

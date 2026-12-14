@@ -14,7 +14,6 @@ struct OpeningChapter: View {
         VStack(alignment: .leading, spacing: t.sp32) {
             HStack(alignment: .bottom, spacing: t.sp24) {
             VStack(alignment: .leading, spacing: t.sp12) {
-                Eyebrow(chapter: .opening).reveal(0)
                 Text(verbatim: story.name).style(\.hero, \.ink).lineLimit(1).minimumScaleFactor(t.tightScale).reveal(1)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { reader.title = $0 }
                 Text(verbatim: opening.line).style(\.lead, \.ink).lineSpacing(t.sp4)
@@ -33,7 +32,7 @@ struct OpeningChapter: View {
                         ForEach(Array(opening.lived.enumerated()), id: \.offset) { index, place in
                             StatCard(title: place.place, accent: .neutral) {
                                 Spacer(minLength: 0)
-                                Figure(place.value, unit: place.unit.map { " \($0)" }, caption: place.caption)
+                                Figure(place.value, unit: place.unit.map { " \($0)" }, caption: place.caption, captionStyle: \.note)
                             }
                             .overlay(RoundedRectangle(cornerRadius: t.radiusCard).strokeBorder(city == place.place ? t.focus : .clear, lineWidth: t.hairline))
                             .onHover { city = $0 ? place.place : city == place.place ? nil : city }

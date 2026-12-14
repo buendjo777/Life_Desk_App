@@ -8,13 +8,13 @@ struct TutoringChapter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: t.sp24) {
-            ChapterHeader(chapter: .tutoring, headline: tutoring.headline).reveal(0)
+            ChapterHeader(headline: tutoring.headline).reveal(0)
             HStack(alignment: .top, spacing: t.sp16) {
                 StatCard(title: tutoring.rail, accent: .focus, tall: true) {
                     Spacer(minLength: 0)
                     HStack(alignment: .top, spacing: t.sp24) {
                         ForEach(tutoring.figures, id: \.self) { figure in
-                            Figure(figure.value, unit: figure.spacedUnit, caption: figure.caption)
+                            Figure(figure.value, unit: figure.spacedUnit, caption: figure.caption, captionStyle: \.note)
                         }
                     }
                 }

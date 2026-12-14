@@ -13,7 +13,7 @@ struct HowItWorks: View {
         let _ = reader.demo.jumps
         VStack(alignment: .leading, spacing: t.sp10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: desk.architectureTitle).style(\.label, \.focus)
+                Text(verbatim: desk.architectureTitle).style(\.groupTitle, \.ink)
                 Spacer()
                 Text(verbatim: desk.architectureNote).style(\.small, \.inkMuted)
             }

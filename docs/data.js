@@ -201,13 +201,13 @@ window.STORY = {
     "rail": "ICAI",
     "headline": "Circuits, biosignals and control: three labs worth opening.",
     "note": "Lab projects from the fourth year at ICAI.",
-    "hint": "← → to turn · Return to open · Esc to close",
+    "hint": "← → to turn, Return to open, Esc to close",
     "openLabel": "Open the bench",
     "closeLabel": "Close",
     "projects": [
       {
         "kind": "ultrasound",
-        "course": "Circuitos Microelectrónicos II · Final project, in a pair · April 2026",
+        "course": "Circuitos Microelectrónicos II, final project in a pair, April 2026",
         "title": "An ultrasonic obstacle detector, stage by stage",
         "summary": "A 40 kHz pulse-echo chain: send a burst, catch the echo, make it readable.",
         "tools": [
@@ -251,7 +251,7 @@ window.STORY = {
       },
       {
         "kind": "biosignal",
-        "course": "Biomedical Signal Processing · 4th year · Taught in English",
+        "course": "Biomedical Signal Processing, 4th year, taught in English",
         "title": "Cleaning real ECG, EMG and EEG",
         "summary": "Three MATLAB practicals on real recordings: find the noise, pick the filter, keep the signal.",
         "tools": [
@@ -294,7 +294,7 @@ window.STORY = {
       },
       {
         "kind": "balance",
-        "course": "Control Digital · 4th year",
+        "course": "Control Digital, 4th year",
         "title": "Controllers for a self-balancing vehicle",
         "summary": "A MATLAB tool that designs PID and deadbeat controllers, then tests them on four models of the loop.",
         "tools": [
@@ -533,7 +533,7 @@ window.STORY = {
       }
     ],
     "architectureTitle": "How it works",
-    "architectureNote": "One writer per file · no tokens in the app",
+    "architectureNote": "One writer per file, no tokens in the app",
     "architecture": [
       {
         "title": "Nightly agents",
@@ -617,14 +617,14 @@ window.STORY = {
     "headline": "An internship from December 2026, then a master's in autumn 2027.",
     "goals": [
       {
-        "title": "Master's",
-        "value": "Autumn 2027",
-        "detail": "A master's towards MedTech and AI applied to medicine."
-      },
-      {
         "title": "Internship",
         "value": "From December 2026",
         "detail": "Until August 2027. Switzerland and Madrid first."
+      },
+      {
+        "title": "Master's",
+        "value": "Autumn 2027",
+        "detail": "A master's towards MedTech and AI applied to medicine."
       }
     ],
     "contactTitle": "Get in touch",
