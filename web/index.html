@@ -1216,7 +1216,7 @@
         const dots = el("div", { class: "said wait", role: "status", "aria-label": "Thinking" }, el("i"), el("i"), el("i"));
         talk.append(dots); talk.scrollTop = talk.scrollHeight;
         try {
-          const response = await fetch(chatAt + "/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, messages: told }), signal: AbortSignal.timeout(40000) });
+          const response = await fetch(chatAt + "/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, messages: told }), signal: AbortSignal.timeout(60000) });
           answer = (await response.json()).text;
         } catch {}
         dots.remove();

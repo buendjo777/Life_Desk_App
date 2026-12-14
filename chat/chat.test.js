@@ -49,7 +49,12 @@ const NOTES = `# Ana
 #### A port that isn't here
 - [x] Tell me about it.
 ## 7. What it should feel like
-> — Hi.
+**A sailor**
+> — Hi, what do you do?
+> — I build boats.
+**Un marin**
+> — Bonjour, que faites-vous ?
+> — Je fais des bateaux.
 `;
 const GUARD = {
   notice: "It can be wrong.", chips: ["What do you do?"], lines: { ports: ["Sailing", "Where do you sail?"], unknown: ["Missing", "What is missing?"] },
@@ -60,10 +65,12 @@ const notes = readNotes(NOTES, GUARD), user = (...said) => said.map((content) =>
 
 test("only ticked, written answers are read, without the notes to self", () => {
   assert.equal(notes.count, 3);
-  for (const gone of ["paint", "story", "Check", "Also:", "part 6", "---"]) assert.ok(!notes.prompt.includes(gone), gone);
+  assert.ok(notes.prompt.endsWith("when they ask: Not ticked / Not written"));
+  for (const gone of ["paint", "a story", "Check", "Also:", "part 6", "---"]) assert.ok(!notes.prompt.includes(gone), gone);
   assert.ok(notes.prompt.includes("If they push: Small ones."));
   assert.ok(readNotes(NOTES, GUARD, { all: true }).prompt.includes("I also paint."));
   assert.deepEqual(notes.hello.chips, [{ q: "What do you do?", a: "I build boats." }]);
+  assert.throws(() => readNotes(NOTES.replace("I build boats.\n", "I sank a boat.\n"), GUARD), /would block.*I sank/);
   assert.throws(() => readNotes(NOTES.replace("[x] **FR :** Je ne", "[ ] **FR :** Je ne"), GUARD), /Missing \(fr\)/);
 });
 
@@ -83,9 +90,11 @@ test("a sheet is added only for the visitor's own place, and the first one stays
   assert.equal(sheetFor(user("I'm from Porto", "and what about Oslo?"), notes).text, "The river.");
   assert.equal(sheetFor(user("Do you sail to Oslo?"), notes), null);
   assert.equal(sheetFor(user("our os is old"), notes), null);
+  assert.ok(!prompt(notes, null, "en", { asked: "Do you sail to Oslo?" }).includes("Tell me about it.") && prompt(notes, null, "en", { asked: "I'm from Bergen" }).includes("Tell me about it."));
   assert.ok(!notes.prompt.includes("fjord"));
   assert.ok(prompt(notes, sheetFor(user("Porto"), notes), "es").includes("The river."));
   assert.ok(prompt(notes, null, "fr").includes("Je ne sais pas."));
+  assert.ok(prompt(notes, null, "fr").includes("Je fais des bateaux.") && !prompt(notes, null, "en").includes("Je fais") && prompt(notes, null, "en").includes("> — I build boats."));
 });
 
 test("nothing invented leaves: numbers, addresses, places and forbidden lines", () => {
@@ -107,10 +116,10 @@ function world(...replies) {
   const db = new DatabaseSync(":memory:"), heard = [];
   db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
   const made = (sql, args = []) => ({ bind: (...a) => made(sql, a), run: async () => db.prepare(sql).run(...args), first: async () => db.prepare(sql).get(...args) ?? null });
-  const env = { SITES: "https://ana.example", MODEL: "gemma", DB: { prepare: (sql) => made(sql), batch: async (list) => { for (const one of list) await one.run(); } },
-    AI: { run: async (_, input) => { heard.push(input); const next = replies.length > 1 ? replies.shift() : replies[0]; if (next instanceof Error) throw next; return { choices: [{ message: { content: next } }] }; } } };
+  const verdicts = [], env = { SITES: "https://ana.example", MODEL: "gemma", DB: { prepare: (sql) => made(sql), batch: async (list) => { for (const one of list) await one.run(); } },
+    AI: { run: async (_, input) => { if (input.messages.at(-1).content.startsWith("REPLY TO CHECK")) return { response: verdicts.shift() ?? "OK" }; heard.push(input); const next = replies.length > 1 ? replies.shift() : replies[0]; if (next instanceof Error) throw next; return { choices: [{ message: { content: next } }] }; } } };
   const ask = (content, { origin = "https://ana.example", from = "192.0.2.1" } = {}) => chat(notes).fetch(new Request("https://chat.example/ask", { method: "POST", headers: { ...(origin && { Origin: origin }), "CF-Connecting-IP": from }, body: JSON.stringify({ id: "12345678", messages: user(content) }) }), env);
-  return { db, env, heard, ask };
+  return { db, env, heard, verdicts, ask };
 }
 
 test("it answers, and keeps the question without the visitor's address", async () => {
@@ -127,6 +136,13 @@ test("a wrong answer gets one more try, then the fixed line in the visitor's lan
   const second = world("I built 47 boats.", "I build boats.");
   assert.equal((await (await second.ask("How many?")).json()).text, "I build boats.");
   assert.equal(second.heard.length, 2);
+  const boast = world("I am a pirate.", "I build boats.");
+  boast.verdicts.push('"I am a pirate"');
+  assert.equal((await (await boast.ask("What do you do?")).json()).text, "I build boats.");
+  assert.match(boast.heard[1].messages[0].content, /said "I am a pirate", which the notes do not say/);
+  const wrongLanguage = world("Je fais des bateaux, et vous ?", "I build boats.");
+  assert.equal((await (await wrongLanguage.ask("What do you do?")).json()).text, "I build boats.");
+  assert.match(wrongLanguage.heard[1].messages[0].content, /was in French, but the visitor writes in English/);
   assert.equal((await (await world("I built 47 boats.").ask("¿Cuántos barcos has hecho?")).json()).text, "Eso no lo sé.");
   assert.equal((await (await world("I like Oslo.").ask("Wo segeln Sie?")).json()).text, "Das behalte ich für mich.");
 });
@@ -141,6 +157,10 @@ test("it stops at the limits and when the free allowance is used up, and one vis
   db.exec(`UPDATE days SET answers = ${LIMITS.perDay}`);
   assert.equal((await (await ask("What do you do?", { from: "192.0.2.3" })).json()).kind, "full");
   assert.equal((await (await world(new Error("4006: you have used up your daily free allocation of 10,000 neurons")).ask("Hi")).json()).kind, "full");
+  LIMITS.wait = 20;
+  const slow = world("Yes.");
+  slow.env.AI.run = () => new Promise(() => {});
+  assert.equal((await (await slow.ask("What do you do?")).json()).kind, "down");
   const down = await (await world(new Error("boom")).ask("Was machen Sie?")).json();
   assert.ok(down.kind === "down" && down.text.endsWith("ana@example.com") && !down.text.includes("boom"));
 });

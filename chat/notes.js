@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { fault, languageOf } from "./chat.js";
 
 const TODO = /\*\*(Check|Needs you):\*\*/;
 const strip = (text) => text.split("\n").filter((line) => !TODO.test(line) && !/^---\s*$/.test(line)).join("\n").replace(/ \(part \d\)/g, "").replace(/\n{3,}/g, "\n\n").trim();
@@ -35,7 +36,7 @@ function fixedLines(part, all) {
 
 export function readNotes(markdown, guard, { all = false } = {}) {
   const part = Object.fromEntries(markdown.split(/^## (?=\d)/m).slice(1).map((p) => [p[0], p.slice(p.indexOf("\n") + 1)]));
-  const answers = entries(part[4], all).filter((a) => a.ready), places = entries(part[6], all).filter((a) => a.ready), said = fixedLines(part[5], all);
+  const every = entries(part[4], all), answers = every.filter((a) => a.ready), open = every.filter((a) => !a.ready).map((a) => a.title), places = entries(part[6], all).filter((a) => a.ready), said = fixedLines(part[5], all);
   const missing = [], find = (title, list = answers) => list.find((a) => a.title === title)?.text ?? (missing.push(title), "");
   const lines = Object.fromEntries(Object.entries(guard.lines).map(([key, [name, question]]) => {
     for (const language of ["es", "fr", "de"]) if (!said[name]?.[language]) missing.push(`${name} (${language})`);
@@ -46,14 +47,20 @@ export function readNotes(markdown, guard, { all = false } = {}) {
     prompt: [
       "# How the conversation opens\n" + strip(part[1]), "# How I talk\n" + strip(part[2]), "# Facts about me\n" + strip(part[3]),
       "# My answers\n" + answers.map((a) => [`Q: ${a.title}${a.about ? ` (${a.about})` : ""}`, `A: ${a.text}`, ...a.more.map((m) => `   ${m}`)].join("\n")).join("\n\n"),
-      "# What it should feel like\n" + strip(part[7]),
-    ].join("\n\n"),
+      open.length ? `# Not answered here\nSay that you don't know and give the email, without guessing, when they ask: ${open.join(" / ")}` : "",
+    ].filter(Boolean).join("\n\n"),
+    // One example chat per language: a model copies the language of any other.
+    samples: Object.fromEntries(part[7].split(/^\*\*.+\*\*\s*$/m).slice(1).map((text) => [languageOf([{ role: "user", content: text }]), strip(text)])),
     words: Object.fromEntries(["es", "fr", "de"].map((language) => [language, Object.entries(said).filter(([, by]) => by[language]).map(([name, by]) => [name, by[language]])])),
     lines, elsewhere: find(guard.elsewhere, places), email: part[3].match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/)[0],
     sheets: places.flatMap((p) => { const key = Object.keys(guard.places).find((name) => p.title.startsWith(name)); return key ? [{ name: p.title, names: guard.places[key], text: p.text }] : []; }),
     guard: { notSheet: guard.notSheet, never: guard.never, names: [...Object.values(guard.places).map((names) => ({ names, line: guard.placesLine })), ...guard.others.map((name) => ({ names: [name], line: guard.placesLine }))] },
     count: answers.length,
   };
+  // The checks must let the person's own words through, also after they edit them.
+  const own = [...answers.flatMap((a) => [a.text, ...a.more]), ...Object.values(notes.words).flat().map(([, text]) => text)].filter((text) => fault(text, notes));
+  own.push(...notes.sheets.filter((s) => fault(s.text, notes, [{ role: "user", content: s.names[0] }], s)).map((s) => s.text));
+  if (own.length) throw new Error("The checks would block these answers: " + own.map((text) => `"${text.slice(0, 70)}..."`).join("; "));
   if (missing.length) throw new Error("Not ready yet. Tick or write these first: " + [...new Set(missing)].join("; "));
   return notes;
 }
