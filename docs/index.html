@@ -1267,6 +1267,11 @@
     go(current + step);
   });
 
+  // ---------- Visitor counter: Cloudflare Web Analytics, free, no cookies. Off while COUNT is empty, and never on a copy of the page elsewhere.
+  // COUNT takes the site's number from the snippet Cloudflare shows (it is public, every page that counts shows it). ABOUT.md has the steps.
+  const COUNT = "", HOME = "buendjo777.github.io";
+  if (COUNT && location.hostname === HOME) document.body.append(el("script", { type: "module", src: "https://static.cloudflareinsights.com/beacon.min.js?token=" + encodeURIComponent(COUNT) }));
+
   // ---------- "Ask me": the chat. chat/ holds the part that answers; the page only shows it, as plain text.
   // It is off until CHAT holds that part's address. On this Mac, scripts/chat.sh try shows it at /?chat.
   const CHAT = "";
@@ -1557,6 +1562,9 @@
 
   applyLook();
   layoutDesk(); layThread();
+  // Anything that changes a chapter's size moves the line with it.
+  const sizes = new ResizeObserver(() => layThread());
+  scenes.forEach((scene) => sizes.observe(scene.querySelector(".content")));
   // The first scene plays its entrance too.
   requestAnimationFrame(() => requestAnimationFrame(() => arrive(0)));
 
