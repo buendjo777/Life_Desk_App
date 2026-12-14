@@ -128,7 +128,6 @@
   #rail { position: fixed; z-index: 3; left: var(--inset); top: 50%; transform: translateY(-50%); width: var(--rail); padding: 10px; border-radius: var(--r-panel); display: flex; flex-direction: column; gap: 4px; }
   #rail button { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-nav); background: none; color: var(--muted); font: 500 14px var(--font); cursor: pointer; text-align: left; transition: background .18s, color .18s; }
   #rail button:hover { background: var(--raised); }
-  #rail button .n { font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
   #rail button[aria-current="true"] { background: var(--selection); color: var(--ink); }
   #rail .track { height: 8px; margin: 8px 10px 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
   #rail .track i { display: block; height: 100%; width: 100%; border-radius: 99px; background: var(--focus); transform-origin: left; transform: scaleX(0); }
@@ -233,9 +232,10 @@
   .result .finding { flex: 1 1 0; min-width: 0; font-weight: 600; }
   .result .btn { align-self: center; }
   /* ICAI: the story turns sideways. Cards stand in depth; the one facing the reader opens into a bench. */
-  .carousel { position: relative; height: 470px; perspective: 1500px; --step: 372px; }
+  /* In a smaller window the three cards shrink together, so none of them slides under the menu. */
+  .carousel { position: relative; height: 470px; perspective: 1500px; --card: clamp(330px, calc((100vw - 212px) / 2.48), 440px); --step: calc(var(--card) * .845); }
   .pcard {
-    position: absolute; left: 50%; top: 50%; width: 440px; height: 400px; margin: -200px 0 0 -220px; padding: 20px;
+    position: absolute; left: 50%; top: 50%; width: var(--card); height: 400px; margin: -200px 0 0 calc(var(--card) / -2); padding: 20px;
     display: flex; flex-direction: column; gap: 10px; cursor: pointer; opacity: calc((2 - var(--dist)) * .62); z-index: calc(10 - var(--dist));
     transform: translateY(calc(var(--away) * 54px)) rotateX(58deg);
     transition: transform .9s cubic-bezier(.25, 1.15, .4, 1), opacity .4s ease-out, filter .4s ease-out, box-shadow .4s;
@@ -244,7 +244,7 @@
   .pcard.facing { opacity: 1; background: var(--raised); box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--line-soft), 0 18px 34px rgba(0, 0, 0, .34); }
   .pcard .ptitle { font-size: 20px; font-weight: 600; letter-spacing: -.2px; line-height: 1.25; }
   .pcard canvas { display: block; width: 100%; height: 118px; margin: auto 0; border-radius: 15px; }
-  .pfoot { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+  .pfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 32px; }
   /* A card on the side shows its title and its picture; the small print waits until it faces the reader. */
   .pcard:not(.facing) .btn { visibility: hidden; }
   .pcard > .muted, .pcard .chip { transition: opacity .4s ease-out; }
@@ -388,7 +388,7 @@
     #rail button:not([aria-current="true"]) .name, #rail .track, #hint { display: none; }
     #rail button { gap: 6px; font-size: 14px; }
     #look .swatch:not([aria-pressed="true"]) { display: none; }
-    #rail button .n { font-size: 12px; }
+    #rail button:not([aria-current="true"])::before { content: ""; width: 14px; height: 2px; border-radius: 2px; background: currentColor; }
     #look { top: 12px; right: 12px; gap: 6px; }
     #look .mode { width: 36px; height: 36px; margin-left: 2px; }
     #look .swatch { width: 22px; height: 22px; }
@@ -415,7 +415,7 @@
     .deep .bench { flex: none; }
     .deep .bench canvas { height: 200px; flex: none; }
     .cfoot .small { display: none; }
-    .pfoot { flex-wrap: wrap; } .pfoot .grow { display: none; }
+    .pfoot .grow { display: none; }
     .pcard canvas { height: 96px; }
     .strip-head .caption { margin-left: 0; }
     .result .btn, .result .figures { align-self: flex-start; }
@@ -524,7 +524,6 @@
 
   // ---------- Chapters
   const chapters = ["opening", "thesis", "icai", "desk", "tutoring", "next"];
-  const number = (i) => String(i + 1).padStart(2, "0");
   function header(headline, note) {
     return el("div", { class: "stack gap8", reveal: 0 },
       el("h2", { class: "headline", text: headline }),
@@ -1147,8 +1146,7 @@
   // ---------- The rail, the keys and the hint
   const rail = document.getElementById("rail");
   const go = (i) => scenes[Math.max(0, Math.min(scenes.length - 1, i))].scrollIntoView();
-  const railButtons = chapters.map((name, i) => el("button", { type: "button", onclick: () => go(i) },
-    el("span", { class: "n", text: number(i) }), el("span", { class: "name", text: story[name].rail })));
+  const railButtons = chapters.map((name, i) => el("button", { type: "button", "aria-label": story[name].rail, onclick: () => go(i) }, el("span", { class: "name", text: story[name].rail })));
   const fill = el("i");
   rail.append(...railButtons, el("div", { class: "track" }, fill));
   const hint = document.getElementById("hint");
@@ -1207,16 +1205,19 @@
     go(current + step);
   });
 
-  // ---------- Visitor counter: Cloudflare Web Analytics, free, no cookies. Off while COUNT is empty, and never on a copy of the page elsewhere.
+  // The counter and the chat work only on the live address: not on a copy of the page, and not inside the Mac app, which sets IN_APP first.
+  const live = location.hostname === "buendjo777.github.io" && !window.IN_APP;
+
+  // ---------- Visitor counter: Cloudflare Web Analytics, free, no cookies. Off while COUNT is empty.
   // COUNT takes the site's number from the snippet Cloudflare shows (it is public, every page that counts shows it). ABOUT.md has the steps.
-  const COUNT = "", HOME = "buendjo777.github.io";
-  if (COUNT && location.hostname === HOME) document.body.append(el("script", { type: "module", src: "https://static.cloudflareinsights.com/beacon.min.js?token=" + encodeURIComponent(COUNT) }));
+  const COUNT = "";
+  if (COUNT && live) document.body.append(el("script", { type: "module", src: "https://static.cloudflareinsights.com/beacon.min.js?token=" + encodeURIComponent(COUNT) }));
 
   // ---------- "Ask me": the chat. chat/ holds the part that answers; the page only shows it, as plain text.
-  // It is off until CHAT holds that part's address. On this Mac, scripts/chat.sh try shows it at /?chat.
-  const CHAT = "";
+  // CHAT is that part's address; empty, the chat is off. On this Mac, scripts/chat.sh try shows it at /?chat.
+  const CHAT = "https://about-jose-chat.buendjo777.workers.dev";
   const trying = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("chat");
-  const chatAt = trying ? location.origin : CHAT;
+  const chatAt = trying ? location.origin : live ? CHAT : "";
   if (chatAt) {
     const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
     const told = [], OFF = "I can't answer right now. My email is in the last chapter.";
@@ -1478,7 +1479,12 @@
     const runs = {
       opening() { const p = at(find(".pulse")), y = p.b - 14, w = p.r - p.l; return [[...beating(p.l + 1, right, y, spread(narrow ? 2 : 3, p.l + w * 0.42, p.l + w * 0.8), narrow ? 42 : 62, narrow ? 120 : 190), [right, high]]]; },
       thesis() { const s = find(".panel.shown #ecg"), box = at(s || find(".lab")), y = s ? box.t + s.offsetHeight * theme.ecg.baseline : box.m; return [[[right, 0], [right, y], [box.r, y]], [[box.l, y], [left, y], [left, high]]]; },
-      icai() { const card = at(find(".pcard.facing")), c = find(".pcard.facing canvas"), y = at(c).t + c.offsetHeight * 0.64; return [[[left, 0], [left, y], [card.l, y]], [[card.r, y], [right, y], [right, high]]]; },
+      // Over the cards, into the top of the one that faces the reader and out below it: the cards at the sides are see-through.
+      icai() {
+        const card = at(find(".pcard.facing")), m = (card.l + card.r) / 2;
+        const over = card.t - Math.min(28, (card.t - at(find(".headline").parentNode).b) / 2), under = card.b + Math.min(28, (at(find(".cfoot")).t - card.b) / 2);
+        return [[[left, 0], [left, over], [m, over], [m, card.t]], [[m, card.b], [m, under], [right, under], [right, high]]];
+      },
       desk() { const boxes = [...scene.querySelectorAll(".box")].map(at), first = boxes[0], last = boxes[boxes.length - 1]; return [[[right, 0], [right, last.m], [last.r, last.m]], [[first.l, first.m], [left, first.m], [left, high]]]; },
       tutoring() { const p = at(find(".pulse")), y = p.b - 14, w = p.r - p.l; return [[[left, 0], ...beating(left, right, y, spread(4, p.l + w * 0.2, p.l + w * 0.8), narrow ? 40 : 56, narrow ? 84 : 170), [right, high]]]; },
       next() { const g = at(find(".goals")), line = at(find(".timeline")), y = line.t + 32; return [[[right, 0], [right, g.t], [left, g.t], [left, y], [line.l, y]]]; },

@@ -4,7 +4,7 @@
 #   scripts/chat.sh sign-in     let Wrangler use the Cloudflare account (once; it opens the browser)
 #   scripts/chat.sh try         the site with the chat, only on this Mac: http://localhost:8789/?chat
 #   scripts/chat.sh try no-ai   the same without Cloudflare, to check the page itself
-# There is no command to publish it: that waits for Jose's say.
+#   scripts/chat.sh live        put the ticked answers online. Run it again after changing them; only with Jose's say
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BASE="$HOME/Library/Application Support/AboutJose"
@@ -28,5 +28,18 @@ case "${1:-}" in
     "$WRANGLER" d1 execute DB --local --yes --file schema.sql > /dev/null
     if [ "$1" = prepare ]; then echo "Ready in $RUN"; exit; fi
     exec "$WRANGLER" dev --ip 127.0.0.1 --port 8789 --assets site --var "SITES:http://localhost:8789" ${MODEL:+--var "MODEL:$MODEL"} ;;
+  live)
+    RUN="$BASE/live"
+    mkdir -p "$RUN"
+    cp chat/*.js chat/schema.sql chat/wrangler.jsonc "$RUN/"
+    node chat/notes.js "$NOTES" "$RUN/notes.json"
+    cd "$RUN"
+    # The database is made once, in Europe. Its number stays out of the repository.
+    find_it() { "$WRANGLER" d1 list --json | python3 -c 'import json, sys; print(next((d["uuid"] for d in json.load(sys.stdin) if d["name"] == "about-jose-chat"), ""))'; }
+    ID="$(find_it)"
+    if [ -z "$ID" ]; then "$WRANGLER" d1 create about-jose-chat --location weur > /dev/null; ID="$(find_it)"; fi
+    sed -i '' "s/\"database_id\": \"about-jose-chat\"/\"database_id\": \"$ID\"/" wrangler.jsonc
+    "$WRANGLER" d1 execute DB --remote --yes --file schema.sql > /dev/null
+    exec "$WRANGLER" deploy ;;
   *) sed -n '2,7p' "$0" | cut -c3-; exit 1 ;;
 esac

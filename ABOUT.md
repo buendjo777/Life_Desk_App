@@ -38,7 +38,7 @@ Cloudflare Web Analytics: free, no card. To turn it on, Jose does this once:
 2. Under **Manage site**, copy the number after `token` in the snippet. It is public: every page that counts shows it.
 3. Put it between the quotes of `const COUNT = ""` in `web/index.html`, run the script and publish.
 
-It counts only on the live address. Ad blockers stop it, so the real number of visits is higher.
+It counts only on the live address, never in the Mac app. Ad blockers stop it, so the real number of visits is higher.
 
 ## Ask the story
 The button at the top right takes a job ad or a question, in English, Spanish or German. For each thing it asks, the answer shows the line of the story that has it, the closest line, or "Not in the story".
@@ -62,11 +62,11 @@ Every chapter, light and dark, at 1440 × 900.
 | Sizes and type only this app uses | `Sources/AboutJose/StoryTheme.swift` |
 | Colours, glass, motion, backdrop (shared with Desk) | `Sources/DeskKit/` |
 | The web page | `web/index.html` (layout and behaviour) and `web/intro.html` (the intro, shared with the app), built into `docs/` |
-| The website's chat, "Ask me" | `chat/` (the part that answers, on Cloudflare's free plan), run with `scripts/chat.sh`. Off until Jose turns it on |
+| The website's chat, "Ask me" | `chat/` (the part that answers, on Cloudflare's free plan), run with `scripts/chat.sh`. On since 14 Dec 2026, only at the live address. After changing the answers: `scripts/chat.sh live` |
 | Tests | `Tests/AboutJoseTests/` |
 
 ## Rules it keeps
 - Nothing invented: every fact comes from Jose's own notes. The ECG trace is drawn by the app and says so.
 - No grade average, no student names, no earnings. Invented ones look real, so Desk's Tutoring and History tabs stay closed in the demo.
 - No third-party packages, no network calls: links open in the browser, https only.
-- One exception, on the website only: "Ask me" sends what a visitor types to `chat/` (DECISIONS 146). The visitor counter would be the second one, also only on the website. The Mac app stays offline.
+- One exception, on the website only: "Ask me" sends what a visitor types to `chat/` (DECISIONS 146 and 158). The visitor counter would be the second one, also only on the website. The Mac app stays offline.
