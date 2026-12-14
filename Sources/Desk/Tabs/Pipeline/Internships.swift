@@ -42,7 +42,8 @@ struct TargetsTable: View {
             } else {
                 let filter = store.targetFilter.flatMap(TargetStatus.init(rawValue:))
                 let rows = filter.map { d.filteredTargets(status: $0) } ?? (all ? d.allTargets : d.applyNow)
-                let shown = min(rows.count, t.listRows + 1 + extra)
+                // This week's ten show in full.
+                let shown = min(rows.count, max(t.listRows + 1, rows.prefix { $0.shortlist != nil && !d.lapsed($0) }.count) + extra)
                 SectionHeader(title: filter.map { "\($0.label) · \(rows.count)" } ?? "Targets") {
                     if filter != nil {
                         Button("Show all") { store.targetFilter = nil }.buttonStyle(.deskSecondary)

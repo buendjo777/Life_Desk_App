@@ -49,7 +49,7 @@ extension Derived {
     /// The status cards count applications: the openings when there are any, else every target.
     func targets(status: TargetStatus) -> [Target] {
         let openings = (data.targets ?? []).filter { $0.list == .applyNow }
-        return (openings.isEmpty ? data.targets ?? [] : openings).filter { $0.status == status }
+        return (openings.isEmpty ? data.targets ?? [] : openings).filter { $0.status == status && !$0.gone }
     }
 
     /// Openings to apply to first, this week's ten on top, then nearest deadline first; then interviews and applications; closed ones last,
