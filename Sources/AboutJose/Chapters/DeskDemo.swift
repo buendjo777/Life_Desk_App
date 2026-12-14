@@ -174,7 +174,7 @@ struct DeskStage: View {
                 progress(shot)
                 VStack(alignment: .leading, spacing: t.sp2) {
                     Text(verbatim: desk.demo.steps[shot.step].text).style(\.bodyStrong, \.ink).lineLimit(1).minimumScaleFactor(t.tightScale)
-                    Text(verbatim: desk.screensNote).style(\.caption, \.inkMuted)
+                    Text(verbatim: desk.screensNote).style(\.note, \.inkMuted)
                 }
             }
             .frame(width: size.width + t.sp4 * 2, alignment: .leading)

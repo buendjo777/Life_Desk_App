@@ -80,15 +80,18 @@ public struct Figure: View {
     @Environment(\.theme) private var t
     let parts: [Part]
     let caption: String
+    let captionStyle: KeyPath<Theme, TextStyle>
 
-    public init(_ value: String, unit: String? = nil, caption: String) {
+    public init(_ value: String, unit: String? = nil, caption: String, captionStyle: KeyPath<Theme, TextStyle> = \.caption) {
         parts = [Part(text: value)] + (unit.map { [Part(text: $0, unit: true)] } ?? [])
         self.caption = caption
+        self.captionStyle = captionStyle
     }
 
     public init(parts: [Part], caption: String) {
         self.parts = parts
         self.caption = caption
+        captionStyle = \.caption
     }
 
     public var body: some View {
@@ -100,7 +103,7 @@ public struct Figure: View {
                 }
             }
             Text(verbatim: caption)
-                .style(\.caption)
+                .style(captionStyle)
                 .opacity(t.captionOpacity)
                 .lineSpacing(t.sp2)
                 .fixedSize(horizontal: false, vertical: true)

@@ -25,9 +25,20 @@ swift run AboutJose
 ```bash
 ./scripts/build-web.sh
 ```
-Writes `docs/`: one static page with the same six chapters, the same words (`about/story.json`) and the same colours (read from the app). It works on a phone. Open `docs/index.html` to read it; nothing to install, no server.
+Writes `docs/`: one static page with the same six chapters, the same words (`about/story.json`) and the same colours (read from the app). It works on a phone. Open `docs/index.html` to read it; nothing to install, no server. (Opened from the folder, the faint scalograms behind the thesis do not show: a browser rule. On the web they do.)
 
 **Live at https://buendjo777.github.io/Life_Desk_App/** (GitHub Pages, branch `main`, folder `/docs`, switched on 14 Nov 2026). To update it: change the words, run the script, commit and push to `main`. A test fails if `docs/` is older than the story.
+
+- **Shared links** show his name, the first line and a picture (`docs/share.jpg`). Without JavaScript the page shows the whole story as plain text. `scripts/web-words.py` writes both from `about/story.json`.
+- **The line:** one heartbeat runs through all six chapters and ends as the timeline. With Reduce Motion it is simply there, and the intro and the particles do not play.
+
+### Visitor counter (off)
+Cloudflare Web Analytics: free, no card. To turn it on, Jose does this once:
+1. In the Cloudflare dashboard open **Web Analytics**, choose **Add a site**, type `buendjo777.github.io`, then **Done**.
+2. Under **Manage site**, copy the number after `token` in the snippet. It is public: every page that counts shows it.
+3. Put it between the quotes of `const COUNT = ""` in `web/index.html`, run the script and publish.
+
+It counts only on the live address. Ad blockers stop it, so the real number of visits is higher.
 
 ## Ask the story
 The button at the top right takes a job ad or a question, in English, Spanish or German. For each thing it asks, the answer shows the line of the story that has it, the closest line, or "Not in the story".
@@ -50,10 +61,12 @@ Every chapter, light and dark, at 1440 × 900.
 | The app | `Sources/AboutJose/` (`Chapters/` has one file per chapter) |
 | Sizes and type only this app uses | `Sources/AboutJose/StoryTheme.swift` |
 | Colours, glass, motion, backdrop (shared with Desk) | `Sources/DeskKit/` |
-| The web page | `web/index.html` (layout and behaviour), built into `docs/` |
+| The web page | `web/index.html` (layout and behaviour) and `web/intro.html` (the intro, shared with the app), built into `docs/` |
+| The website's chat, "Ask me" | `chat/` (the part that answers, on Cloudflare's free plan), run with `scripts/chat.sh`. Off until Jose turns it on |
 | Tests | `Tests/AboutJoseTests/` |
 
 ## Rules it keeps
 - Nothing invented: every fact comes from Jose's own notes. The ECG trace is drawn by the app and says so.
 - No grade average, no student names, no earnings. Invented ones look real, so Desk's Tutoring and History tabs stay closed in the demo.
 - No third-party packages, no network calls: links open in the browser, https only.
+- One exception, on the website only: "Ask me" sends what a visitor types to `chat/` (DECISIONS 146). The visitor counter would be the second one, also only on the website. The Mac app stays offline.

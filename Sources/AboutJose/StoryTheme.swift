@@ -8,6 +8,9 @@ extension Theme {
     var hero: TextStyle { .init(size: 68, weight: .semibold, tracking: -2) }
     var headline: TextStyle { .init(size: 32, weight: .semibold, tracking: -0.8) }
     var lead: TextStyle { .init(size: 21, weight: .regular, tracking: -0.2) }
+    /// A title over a group, and a note or a number's caption. The story uses no small capitals (DECISIONS 148).
+    var groupTitle: TextStyle { .init(size: 13, weight: .semibold) }
+    var note: TextStyle { .init(size: 11.5, weight: .medium) }
     var stepNumber: TextStyle { .init(size: 13, weight: .bold, monoDigits: true) }
 
     // MARK: Layout

@@ -149,7 +149,7 @@ struct Bench: View {
                 Text(verbatim: caption(words)).style(\.small, \.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             picture.frame(maxWidth: .infinity, maxHeight: .infinity)
-            if live { Text(verbatim: words.note).style(\.caption, \.inkMuted) }
+            if live { Text(verbatim: words.note).style(\.note, \.inkMuted) }
         }
     }
 

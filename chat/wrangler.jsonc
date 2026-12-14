@@ -1,0 +1,10 @@
+{
+  // The website's chat on Cloudflare's free plan. scripts/chat.sh copies it next to the private notes and runs it there.
+  "name": "about-jose-chat",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "vars": { "SITES": "https://buendjo777.github.io", "MODEL": "@cf/google/gemma-4-26b-a4b-it" },
+  "ai": { "binding": "AI" },
+  "triggers": { "crons": ["17 3 * * *"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "about-jose-chat", "database_id": "about-jose-chat" }]
+}

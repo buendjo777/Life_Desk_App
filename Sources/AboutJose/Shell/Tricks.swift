@@ -120,7 +120,7 @@ struct PlanTimeline: View {
                 // Today's line goes behind the bars, so it never crosses a word.
                 if now >= start && now <= end {
                     VStack(spacing: t.sp2) {
-                        Text(verbatim: timeline.today).style(\.caption, \.ink).fixedSize()
+                        Text(verbatim: timeline.today).style(\.note, \.ink).fixedSize()
                         Rectangle().fill(t.ink).frame(width: t.stroke, height: t.timelineBar + t.sp16)
                     }
                     .frame(width: t.sp32 + t.sp32)

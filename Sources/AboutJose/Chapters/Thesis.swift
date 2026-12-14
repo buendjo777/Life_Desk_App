@@ -11,7 +11,7 @@ struct ThesisChapter: View {
     var body: some View {
         let station = reader.station
         VStack(alignment: .leading, spacing: t.sp12) {
-            ChapterHeader(chapter: .thesis, headline: thesis.headline, note: thesis.context).reveal(0)
+            ChapterHeader(headline: thesis.headline, note: thesis.context).reveal(0)
             stations.reveal(1)
             Group {
                 switch thesis.stations.indices.contains(station) ? thesis.stations[station].kind : "" {
@@ -70,9 +70,9 @@ struct ThesisChapter: View {
 
     private var result: some View {
         HStack(alignment: .center, spacing: t.sp24) {
-            Text(verbatim: thesis.resultTitle).style(\.label, \.focus)
+            Text(verbatim: thesis.resultTitle).style(\.groupTitle, \.ink)
             ForEach(thesis.figures, id: \.self) { figure in
-                Figure(figure.value, unit: figure.spacedUnit, caption: figure.caption)
+                Figure(figure.value, unit: figure.spacedUnit, caption: figure.caption, captionStyle: \.note)
             }
             Text(verbatim: thesis.finding).style(\.bodyStrong, \.ink).lineSpacing(t.sp2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -100,7 +100,7 @@ private struct SignalStation: View {
                 CountedTabs(items: [.init(id: Rhythm.normal, title: strip.normal), .init(id: Rhythm.af, title: strip.af)], selection: $rhythm)
                 Text(verbatim: rhythm == .normal ? strip.normalNote : strip.afNote).style(\.small, \.ink).lineLimit(1)
                 Spacer(minLength: t.sp8)
-                Text(verbatim: strip.disclaimer).style(\.caption, \.inkMuted).lineLimit(1)
+                Text(verbatim: strip.disclaimer).style(\.note, \.inkMuted).lineLimit(1)
             }
             ECGStrip(rhythm: rhythm).frame(maxHeight: .infinity)
         }
@@ -123,10 +123,10 @@ private struct StationWords: View {
             Text(verbatim: caption).style(\.small, \.inkMuted).lineSpacing(t.sp2).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             HStack(alignment: .top, spacing: t.sp20) {
-                ForEach(figures, id: \.self) { Figure($0.value, unit: $0.spacedUnit, caption: $0.caption) }
+                ForEach(figures, id: \.self) { Figure($0.value, unit: $0.spacedUnit, caption: $0.caption, captionStyle: \.note) }
             }
             .foregroundStyle(t.ink)
-            Text(verbatim: hint).style(\.caption, \.focus)
+            Text(verbatim: hint).style(\.note, \.focus)
         }
         .frame(width: t.labWords, alignment: .leading)
     }
@@ -282,7 +282,7 @@ private struct ClassifierStation: View {
                 Text(verbatim: words.caption).style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: t.sp8) {
-                Text(verbatim: words.baselineTitle).style(\.label, \.focus)
+                Text(verbatim: words.baselineTitle).style(\.groupTitle, \.ink)
                 Text(verbatim: words.baseline).style(\.body, \.ink).lineSpacing(t.sp2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }

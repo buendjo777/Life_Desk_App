@@ -38,17 +38,14 @@ extension View {
     }
 }
 
-/// The top of every scene after the first: its number and name, then the headline.
+/// The top of every scene after the first: the headline, and a note. The rail already says which chapter it is.
 struct ChapterHeader: View {
-    @Environment(Reader.self) private var reader
     @Environment(\.theme) private var t
-    let chapter: Chapter
     let headline: String
     var note: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: t.sp8) {
-            Eyebrow(chapter: chapter)
             Text(verbatim: headline).style(\.headline, \.ink).fixedSize(horizontal: false, vertical: true)
             if let note {
                 Text(verbatim: note).style(\.body, \.inkMuted)
@@ -60,16 +57,6 @@ struct ChapterHeader: View {
     }
 }
 
-/// "02 · Thesis" in the accent.
-struct Eyebrow: View {
-    @Environment(Reader.self) private var reader
-    let chapter: Chapter
-
-    var body: some View {
-        Text(verbatim: "\(chapter.number) · \(reader.story.rail(chapter))").style(\.label, \.focus)
-    }
-}
-
 extension Story.Figure {
     /// A unit that is a word ("years") stands a space away from its number; a sign ("%", "€") does not.
     var spacedUnit: String? {
@@ -77,12 +64,12 @@ extension Story.Figure {
     }
 }
 
-/// A small uppercase title over a group.
+/// A small title over a group.
 struct GroupLabel: View {
     let text: String
 
     var body: some View {
-        Text(verbatim: text).style(\.label, \.inkMuted)
+        Text(verbatim: text).style(\.groupTitle, \.inkMuted)
     }
 }
 

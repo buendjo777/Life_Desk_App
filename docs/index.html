@@ -3,12 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>About Jose</title>
 <link rel="icon" href="icon.png">
-<meta name="description" content="A short story in six chapters: who, the thesis, ICAI, Desk, tutoring, and what comes next.">
+<title>José Alberto Buendía, industrial engineer</title>
+<link rel="canonical" href="https://buendjo777.github.io/Life_Desk_App/">
+<meta name="description" content="Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="José Alberto Buendía">
+<meta property="og:title" content="José Alberto Buendía, industrial engineer">
+<meta property="og:description" content="Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.">
+<meta property="og:url" content="https://buendjo777.github.io/Life_Desk_App/">
+<meta property="og:image" content="https://buendjo777.github.io/Life_Desk_App/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="José Alberto Buendía, above the trace of a heartbeat">
+<meta name="twitter:card" content="summary_large_image">
 <!--
   The web copy of AboutJose. It holds no words and no colours of its own:
   data.js carries about/story.json and the app's own theme (scripts/build-web.sh writes it).
+  The same script fills in the two "words" marks: the link preview, and the story for readers without JavaScript.
   Every sentence is put on the page as plain text.
 -->
 <style>
@@ -33,7 +45,23 @@
   #backdrop::after { background: radial-gradient(48% 26% at 52% calc(92% - var(--rise, 0) * 26%), var(--drift-tide, transparent), transparent 72%); animation: drift-b 37s ease-in-out infinite alternate; }
   @keyframes drift-a { from { transform: translate(-3%, -2%) rotate(-4deg); } to { transform: translate(4%, 3%) rotate(5deg); } }
   @keyframes drift-b { from { transform: translate(3%, 1%) scale(1); } to { transform: translate(-4%, -2%) scale(1.08); } }
-  @media (prefers-reduced-motion: reduce) { #backdrop::before, #backdrop::after { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #backdrop::before, #backdrop::after { animation: none; } .mood, .mood i { transition: none !important; } }
+  /* One mood per chapter: the same colours, lit from somewhere else. The layers only fade into each other. */
+  .mood { position: absolute; inset: 0; opacity: 0; transition: opacity 1.3s ease-in-out; }
+  .mood.on { opacity: 1; }
+  .mood.opening { background: radial-gradient(58% 46% at 24% 26%, var(--mood-cool), transparent 74%); }
+  .mood.thesis { background: linear-gradient(var(--mood-shade), var(--mood-shade)); }
+  .mood.icai { background: radial-gradient(30% 64% at 56% 50%, var(--mood-warm), transparent 78%), linear-gradient(90deg, var(--mood-shade), transparent 34% 78%, var(--mood-shade)); }
+  .mood.desk { background: radial-gradient(44% 52% at 84% 30%, var(--mood-cool), transparent 74%), linear-gradient(var(--mood-shade), var(--mood-shade)); }
+  .mood.tutoring { background: radial-gradient(52% 88% at 2% 44%, var(--mood-warm), transparent 76%), linear-gradient(transparent 46%, var(--mood-shade) 78%); }
+  .mood.next { background: radial-gradient(96% 40% at 54% 106%, var(--mood-dawn), transparent 76%); }
+  /* Behind the thesis, its own scalograms in the palette's accent: the one of the rhythm that is chosen. Real data, very faint. */
+  .mood i { display: none; }
+  @supports (mask-mode: luminance) {
+    .mood i { display: block; position: absolute; inset: 0; opacity: 0; background: var(--focus); transition: opacity .9s ease-in-out;
+      mask-image: var(--scalogram), radial-gradient(78% 74% at 58% 52%, #000 30%, transparent 92%); mask-mode: luminance, alpha; mask-size: 100% 100%; mask-repeat: no-repeat; mask-composite: intersect; }
+    .mood i.on { opacity: var(--mood-real); }
+  }
 
   /* The scenes: one scroll, settling on a whole scene. */
   #pager {
@@ -48,20 +76,26 @@
   }
   .scene > .content { width: 100%; max-width: var(--width); display: flex; flex-direction: column; gap: 16px; }
   .scene.roomy > .content { gap: 24px; }
+  /* The story's line: one heartbeat from under the name to the timeline, through what each chapter already draws. It stands behind the content. */
+  .scene { position: relative; } .scene > .content { position: relative; z-index: 1; }
+  .thread { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: var(--focus); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .thread path { stroke-dasharray: 1 2; stroke-dashoffset: 1.02; }
+  .thread.drawn path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--for) cubic-bezier(.4, 0, .6, 1) var(--from); }
+  body.intro-on .thread path { stroke-dashoffset: 1.02; transition: none; }
+  .pulse { height: 84px; }
 
   /* Pieces of a scene come in one after another when the reader arrives. */
   [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity .25s ease-out, transform .25s ease-out; }
   .scene.active [data-reveal] { opacity: 1; transform: none; transition: opacity .72s ease-out, transform .72s ease-out; transition-delay: calc(var(--i) * 80ms); }
 
   /* Type */
-  .eyebrow { font-size: 10.5px; font-weight: 600; letter-spacing: .9px; text-transform: uppercase; color: var(--focus); }
-  .label { font-size: 10.5px; font-weight: 600; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); }
+  .label { font-size: 13px; font-weight: 600; color: var(--muted); }
   .hero { font-size: clamp(38px, 6.2vw, 68px); font-weight: 600; letter-spacing: -.03em; line-height: 1.05; }
   .headline { font-size: clamp(24px, 3.4vw, 32px); font-weight: 600; letter-spacing: -.025em; line-height: 1.15; }
   .lead { font-size: clamp(17px, 2vw, 21px); letter-spacing: -.2px; line-height: 1.4; max-width: 760px; }
   .muted { color: var(--muted); }
   .small { font-size: 12px; font-weight: 500; }
-  .caption { font-size: 10px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; color: var(--muted); }
+  .caption { font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--muted); }
   .card-title { font-size: 17px; font-weight: 600; }
   .strong { font-weight: 600; }
   .stack { display: flex; flex-direction: column; }
@@ -80,11 +114,10 @@
   .pad16 { padding: 16px; } .pad20 { padding: 20px; }
 
   .stat { padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; overflow: hidden; min-height: 136px; }
-  .stat::after { content: ""; position: absolute; right: -48px; top: -58px; width: 176px; height: 176px; border-radius: 50%; background: var(--shape); pointer-events: none; }
   .figure { display: flex; flex-direction: column; gap: 3px; }
   .figure .value { font-size: 26px; font-weight: 700; letter-spacing: -.4px; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .figure .unit { font-size: 15px; font-weight: 600; letter-spacing: 0; }
-  .figure .caption { color: inherit; opacity: .72; white-space: pre-line; line-height: 1.5; }
+  .figure .caption { white-space: pre-line; }
   .figures { display: flex; gap: 24px; align-items: flex-start; }
 
   .item { display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 6px 12px 6px 9px; border-radius: var(--r-row); background: var(--surface); color: inherit; text-decoration: none; transition: background .18s ease-out; }
@@ -109,7 +142,6 @@
   #rail button:hover { background: var(--raised); }
   #rail button .n { font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
   #rail button[aria-current="true"] { background: var(--selection); color: var(--ink); }
-  #rail button[aria-current="true"] .n { color: var(--focus); }
   #rail .track { height: 8px; margin: 8px 10px 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
   #rail .track i { display: block; height: 100%; width: 100%; border-radius: 99px; background: var(--focus); transform-origin: left; transform: scaleX(0); }
   #look { position: fixed; z-index: 3; top: 16px; right: var(--inset); display: flex; align-items: center; gap: 8px; }
@@ -124,9 +156,13 @@
   /* Chapters */
   .opening-top { gap: 12px; }
   .opening-grid { display: flex; gap: 24px; align-items: flex-start; margin-top: 16px; }
-  .lived { display: flex; gap: 12px; }
-  .lived .stat { flex: 1 1 0; min-height: 214px; }
+  /* Plain facts stand on the page itself, under a hairline; glass is for what can be used. */
+  .fact { flex: 1 1 0; min-width: 0; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; transition: border-color .18s; }
+  .fact .value { font-size: 26px; font-weight: 700; letter-spacing: -.4px; line-height: 1.15; }
+  .lived { display: flex; gap: 24px; }
+  .lived .fact.on { border-color: var(--focus); }
   .languages { width: 330px; flex: none; }
+  .languages .line { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
   .strip-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .strip-head .caption { margin-left: auto; }
   #ecg { display: block; width: 100%; flex: 1 1 auto; min-height: 150px; border-radius: 15px; }
@@ -136,14 +172,14 @@
   .station .head { display: flex; align-items: center; gap: 8px; }
   .station .n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); font-size: 13px; font-weight: 700; }
   .station[aria-pressed="true"] { background: var(--raised); box-shadow: inset 0 0 0 1px var(--focus); }
-  .station[aria-pressed="true"] .n { background: var(--focus); color: var(--on-focus); }
+  .station[aria-pressed="true"] .n { background: var(--primary); color: var(--on-primary); }
   .lab { height: 292px; padding: 16px; }
   .lab > .panel { display: none; height: 100%; gap: 16px; }
   .lab > .panel.shown { display: flex; animation: fade .3s ease-out; }
   @keyframes fade { from { opacity: 0; } }
   .lab .words { width: 250px; flex: none; display: flex; flex-direction: column; gap: 10px; }
   .lab .words .spring { flex: 1 1 auto; }
-  .lab .words .go { font-size: 10px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; color: var(--focus); }
+  .lab .words .go { font-size: 12px; font-weight: 600; color: var(--focus); }
   .intro { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 100; background: #04060D; color-scheme: dark; transition: opacity .25s; }
   .intro.clear { background: none; }
   .intro.gone { opacity: 0; pointer-events: none; }
@@ -180,7 +216,7 @@
   .bar .track i { display: block; height: 100%; border-radius: 99px; background: var(--focus); transition: width .5s cubic-bezier(.25, 1.15, .4, 1); }
   .bar .v { font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
   .bar .chip { justify-self: start; transition: opacity .2s; }
-  .baseline { width: 282px; flex: none; padding: 16px; border-radius: var(--r-row); display: flex; flex-direction: column; gap: 8px; }
+  .baseline { width: 282px; flex: none; padding-left: 8px; display: flex; flex-direction: column; gap: 8px; }
   /* Small tricks */
   .opening-head { display: flex; align-items: flex-end; gap: 24px; }
   .opening-head .stack { flex: 1 1 auto; }
@@ -190,20 +226,22 @@
   .map .halo { fill: var(--focus); opacity: 0; transition: opacity .18s; }
   .map text { fill: var(--muted); font: 500 12px var(--font); transition: fill .18s; }
   .map g.on circle { fill: var(--focus); } .map g.on .halo { opacity: .32; } .map g.on text { fill: var(--ink); }
-  .lived .stat.on { box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--focus); }
   .subject { transform-style: preserve-3d; transition: transform .3s cubic-bezier(.3, 1.3, .5, 1); }
-  .timeline { position: relative; height: 64px; }
-  .timeline .rail, .timeline .span { position: absolute; top: 20px; height: 22px; border-radius: 99px; }
-  .timeline .rail { left: 0; right: 0; background: var(--line); }
-  .timeline .span { background: var(--focus); color: var(--on-focus); font-size: 11.5px; font-weight: 600; padding-left: 10px; line-height: 22px; white-space: nowrap; overflow: hidden; }
+  /* The line ends here as the months ahead: it swells where something is planned and fades into what is not decided yet. */
+  .timeline { position: relative; height: 66px; }
+  .timeline .rail, .timeline .span { position: absolute; border-radius: 99px; background: var(--focus); }
+  .timeline .rail { left: 0; right: 0; top: 31px; height: 2px; background: linear-gradient(90deg, var(--focus) 72%, transparent); }
+  .timeline .span { top: 28px; height: 8px; }
   .timeline .span.open { background: linear-gradient(90deg, var(--focus), transparent); }
-  .timeline .today { position: absolute; top: -4px; width: 64px; margin-left: -32px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .timeline .today i { width: 2px; height: 38px; background: var(--ink); }
+  .timeline .span b { position: absolute; left: 0; top: 14px; font-size: 13px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+  .timeline .today { position: absolute; top: 0; width: 64px; margin-left: -32px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .timeline .today i { width: 2px; height: 20px; background: var(--ink); }
+  .timeline .today .caption { color: var(--ink); }
   .steps { display: flex; gap: 8px; align-items: stretch; }
   .step { flex: 1 1 0; padding: 16px; border-radius: var(--r-row); display: flex; flex-direction: column; gap: 6px; }
   .step .head { display: flex; align-items: center; gap: 8px; }
   .step .n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--focus); color: var(--on-focus); font-size: 13px; font-weight: 700; }
-  .result { display: flex; align-items: center; gap: 24px; }
+  .result { display: flex; align-items: center; gap: 24px; padding: 4px 0; }
   .result .finding { flex: 1 1 0; min-width: 0; font-weight: 600; }
   .result .btn { align-self: center; }
   /* ICAI: the story turns sideways. Cards stand in depth; the one facing the reader opens into a bench. */
@@ -219,7 +257,10 @@
   .pcard .ptitle { font-size: 20px; font-weight: 600; letter-spacing: -.2px; line-height: 1.25; }
   .pcard canvas { display: block; width: 100%; height: 118px; margin: auto 0; border-radius: 15px; }
   .pfoot { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+  /* A card on the side shows its title and its picture; the small print waits until it faces the reader. */
   .pcard:not(.facing) .btn { visibility: hidden; }
+  .pcard > .muted, .pcard .chip { transition: opacity .4s ease-out; }
+  .pcard:not(.facing) > .muted, .pcard:not(.facing) .chip { opacity: 0; }
   .carousel.open .pcard { opacity: .22; filter: blur(6px); pointer-events: none; }
   .deep {
     position: absolute; inset: 0; z-index: 20; padding: 24px; display: flex; gap: 24px; overflow: auto;
@@ -311,26 +352,54 @@
   body.inside #look { z-index: 5; }
   #trail { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
   .tutoring-grid { display: flex; gap: 16px; align-items: stretch; min-height: 214px; }
-  .tutoring-grid > .stat { width: 300px; flex: none; }
+  .tutoring-grid > .years { width: 220px; flex: none; align-self: center; }
   .subjects { flex: 1 1 0; display: flex; gap: 12px; }
   .subject { flex: 1 1 0; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
   .subject .spring { flex: 1 1 auto; }
-  .facts { display: flex; gap: 12px; }
-  .facts .item { flex: 1 1 0; }
-  .goals { display: flex; gap: 16px; }
-  .goals .stat { flex: 1 1 0; min-height: 168px; }
-  .goals .value { font-size: 26px; font-weight: 700; letter-spacing: -.4px; }
+  .facts, .goals { display: flex; gap: 24px; }
+  .goals .fact { border-top-color: transparent; }
   .contact { max-width: 560px; }
   .out { color: var(--muted); font-weight: 700; }
 
   /* Narrow windows and phones: the rail becomes a bar on top, and rows become columns. */
+  /* "Ask me": a pill on every chapter, and the panel it opens. */
+  #ask { position: fixed; z-index: 3; right: var(--inset); bottom: 12px; height: 36px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--focus); color: var(--on-focus); font: 600 13px var(--font); cursor: pointer; }
+  #chat {
+    position: fixed; z-index: 6; right: var(--inset); bottom: 16px; width: 384px; height: min(580px, calc(100vh - 32px)); border-radius: var(--r-panel); overflow: hidden;
+    display: flex; flex-direction: column; background: linear-gradient(var(--raised), var(--raised)), var(--canvas); box-shadow: inset 0 0 0 1px var(--line-soft), 0 18px 34px rgba(0, 0, 0, .34);
+  }
+  #ask[hidden], #chat[hidden], body.inside #ask, body.inside #chat { display: none; }
+  #chat .top { display: flex; align-items: flex-start; gap: 8px; padding: 14px 10px 12px 16px; border-bottom: 1px solid var(--line-soft); }
+  #chat .top > div { flex: 1; }
+  #chat .shut { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--muted); font: 400 20px/1 var(--font); cursor: pointer; }
+  #chat .talk { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  #chat .said { max-width: 88%; padding: 9px 13px; border-radius: 16px; background: var(--tint); white-space: pre-line; overflow-wrap: anywhere; }
+  #chat .said.mine { align-self: flex-end; background: var(--focus); color: var(--on-focus); }
+  #chat .said a { color: inherit; text-decoration: underline; }
+  #chat .more { display: flex; flex-wrap: wrap; gap: 6px; }
+  #chat .tab { text-align: left; }
+  #chat .wait { display: flex; gap: 5px; padding: 14px; }
+  #chat .wait i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: wait 1.2s infinite; }
+  #chat .wait i:nth-child(2) { animation-delay: .15s; } #chat .wait i:nth-child(3) { animation-delay: .3s; }
+  @keyframes wait { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+  #chat form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line-soft); }
+  #chat input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 0; border-radius: 99px; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: 400 14px var(--font); }
+  #chat input:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+  @media (max-width: 900px) {
+    #ask { right: 12px; }
+    /* On a phone it fills what the keyboard leaves free. */
+    #chat { left: 12px; right: 12px; top: 12px; bottom: auto; width: auto; height: calc(var(--seen, 100svh) - 24px); }
+    #chat input { font-size: 16px; }
+  }
   @media (max-width: 900px) {
     body { font-size: 15px; }
     #pager { scroll-snap-type: y proximity; }
     .scene { padding: 84px 16px 40px; align-items: flex-start; scroll-snap-stop: normal; }
     #rail { top: 12px; left: 12px; transform: none; width: auto; flex-direction: row; padding: 6px; gap: 2px; }
     #rail button { height: 32px; padding: 0 9px; }
-    #rail button .name, #rail .track, #hint { display: none; }
+    #rail button:not([aria-current="true"]) .name, #rail .track, #hint { display: none; }
+    #rail button { gap: 6px; font-size: 14px; }
+    #look .swatch:not([aria-pressed="true"]) { display: none; }
     #rail button .n { font-size: 12px; }
     #look { top: 12px; right: 12px; gap: 6px; }
     #look .mode { width: 36px; height: 36px; margin-left: 2px; }
@@ -342,8 +411,10 @@
     .bar { grid-template-columns: 74px 1fr 44px; } .bar .chip { display: none; }
     .opening-head { flex-direction: column; align-items: stretch; } .map { width: 100%; height: 150px; }
     .opening-grid, .desk-grid, .tutoring-grid, .steps, .arch, .facts, .goals, .result, .subjects { flex-direction: column; align-items: stretch; }
-    .lived { flex-wrap: wrap; } .lived .stat { min-height: 136px; flex-basis: 30%; }
-    .languages, .desk-screens, .tutoring-grid > .stat { width: auto; }
+    .lived { gap: 16px; } .pulse { height: 62px; }
+    .pcard:not(.facing) .ptitle { opacity: 0; }
+    .languages, .desk-screens, .tutoring-grid > .years { width: auto; }
+    .tutoring-grid > .years { align-self: flex-start; }
     .arrow { transform: rotate(90deg); }
     .wire { width: auto; height: 44px; } .wire span { left: calc(50% + 16px); right: auto; top: 12px; }
     .way-back { height: auto; margin: 0; } .way-back svg { display: none; }
@@ -362,7 +433,7 @@
     .result .btn, .result .figures { align-self: flex-start; }
     .subject { flex-direction: row; align-items: center; } .subject .spring { display: none; }
   }
-  @media (max-width: 520px) { .lived .stat { flex-basis: 100%; } #rail button { padding: 0 7px; } }
+  @media (max-width: 520px) { #rail button { padding: 0 7px; } }
   @media (prefers-reduced-motion: reduce) {
     #pager { scroll-behavior: auto; }
     [data-reveal], .scene.active [data-reveal] { opacity: 1; transform: none; transition: none; }
@@ -380,7 +451,64 @@
 <div id="look"></div>
 <main id="pager" tabindex="-1"></main>
 <div id="hint" class="small muted" aria-hidden="true"></div>
-<noscript>This page needs JavaScript to show the story.</noscript>
+<noscript>
+<style>
+  html, body { height: auto; } body { overflow: auto; color-scheme: light dark; background: Canvas; color: CanvasText; font-size: 17px; }
+  #backdrop, #pager, #rail, #look, #hint { display: none; }
+  .plain { max-width: 42rem; margin: 0 auto; padding: 3rem 1.5rem; } .plain > * { margin-bottom: 1rem; } .plain h2 { margin-top: 3rem; line-height: 1.2; } .plain h3 { margin-top: 2rem; }
+</style>
+<div class="plain">
+<h1>José Alberto Buendía</h1>
+<p>Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.</p>
+<p>Industrial Technologies Engineering, Electronics. ICAI, Madrid.</p>
+<h2>Lived in</h2>
+<ul><li>Basel, Switzerland: 8 years</li><li>Brussels, Belgium: 3 years</li><li>Madrid, University: ICAI</li></ul>
+<h2>Languages</h2>
+<ul><li>Spanish: Native</li><li>English: Native</li><li>French: B2</li><li>German: C1</li></ul>
+<h2>Can synthetic heartbeats help detect atrial fibrillation? No.</h2>
+<p>Bachelor&#x27;s thesis, done at IIT. The detector works, about 86% accurate on unseen patients; the synthetic heartbeats did not make it better.</p>
+<ul><li>≈86%: Accuracy on unseen patients</li><li>9/10: Thesis grade</li></ul>
+<p>The synthetic data gave no detectable gain. The classifier works; the generated heartbeats did not make it better. That is the result.</p>
+<ul><li>ECG: Ten-second windows, normal or in atrial fibrillation.</li><li>Wavelet transform: Each window becomes an invertible Morlet scalogram.</li><li>WGAN-GP: A Wasserstein GAN learns to generate new scalograms.</li><li>CNN: EfficientNet-B0, fine-tuned to tell atrial fibrillation from normal rhythm.</li></ul>
+<p>Real scalograms from the MIT-BIH AF Database. Time runs left to right, ten seconds; low frequencies at the top. Each spike is a heartbeat: evenly spaced, or not.</p>
+<p>It learned scalogram-like texture, not valid transforms. Inverted and transformed again, real windows agree with themselves at 0.9986; generated ones at 0.9439.</p>
+<p>EfficientNet-B0 under cross-validation grouped by patient: no record is in both training and test. An earlier run reached an accuracy of 0.866.</p>
+<ul><li>Accuracy: 0.854 (real data only), 0.840 (with synthetic data)</li><li>Sensitivity: 0.804 (real data only), 0.714 (with synthetic data)</li><li>Specificity: 0.888 (real data only), 0.925 (with synthetic data)</li><li>F1: 0.816 (real data only), 0.782 (with synthetic data)</li><li>AUC: 0.932 (real data only), 0.928 (with synthetic data)</li></ul>
+<h3>The baseline that won</h3>
+<p>Fourteen R-R interval statistics, with no wavelet transform, reach an AUC of 0.9767 and beat the CNN. Atrial fibrillation is irregular timing, and those statistics measure it directly.</p>
+<p><a href="https://github.com/buendjo777/ecg-timescale-gan">https://github.com/buendjo777/ecg-timescale-gan</a></p>
+<h2>Circuits, biosignals and control: three labs worth opening.</h2>
+<p>Lab projects from the fourth year at ICAI.</p>
+<h3>An ultrasonic obstacle detector, stage by stage</h3>
+<p>Circuitos Microelectrónicos II, final project in a pair, April 2026</p>
+<p>A 40 kHz pulse-echo chain: send a burst, catch the echo, make it readable.</p>
+<ul><li>Burst: NE555 and NE556 timers, a NOR gate and a CMOS driver generate the 40 kHz burst.</li><li>Amplify and filter: A non-inverting amplifier and a Sallen-Key band-pass, Q≈2, on a TL084.</li><li>Detect: A precision full-wave rectifier and a second-order active low-pass follow the envelope.</li></ul>
+<p>NE555, TL084, Sallen-Key</p>
+<h3>Cleaning real ECG, EMG and EEG</h3>
+<p>Biomedical Signal Processing, 4th year, taught in English</p>
+<p>Three MATLAB practicals on real recordings: find the noise, pick the filter, keep the signal.</p>
+<ul><li>ECG: PTB Diagnostic database. FFT spectra, R-peak detection, a healthy patient compared with a cardiac patient.</li><li>EMG: Motion below 20 Hz, 50 Hz mains, artefacts above 150 Hz. Rectification and envelope.</li><li>EEG: Eye, muscle, electrode and mains artefacts. Butterworth, Chebyshev and elliptic filters compared.</li></ul>
+<p>MATLAB, Butterworth, FFT</p>
+<h3>Controllers for a self-balancing vehicle</h3>
+<p>Control Digital, 4th year</p>
+<p>A MATLAB tool that designs PID and deadbeat controllers, then tests them on four models of the loop.</p>
+<ul><li>Design: P, PI, PD and PID controllers, by phase or gain margin.</li><li>Digital: Zero-order-hold discretisation and deadbeat control.</li><li>Test: Four models of the loop: analogue, modified analogue, exact digital and mixed.</li></ul>
+<p>MATLAB, PID, Deadbeat</p>
+<h2>Desk: AI agents turn the inbox and calendar into a morning brief.</h2>
+<p>Cloud agents read the inbox and the calendar every night and write a brief into a private git vault. Desk is the native Mac app that reads it: what is due, what needs a reply, what to confirm. It holds no credentials, renders untrusted text as plain text, and changes nothing without a click.</p>
+<ul><li>Every night, agents read the inbox and the calendar.</li><li>They leave a brief and a run log in a private git vault.</li><li>In the morning, Desk shows what is due.</li><li>An email proposes an interview. Nothing is added until Jose clicks.</li><li>He ticks a task. The agents read that the next night.</li></ul>
+<p><a href="https://github.com/buendjo777/Life_Desk_App">https://github.com/buendjo777/Life_Desk_App</a></p>
+<h2>Four years as an independent tutor in maths, physics and chemistry.</h2>
+<ul><li>Maths: Includes IB Maths IAs.</li><li>Physics</li><li>Chemistry</li></ul>
+<ul><li>IB students: Including their Maths IAs.</li><li>Many nationalities: An international group of students.</li><li>Own client base: Run independently.</li></ul>
+<h2>An internship from December 2026, then a master&#x27;s in autumn 2027.</h2>
+<ul><li>Internship, from December 2026: Until August 2027. Switzerland and Madrid first.</li><li>Master&#x27;s, autumn 2027: A master&#x27;s towards MedTech and AI applied to medicine.</li></ul>
+<h2>Get in touch</h2>
+<p><a href="mailto:josealbertobuendiag@gmail.com">josealbertobuendiag@gmail.com</a></p>
+<p><a href="https://www.linkedin.com/in/jose-alberto-buendia-garcia-90928a347/">linkedin.com/in/jose-alberto-buendia-garcia-90928a347</a></p>
+<p><a href="https://github.com/buendjo777">github.com/buendjo777</a></p>
+</div>
+</noscript>
 
 <script src="data.js"></script>
 <script>
@@ -457,10 +585,8 @@
   // ---------- Chapters
   const chapters = ["opening", "thesis", "icai", "desk", "tutoring", "next"];
   const number = (i) => String(i + 1).padStart(2, "0");
-  function header(name, headline, note) {
-    const i = chapters.indexOf(name);
+  function header(headline, note) {
     return el("div", { class: "stack gap8", reveal: 0 },
-      el("div", { class: "eyebrow", text: number(i) + " · " + story[chapters[i]].rail }),
       el("h2", { class: "headline", text: headline }),
       note ? el("div", { class: "muted", text: note }) : null);
   }
@@ -482,7 +608,7 @@
       map.append(g);
       return g;
     });
-    const cards = o.lived.map((p) => el("div", { class: "glass lifts stat" }, el("div", { class: "card-title", text: p.place }), figure(p)));
+    const cards = o.lived.map((p) => el("div", { class: "fact" }, el("div", { class: "strong", text: p.place }), figure(p)));
     const light = (i) => { dots.forEach((g, j) => g.classList.toggle("on", i === j)); cards.forEach((c, j) => c.classList.toggle("on", i === j)); };
     [...dots, ...cards].forEach((node, k) => {
       const i = k % o.lived.length;
@@ -491,23 +617,22 @@
     return [
       el("div", { class: "opening-head" },
         el("div", { class: "stack opening-top" },
-          el("div", { class: "eyebrow", reveal: 0, text: number(0) + " · " + o.rail }),
           el("h1", { class: "hero", reveal: 1, text: story.name }),
           el("p", { class: "lead", reveal: 2, text: o.line }),
           el("p", { class: "muted", reveal: 3, text: o.degree })),
         map),
+      el("div", { class: "pulse", "aria-hidden": "true" }),
       el("div", { class: "opening-grid" },
         el("div", { class: "stack gap8 grow", reveal: 4 },
           el("div", { class: "label", text: o.livedTitle }),
           el("div", { class: "lived" }, cards)),
         el("div", { class: "stack gap8 languages", reveal: 5 },
           el("div", { class: "label", text: o.languagesTitle }),
-          o.languages.map((l) => el("div", { class: "item" }, el("span", { class: "badge", text: l.code }),
-            el("div", { class: "titles" }, el("span", { class: "title", text: l.name })), el("span", { class: "chip", text: l.level }))))),
+          el("div", {}, o.languages.map((l) => el("div", { class: "line" }, el("span", { class: "strong", text: l.name }), el("span", { class: "muted", text: l.level })))))),
     ];
   }
 
-  let rhythm = "af", drawEcg = () => {};
+  let rhythm = "af", drawEcg = () => {}, layThread = () => {};
   function thesis() {
     const t = story.thesis;
     const note = el("span", { class: "small", text: t.strip.afNote });
@@ -521,7 +646,8 @@
     const signal = el("div", { class: "panel stack gap12" },
       el("div", { class: "strip-head" },
         tabs([{ id: "normal", title: t.strip.normal }, { id: "af", title: t.strip.af }], rhythm, (id) => {
-          rhythm = id; note.textContent = id === "normal" ? t.strip.normalNote : t.strip.afNote; drawEcg();
+          const before = rhythm;
+          rhythm = id; note.textContent = id === "normal" ? t.strip.normalNote : t.strip.afNote; lightUp(); scatter(before); drawEcg();
         }),
         note, el("span", { class: "caption", text: t.strip.disclaimer })),
       canvas);
@@ -573,7 +699,7 @@
     const classifier = el("div", { class: "panel" },
       el("div", { class: "bars" }, tabs([{ id: false, title: c.real }, { id: true, title: c.synthetic }], false, showBars),
         rows.map((r) => r.row), el("div", { class: "spring" }), el("div", { class: "small muted", text: c.caption })),
-      el("div", { class: "glass raised baseline" }, el("div", { class: "eyebrow", text: c.baselineTitle }), el("p", { text: c.baseline })));
+      el("div", { class: "baseline" }, el("div", { class: "card-title", text: c.baselineTitle }), el("p", { text: c.baseline })));
     classifier.querySelector(".bars").lastElementChild.previousElementSibling.style.flex = "1 1 auto";
 
     const panels = { signal, transform, generator, classifier };
@@ -584,15 +710,14 @@
     function choose(k) {
       buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === k)));
       Object.entries(panels).forEach(([kind, panel]) => panel.classList.toggle("shown", kind === t.stations[k].kind));
-      drawEcg();
+      drawEcg(); layThread();
     }
     choose(0);
     return [
-      header("thesis", t.headline, t.context),
+      header(t.headline, t.context),
       el("div", { class: "stations", reveal: 1 }, withArrows(buttons)),
       lab,
-      el("div", { class: "glass lifts pad20 result", reveal: 3 },
-        el("span", { class: "eyebrow", text: t.resultTitle }), figures(t.figures),
+      el("div", { class: "result", reveal: 3, role: "group", "aria-label": t.resultTitle }, figures(t.figures),
         el("p", { class: "finding", text: t.finding }), link(t.repoLabel, t.repoUrl)),
     ];
   }
@@ -693,7 +818,7 @@
       const canvas = el("canvas", { "aria-hidden": "true" });
       previews.push(bench(p.kind, canvas, false));
       return el("div", { class: "glass pcard", role: "button", tabindex: "0", "aria-label": p.title, onclick: () => { if (i === project) openProject(true); else turnProject(i - project); } },
-        el("div", { class: "eyebrow", text: p.course }), el("div", { class: "ptitle", text: p.title }), el("div", { class: "muted", text: p.summary }),
+        el("div", { class: "ptitle", text: p.title }), el("div", { class: "muted", text: p.summary }),
         canvas,
         el("div", { class: "pfoot" }, p.tools.map((tool) => el("span", { class: "chip", text: tool })), el("span", { class: "grow" }), el("span", { class: "btn", text: c.openLabel })));
     });
@@ -738,7 +863,7 @@
         say();
         deep.replaceChildren(
           el("div", { class: "words" },
-            el("div", { class: "eyebrow", text: p.course }), el("div", { class: "dtitle", text: p.title }),
+            el("div", { class: "dtitle", text: p.title }), el("div", { class: "small muted", text: p.course }),
             p.facts.map((f) => el("div", {}, el("div", { class: "strong", text: f.title }), el("div", { class: "small muted", text: f.detail }))),
             el("div", { class: "spring" }),
             el("div", { class: "dfoot" }, p.figure ? figure(p.figure) : el("span"), el("button", { class: "btn quiet", type: "button", text: c.closeLabel, onclick: () => openProject(false) }))),
@@ -772,7 +897,7 @@
     stage.append(...cards, deep);
     place();
     return [
-      header("icai", c.headline, c.note), stage,
+      header(c.headline, c.note), stage,
       el("div", { class: "cfoot", reveal: 2 }, el("div", { class: "dots" }, dots), el("span", { class: "small muted", text: c.hint })),
     ];
   }
@@ -924,7 +1049,7 @@
     const refresh = inside(d, stage, () => shotAt(steps, time()));
     loadDesk = () => { near.forEach((img, i) => { img.src = picture(files[i]); }); refresh(); };
     return [
-      header("desk", d.headline),
+      header(d.headline),
       el("div", { class: "desk-grid" },
         el("div", { class: "desk-words", reveal: 1 },
           el("p", { text: d.summary }), figures(d.figures), el("div", { class: "spring" }),
@@ -932,8 +1057,8 @@
         el("div", { class: "desk-screens", reveal: 2 },
           el("div", { class: "glass screen" }, stage), el("div", { class: "moments" }, bars),
           el("div", { class: "stack" }, say, el("div", { class: "caption", text: d.screensNote })))),
-      el("div", { class: "glass pad16 stack gap12", reveal: 3 },
-        el("div", { class: "arch-head" }, el("span", { class: "eyebrow", text: d.architectureTitle }), el("span", { class: "small muted", text: d.architectureNote })),
+      el("div", { class: "stack gap12", reveal: 3 },
+        el("div", { class: "arch-head" }, el("span", { class: "card-title", text: d.architectureTitle }), el("span", { class: "small muted", text: d.architectureNote })),
         arch, el("div", { class: "way-back small muted" }, back.node, d.loop)),
     ];
   }
@@ -1027,16 +1152,16 @@
   function tutoring() {
     const t = story.tutoring;
     return [
-      header("tutoring", t.headline),
+      header(t.headline),
+      el("div", { class: "pulse", "aria-hidden": "true" }),
       el("div", { class: "tutoring-grid", reveal: 1 },
-        el("div", { class: "glass lifts stat" }, el("div", { class: "card-title", text: t.rail }), figures(t.figures)),
+        el("div", { class: "years" }, figures(t.figures)),
         el("div", { class: "subjects" }, t.subjects.map((s) => tilting(el("div", { class: "glass subject" },
           el("span", { class: "badge" }, icon(s.symbol)), el("div", { class: "spring" }),
           el("div", {}, el("div", { class: "card-title", text: s.name }), s.detail ? el("div", { class: "small muted", text: s.detail }) : null)))))),
       el("div", { class: "stack gap8", reveal: 2 },
         el("div", { class: "label", text: t.factsTitle }),
-        el("div", { class: "facts" }, t.facts.map((f) => el("div", { class: "item" }, el("span", { class: "badge" }, icon(f.symbol)),
-          el("div", { class: "titles" }, el("span", { class: "title", text: f.title }), el("span", { class: "small muted", text: f.detail })))))),
+        el("div", { class: "facts" }, t.facts.map((f) => el("div", { class: "fact" }, el("span", { class: "strong", text: f.title }), el("span", { class: "muted", text: f.detail }))))),
     ];
   }
 
@@ -1045,21 +1170,19 @@
     const month = (text) => { const [y, m] = text.split("-").map(Number); return y * 12 + m - 1; };
     const start = month(tl.from), end = Math.max(month(tl.to), start + 1), pct = (v) => (v - start) / (end - start) * 100 + "%";
     const box = el("div", { class: "timeline", reveal: 2, role: "img", "aria-label": tl.spans.map((x) => x.label).join(", ") }, el("span", { class: "rail" }));
-    // Today's line goes behind the bars, so it never crosses a word.
     const d = new Date(), now = d.getFullYear() * 12 + d.getMonth() + (d.getDate() - 1) / 30;
     if (now >= start && now <= end) box.append(el("span", { class: "today", style: "left:" + pct(now) }, el("span", { class: "caption", text: tl.today }), el("i")));
-    tl.spans.forEach((x) => box.append(el("span", { class: "span" + (x.open ? " open" : ""), text: x.label,
-      style: "left:" + pct(month(x.from)) + ";width:calc(" + ((month(x.to) - month(x.from)) / (end - start) * 100) + "% - 2px)" })));
+    tl.spans.forEach((x) => box.append(el("span", { class: "span" + (x.open ? " open" : ""),
+      style: "left:" + pct(month(x.from)) + ";width:calc(" + ((month(x.to) - month(x.from)) / (end - start) * 100) + "% - 6px)" }, el("b", { text: x.label }))));
     return box;
   }
 
   function next() {
     const n = story.next;
     return [
-      header("next", n.headline),
-      el("div", { class: "goals", reveal: 1 }, n.goals.map((g) => el("div", { class: "glass lifts stat" },
-        el("div", { class: "card-title", text: g.title }),
-        el("div", {}, el("div", { class: "value", text: g.value }), el("div", { text: g.detail }))))),
+      header(n.headline),
+      el("div", { class: "goals", reveal: 1 }, n.goals.map((g) => el("div", { class: "fact" },
+        el("div", { class: "strong", text: g.title }), el("div", { class: "value", text: g.value }), el("div", { class: "muted", text: g.detail })))),
       timeline(n.timeline),
       el("div", { class: "stack gap8 contact", reveal: 3 },
         el("div", { class: "label", text: n.contactTitle }),
@@ -1118,7 +1241,8 @@
     railButtons.forEach((button, j) => button.setAttribute("aria-current", String(j === i)));
     moveDrop(i);
     hint.style.opacity = i === scenes.length - 1 ? 0 : 1;
-    drawEcg(); drawIcai(); drawDesk();
+    threads[i].classList.add("drawn");
+    lightUp(); drawEcg(); drawIcai(); drawDesk();
   }
   document.addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(event.target.tagName) && event.key === " ") return;
@@ -1143,6 +1267,78 @@
     go(current + step);
   });
 
+  // ---------- Visitor counter: Cloudflare Web Analytics, free, no cookies. Off while COUNT is empty, and never on a copy of the page elsewhere.
+  // COUNT takes the site's number from the snippet Cloudflare shows (it is public, every page that counts shows it). ABOUT.md has the steps.
+  const COUNT = "", HOME = "buendjo777.github.io";
+  if (COUNT && location.hostname === HOME) document.body.append(el("script", { type: "module", src: "https://static.cloudflareinsights.com/beacon.min.js?token=" + encodeURIComponent(COUNT) }));
+
+  // ---------- "Ask me": the chat. chat/ holds the part that answers; the page only shows it, as plain text.
+  // It is off until CHAT holds that part's address. On this Mac, scripts/chat.sh try shows it at /?chat.
+  const CHAT = "";
+  const trying = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("chat");
+  const chatAt = trying ? location.origin : CHAT;
+  if (chatAt) {
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
+    const told = [], OFF = "I can't answer right now. My email is in the last chapter.";
+    const LINK = /(https?:\/\/[^\s)]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b(?:[\w-]+\.)+(?:com|org|io)\/[^\s)]+)/;
+    let hello = null, busy = false;
+    const notice = el("div", { class: "small muted" }), more = el("div", { class: "more" });
+    const talk = el("div", { class: "talk", role: "log", "aria-live": "polite", tabindex: "0", "aria-label": "Conversation" });
+    const box = el("input", { type: "text", maxlength: 500, autocomplete: "off", enterkeyhint: "send", placeholder: "Ask me anything", "aria-label": "Your question" });
+    const pill = el("button", { id: "ask", type: "button", text: "Ask me", onclick: () => show(true) });
+    const panel = el("section", { id: "chat", role: "dialog", "aria-label": "Ask me", hidden: "", onkeydown: (e) => { e.stopPropagation(); if (e.key === "Escape") show(false); } },
+      el("div", { class: "top" }, el("div", {}, el("div", { class: "card-title", text: "Ask me" }), notice),
+        el("button", { class: "shut", type: "button", "aria-label": "Close", text: "\u00d7", onclick: () => show(false) })),
+      talk, el("form", { onsubmit: (e) => { e.preventDefault(); more.remove(); ask(box.value.trim()); } }, box, el("button", { class: "btn", text: "Send" })));
+    document.body.append(pill, panel);
+
+    function say(text, mine) {
+      const parts = mine ? [text] : text.split(LINK).flatMap((part, i) => {
+        if (i % 2 === 0) return part;
+        const bare = part.replace(/[.,;:!?]+$/, ""), mail = bare.includes("@");
+        return [el("a", { href: mail ? "mailto:" + bare : bare.replace(/^(?!https?:)/, "https://"), target: mail ? null : "_blank", rel: "noopener", text: bare }), part.slice(bare.length)];
+      });
+      const line = el("div", { class: "said" + (mine ? " mine" : "") }, parts);
+      talk.append(line);
+      // An answer that names a chapter gets a button that goes there.
+      const chapter = mine || !/chapter|chapitre|cap[i\u00ed]tulo|kapitel/i.test(text) ? -1 : chapters.findIndex((name) => new RegExp("\\b" + story[name].rail + "\\b").test(text));
+      if (chapter >= 0) talk.append(el("button", { class: "tab", type: "button", text: "Go to " + story[chapters[chapter]].rail, onclick: () => go(chapter) }));
+      if (more.isConnected) talk.append(more);
+      // A long answer is read from its top.
+      talk.scrollTop = mine ? talk.scrollHeight : Math.max(0, line.offsetTop - talk.offsetTop - 60);
+    }
+    async function ask(text, ready) {
+      if (!text || busy) return;
+      busy = true; box.value = "";
+      say(text, true); told.push({ role: "user", content: text });
+      let answer = ready;
+      if (!answer) {
+        const dots = el("div", { class: "said wait", role: "status", "aria-label": "Thinking" }, el("i"), el("i"), el("i"));
+        talk.append(dots); talk.scrollTop = talk.scrollHeight;
+        try {
+          const response = await fetch(chatAt + "/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, messages: told }), signal: AbortSignal.timeout(60000) });
+          answer = (await response.json()).text;
+        } catch {}
+        dots.remove();
+      }
+      say(answer || OFF);
+      if (answer) told.push({ role: "assistant", content: answer });
+      busy = false;
+    }
+    async function show(open) {
+      panel.hidden = !open; pill.hidden = open;
+      (open ? box : pill).focus();
+      if (!open || hello) return;
+      try { hello = await (await fetch(chatAt + "/hello")).json(); } catch { say(OFF); return; }
+      notice.textContent = hello.notice;
+      say(hello.greeting); told.push({ role: "assistant", content: hello.greeting });
+      more.append(...hello.chips.map((chip) => el("button", { class: "tab", type: "button", text: chip.q, onclick: (e) => { if (!busy) { e.currentTarget.remove(); ask(chip.q, chip.a); } } })));
+      talk.append(more);
+    }
+    const seen = window.visualViewport;
+    seen?.addEventListener("resize", () => panel.style.setProperty("--seen", seen.height + "px"));
+  }
+
   // ---------- The look: three colourways, light or dark, all from the app's own theme
   const store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } }, set(key, value) { try { localStorage.setItem(key, value); } catch {} } };
   const system = window.matchMedia("(prefers-color-scheme: dark)");
@@ -1152,11 +1348,12 @@
   const css = (c, alpha) => "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (alpha == null ? c[3] : alpha) + ")";
   let colors = null;
 
-  const look = document.getElementById("look");
+  const look = document.getElementById("look"), narrow = window.matchMedia("(max-width: 900px)");
   const swatches = theme.order.map((id) => {
     const core = el("i");
     return el("button", { class: "swatch", type: "button", title: theme.palettes[id].title, "aria-label": "Colours: " + theme.palettes[id].title,
-      onclick: () => { palette = id; store.set("palette", id); applyLook(); } }, core);
+      // A narrow window shows only the current colours: a tap there goes to the next ones.
+      onclick: () => { palette = narrow.matches ? theme.order[(theme.order.indexOf(id) + 1) % theme.order.length] : id; store.set("palette", palette); applyLook(); } }, core);
   });
   const mode = el("button", { class: "mode", type: "button", onclick: () => { chosen = scheme() === "dark" ? "light" : "dark"; store.set("scheme", chosen); applyLook(); } });
   look.append(...swatches, mode);
@@ -1167,7 +1364,7 @@
     const set = (name, value) => root.setProperty("--" + name, value);
     for (const [name, key] of Object.entries({ canvas: "canvas", surface: "surface", raised: "raised", line: "line", edge: "edge", ink: "ink", muted: "muted",
       focus: "focus", "on-focus": "onFocus", selection: "selection", primary: "primary", "on-primary": "onPrimary", control: "control",
-      "control-ink": "controlInk", floating: "floating", good: "good", tint: "tint", "tint-focus": "tintFocus", "tint-caution": "tintCaution", shape: "shape" })) set(name, css(colors[key]));
+      "control-ink": "controlInk", floating: "floating", good: "good", tint: "tint", "tint-focus": "tintFocus", "tint-caution": "tintCaution" })) set(name, css(colors[key]));
     set("edge-soft", css(colors.edge, colors.edge[3] * 0.55));
     set("line-soft", css(colors.line, colors.line[3] * 0.6));
     document.documentElement.style.colorScheme = scheme();
@@ -1185,10 +1382,17 @@
 
   // ---------- The backdrop: the tide is how far the reader is through the story
   const backdrop = document.getElementById("backdrop");
+  const moods = chapters.map((name) => el("div", { class: "mood " + name }));
+  const waves = ["normal", "af"].map((name, i) => el("i", { "data-rhythm": name, style: "--scalogram:url(thesis/" + story.thesis.transform.images[i] + ".jpg)" }));
+  moods[chapters.indexOf("thesis")].append(...waves);
+  backdrop.append(...moods);
+  const lightUp = () => { moods.forEach((mood, i) => mood.classList.toggle("on", i === current)); waves.forEach((wave) => wave.classList.toggle("on", wave.dataset.rhythm === rhythm)); };
   let progress = 0;
   function paint() {
     if (!colors) return;
-    const tide = theme.tideStart + (1 - theme.tideStart) * progress;
+    // The tide keeps low while the chapters have their own light, and comes in at the end.
+    const tide = theme.tideStart + (1 - theme.tideStart) * Math.pow(progress, 2.2), dark = scheme() === "dark";
+    for (const [name, colour] of Object.entries({ cool: css(colors.auroraCool, dark ? 0.34 : 0.3), warm: css(colors.focus, dark ? 0.15 : 0.16), shade: css(colors.canvas, dark ? 0.5 : 0.45), dawn: css(colors.focus, dark ? 0.2 : 0.18), real: dark ? 0.2 : 0.16 })) backdrop.style.setProperty("--mood-" + name, colour);
     const glow = (c, alpha, x, y, rx, ry) => "radial-gradient(" + rx + " " + ry + " at " + x + " " + y + "," + css(c, alpha) + "," + css(c, 0) + ")";
     const mix = (a, b) => a + (b - a) * tide;
     const high = 46 + 16 * tide, core = 14 + 6 * tide;
@@ -1240,6 +1444,30 @@
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   const ecg = document.getElementById("ecg");
   let frame = 0;
+  // Choosing the other rhythm takes the trace apart into dots, and they settle as the new one.
+  const MORPH = 1000, soft = (v) => { v = Math.min(Math.max(v, 0), 1); return v * v * (3 - 2 * v); };
+  let morph = null;
+  function scatter(before) {
+    if (still.matches || before === rhythm || !ecg.clientWidth) return;
+    const dots = Array.from({ length: Math.round(Math.min(ecg.clientWidth, 760)) }, () => {
+      const turn = Math.random() * 2 * Math.PI, far = Math.pow(Math.random(), 1.5);
+      return { x: Math.cos(turn) * far * 60, y: Math.sin(turn) * far * 74, late: Math.random() * 0.2, size: 1.2 + Math.random() * 1.4 };
+    });
+    morph = { before, since: performance.now(), dots };
+  }
+  // Points at even steps along a trace, so a tall spike gets as many dots as it is long.
+  function along(points, count) {
+    const reach = [0];
+    for (let i = 1; i < points.length; i++) reach.push(reach[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+    const out = [];
+    for (let k = 0, i = 1; k < count; k++) {
+      const at = reach[reach.length - 1] * k / (count - 1);
+      while (i < points.length - 1 && reach[i] < at) i++;
+      const share = (at - reach[i - 1]) / (reach[i] - reach[i - 1] || 1);
+      out.push([points[i - 1][0] + (points[i][0] - points[i - 1][0]) * share, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * share]);
+    }
+    return out;
+  }
   function strip(time) {
     const ratio = window.devicePixelRatio || 1, width = ecg.clientWidth, height = ecg.clientHeight;
     if (!width || !colors) return;
@@ -1254,12 +1482,25 @@
     for (let x = -(time % e.grid) * perSecond; x < width; x += square) { g.moveTo(x, 0); g.lineTo(x, height); }
     for (let y = square; y < height; y += square) { g.moveTo(0, y); g.lineTo(width, y); }
     g.strokeStyle = css(colors.line); g.lineWidth = 1; g.stroke();
-    g.beginPath();
-    for (let x = 0; x <= width; x += 1) {
-      const y = height * e.baseline - value(rhythm, time + x / perSecond) * height * e.gain;
-      if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    // Both ends rest on the baseline, where the story's line comes in and goes on.
+    const trace = (name) => { const points = []; for (let x = 0; x <= width; x += 1) points.push([x, height * e.baseline - value(name, time + x / perSecond) * soft(Math.min(x, width - x) / 30) * height * e.gain]); return points; };
+    const line = (points, alpha) => {
+      if (alpha <= 0) return;
+      g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+      g.globalAlpha = alpha; g.strokeStyle = css(colors.focus); g.lineWidth = 2; g.lineJoin = g.lineCap = "round"; g.stroke(); g.globalAlpha = 1;
+    };
+    const part = morph ? (performance.now() - morph.since) / MORPH : 1, fresh = trace(rhythm);
+    if (part >= 1) { morph = null; line(fresh, 1); }
+    else {
+      const old = trace(morph.before), from = along(old, morph.dots.length), to = along(fresh, morph.dots.length);
+      line(old, 1 - soft(part / 0.14)); line(fresh, soft((part - 0.84) / 0.16));
+      g.beginPath();
+      morph.dots.forEach((dot, i) => {
+        const way = soft((part - dot.late) / 0.74), out = Math.sin(Math.PI * way);
+        g.rect(from[i][0] + (to[i][0] - from[i][0]) * way + dot.x * out, from[i][1] + (to[i][1] - from[i][1]) * way + dot.y * out, dot.size, dot.size);
+      });
+      g.globalAlpha = Math.min(soft(part / 0.1), 1 - soft((part - 0.88) / 0.12)); g.fillStyle = css(colors.focus); g.fill(); g.globalAlpha = 1;
     }
-    g.strokeStyle = css(colors.focus); g.lineWidth = 2; g.lineJoin = g.lineCap = "round"; g.stroke();
     // A tick under every spike: evenly spaced, or not.
     g.beginPath();
     const span = period(rhythm);
@@ -1277,10 +1518,53 @@
     frame = requestAnimationFrame(loop);
   };
   document.addEventListener("visibilitychange", () => { drawEcg(); drawIcai(); drawDesk(); });
-  window.addEventListener("resize", () => { paint(); drawEcg(); drawIcai(); layoutDesk(); });
+  window.addEventListener("resize", () => { paint(); drawEcg(); drawIcai(); layoutDesk(); layThread(); });
+
+  // ---------- The story's line. It comes down one side of a chapter, goes through what the chapter draws, and leaves down the other side,
+  // where the next chapter picks it up: the ECG strip, the facing lab, the circuit, four beats for four years, and the timeline.
+  const threads = scenes.map((scene) => { const root = document.createElementNS(NS, "svg"); root.setAttribute("class", "thread"); root.setAttribute("aria-hidden", "true"); scene.prepend(root); return root; });
+  layThread = () => scenes.forEach((scene, i) => {
+    const find = (what) => scene.querySelector(what), high = scene.offsetHeight, room = window.innerWidth > 900 ? 16 : 8;
+    // Where a piece stands once its entrance is over: offsets do not see the movement.
+    const at = (node) => { let l = 0, t = 0; for (let n = node; n && n !== scene; n = n.offsetParent) { l += n.offsetLeft; t += n.offsetTop; } return { l, t, r: l + node.offsetWidth, b: t + node.offsetHeight, m: t + node.offsetHeight / 2 }; };
+    const body = at(find(".content")), left = body.l - room, right = body.r + room;
+    // A still line from x to x with beats on it, the same made-up normal rhythm as the strip.
+    const beating = (from, to, y, centres, tall, perSecond) => {
+      const points = [[from, y]];
+      for (const centre of centres) for (let s = -0.26; s <= 0.4; s += 0.008) points.push([centre + s * perSecond, y - value("normal", s + RHYTHMS.normal[0] * 4) * soft(Math.min(s + 0.26, 0.4 - s) / 0.05) * tall, true]);
+      return [...points, [to, y]];
+    };
+    const narrow = window.innerWidth <= 900, spread = (n, from, to) => Array.from({ length: n }, (_, k) => from + (to - from) * (n > 1 ? k / (n - 1) : 0.5));
+    const runs = {
+      opening() { const p = at(find(".pulse")), y = p.b - 14, w = p.r - p.l; return [[...beating(p.l + 1, right, y, spread(narrow ? 2 : 3, p.l + w * 0.42, p.l + w * 0.8), narrow ? 42 : 62, narrow ? 120 : 190), [right, high]]]; },
+      thesis() { const s = find(".panel.shown #ecg"), box = at(s || find(".lab")), y = s ? box.t + s.offsetHeight * theme.ecg.baseline : box.m; return [[[right, 0], [right, y], [box.r, y]], [[box.l, y], [left, y], [left, high]]]; },
+      icai() { const card = at(find(".pcard.facing")), c = find(".pcard.facing canvas"), y = at(c).t + c.offsetHeight * 0.64; return [[[left, 0], [left, y], [card.l, y]], [[card.r, y], [right, y], [right, high]]]; },
+      desk() { const boxes = [...scene.querySelectorAll(".box")].map(at), first = boxes[0], last = boxes[boxes.length - 1]; return [[[right, 0], [right, last.m], [last.r, last.m]], [[first.l, first.m], [left, first.m], [left, high]]]; },
+      tutoring() { const p = at(find(".pulse")), y = p.b - 14, w = p.r - p.l; return [[[left, 0], ...beating(left, right, y, spread(4, p.l + w * 0.2, p.l + w * 0.8), narrow ? 40 : 56, narrow ? 84 : 170), [right, high]]]; },
+      next() { const g = at(find(".goals")), line = at(find(".timeline")), y = line.t + 32; return [[[right, 0], [right, g.t], [left, g.t], [left, y], [line.l, y]]]; },
+    };
+    let since = 0;
+    threads[i].replaceChildren(...runs[chapters[i]]().map((points) => {
+      let d = "M" + points[0][0] + " " + points[0][1];
+      points.slice(1).forEach(([x, y, sharp], k) => {
+        const before = points[k], after = points[k + 2];
+        if (!after || sharp) { d += "L" + x.toFixed(1) + " " + y.toFixed(1); return; }
+        const come = Math.hypot(x - before[0], y - before[1]) || 1, go = Math.hypot(after[0] - x, after[1] - y) || 1, r = Math.min(22, come / 2, go / 2);
+        d += "L" + (x - (x - before[0]) / come * r) + " " + (y - (y - before[1]) / come * r) + "Q" + x + " " + y + " " + (x + (after[0] - x) / go * r) + " " + (y + (after[1] - y) / go * r);
+      });
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d); path.setAttribute("pathLength", 1);
+      const lasts = still.matches ? 0 : path.getTotalLength() / 1500;
+      path.style.setProperty("--from", since.toFixed(2) + "s"); path.style.setProperty("--for", lasts.toFixed(2) + "s"); since += lasts;
+      return path;
+    }));
+  });
 
   applyLook();
-  layoutDesk();
+  layoutDesk(); layThread();
+  // Anything that changes a chapter's size moves the line with it.
+  const sizes = new ResizeObserver(() => layThread());
+  scenes.forEach((scene) => sizes.observe(scene.querySelector(".content")));
   // The first scene plays its entrance too.
   requestAnimationFrame(() => requestAnimationFrame(() => arrive(0)));
 
@@ -1320,11 +1604,11 @@
         const long = Math.hypot(b.x - a.x, b.y - a.y), wide = 26 * young;
         for (; gap < long; gap += 9) {
           const x = a.x + (b.x - a.x) * gap / long, y = a.y + (b.y - a.y) * gap / long, soft = ink.createRadialGradient(x, y, 0, x, y, wide);
-          soft.addColorStop(0, css(colour, 0.11 * young)); soft.addColorStop(1, css(colour, 0));
+          soft.addColorStop(0, css(colour, 0.06 * young)); soft.addColorStop(1, css(colour, 0));
           ink.fillStyle = soft; ink.fillRect(x - wide, y - wide, wide * 2, wide * 2);
         }
         gap -= long;
-        ink.strokeStyle = css(colour, 0.85 * young); ink.lineWidth = 6 * young;
+        ink.strokeStyle = css(colour, 0.45 * young); ink.lineWidth = 3 * young;
         ink.beginPath(); ink.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2); ink.quadraticCurveTo(b.x, b.y, (b.x + c.x) / 2, (b.y + c.y) / 2); ink.stroke();
       }
       frame = requestAnimationFrame(draw);
