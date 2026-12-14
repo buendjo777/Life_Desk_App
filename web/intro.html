@@ -8,23 +8,30 @@
      0–2.8 s   a low, fast flight along ten seconds of a real normal-rhythm scalogram, as terrain
      2.8–3.1 s the terrain drops flat into one coral line
      3.1–4.4 s the word rises out of the line in liquid metal (Paper Shaders), wild, then calm
-     4.4–5 s   it shrinks onto the first word of the Opening's title as the page turns clear; the host plays the Opening's entrance now
+     4.4–5 s   the line parts and takes the dark with it, up and down, so the story opens from the line; the word shrinks onto the first
+               word of the Opening's title, and the host plays the Opening's entrance now
      It tells the host { aim: true } shortly before it leaves, { reveal: true } at 4.4 s and { done: true } at the end, by postMessage and
      webkit.messageHandlers.intro. To { aim: true } the host answers { title: [x, y, width, height] }, in pixels.
      Any click, key, scroll or touch skips to the end. With Reduce Motion it does not play at all.
      Words and picture: window.INTRO = { line, word, image, coral } if the host set it; else window.STORY (data.js) and INTRO_IMAGE (intro-image.js). -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; }
-  body { background: #04060D; transition: background-color .55s ease; font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", sans-serif; color: #B9C2D9; -webkit-font-smoothing: antialiased; cursor: default; user-select: none; }
-  body.clear { background-color: rgba(4, 6, 13, 0); }
+  body { background: #04060D; font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", sans-serif; color: #B9C2D9; -webkit-font-smoothing: antialiased; cursor: default; user-select: none; }
   #terrain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   /* The word: as wide as it can be without passing half the window's height. --ground is the line it rises from and stands on, set so the word ends up centred. */
   body { --wide: min(72vw, calc(52vh * var(--shape, 2.4))); --high: calc(var(--wide) / var(--shape, 2.4)); --ground: calc(50vh + var(--high) * .4); }
+  /* The dark over the story: two halves that meet at the line. */
+  .half { position: absolute; left: 0; right: 0; background: #04060D; transition: transform .66s cubic-bezier(.66, 0, .2, 1); }
+  #upper { top: 0; height: var(--ground); }
+  #lower { top: var(--ground); bottom: 0; }
+  body.clear { background: none; }
+  .clear #upper { transform: translateY(-100%); box-shadow: inset 0 -2px 0 var(--coral); }
+  .clear #lower { transform: translateY(100%); box-shadow: inset 0 2px 0 var(--coral); }
+  .clear #line { display: none; }
   #caption { position: absolute; left: 6vw; bottom: 7vh; transition: opacity .25s; }
   #count { display: block; color: #fff; font-size: clamp(40px, 5.4vw, 88px); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
   #line { position: absolute; left: 0; right: 0; top: var(--ground); height: 2px; margin-top: -1px; transform: scaleX(0); opacity: 0; transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
   #line.on { transform: none; opacity: 1; }
-  #line.off { opacity: 0; transition: opacity .5s; }
   #well { position: absolute; left: calc(50% - var(--wide) / 2); width: var(--wide); height: var(--high); bottom: calc(100vh - var(--ground)); overflow: hidden; }
   #word { position: absolute; inset: 0; transform: translateY(102%); }
   #word.up { transform: translateY(var(--foot, 0%)); transition: transform 1.1s cubic-bezier(.3, 1.45, .55, 1); }
@@ -35,6 +42,7 @@
 <script src="vendor/paper-shaders/liquid-metal.js"></script>
 </head>
 <body>
+<div class="half" id="upper"></div><div class="half" id="lower"></div>
 <canvas id="terrain" aria-hidden="true"></canvas>
 <div id="caption"><span id="count">0.0 s</span><span id="words"></span></div>
 <div id="line"></div>
@@ -67,6 +75,7 @@
   for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) window.addEventListener(type, finish, { passive: true });
   $("words").textContent = words.line;
   $("line").style.background = words.coral;
+  document.body.style.setProperty("--coral", words.coral);
 
   // ---------- The terrain: plain WebGL. Time runs away from the camera, stretched three times, so each beat is its own ridge.
   const canvas = $("terrain");
@@ -206,10 +215,9 @@
       // Wild at first, then calm.
       const calm = ease((t - FLAT) / (RISE - FLAT - 0.2));
       metal.setUniforms({ u_distortion: 0.07 + 0.55 * (1 - calm), u_angle: 70 + 60 * (1 - calm) });
-      if (t > FLAT + 0.5) $("line").classList.add("off");
     }
     if (t >= RISE - 0.5 && !asked) { asked = true; tell({ aim: true }); }
-    // The page itself turns clear, so the story comes up behind the word as it leaves.
+    // The line parts and the story opens from it, behind the word as it leaves.
     if (t >= RISE && phase < 3) { phase = 3; reveal(); document.documentElement.style.background = "none"; document.body.classList.add("clear"); away(); }
     if (t >= END) { finish(); return; }
     frame = requestAnimationFrame(tick);
