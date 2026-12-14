@@ -1,21 +1,19 @@
-# Life_Desk_App — instructions for the build session
+# Life_Desk_App — instructions for Claude
 
-You are building **Desk for Mac**, a native SwiftUI app, on Jose's Mac. Everything you need is in this repo.
+**Desk for Mac** is a native SwiftUI app Jose uses every day, and **About Jose** is his portfolio (an app and a website). Both are built and live here. Work is now small changes, not a first build.
 
-## Read first, in this order
-1. `SPEC.md`: what to build, the data contract, the rules, the build order.
-2. `DESIGN.md`: how it looks (palette, type, components, per-tab layouts).
-3. `design/mockup/today-light.png` and `today-dark.png`: the visual target.
-4. `demo-vault/`: the invented data every tab renders from.
+## Read what the task needs
+- `DESIGN.md`: how Desk looks. `ABOUT.md`: the portfolio.
+- `DECISIONS.md`: why things are the way they are. Search it before changing something; do not reopen a row unless Jose does. Add a row for each new choice.
+- `SPEC.md`: the data contract. Where it disagrees with a later decision, the decision wins.
+- `demo-vault/`: the invented data the snapshots and tests use.
 
 ## How to work
-- **Build the whole app in one go**, following "Build order" in SPEC.md. No phases, no dates, no stopping for approval between steps.
-- Stop only for something only Jose can do (install Xcode, grant a permission). Say exactly what, then carry on with the rest.
-- Use a Swift package plus `scripts/build-app.sh`. Never hand-write an `.xcodeproj`.
-- After each step: build, render snapshots (SPEC "Verification"), compare light and dark with the mockup and DESIGN.md, fix, then move on.
-- Keep the build warning-free and the parser tests green.
-- Commit after each step with a clear message, and push to `main`.
-- If the spec is ambiguous, choose the simplest option that keeps every hard constraint, write it in `DECISIONS.md`, and keep going.
+- Change only what was asked. Ask before a design decision that has a reason behind it.
+- The repo sits in iCloud, so git and builds can hang. Use a fresh clone outside `~/Documents` for long work.
+- Two sessions may work at once: one per branch and per set of files.
+- Keep the build warning-free and the tests green (`swift build`, `swift test`). Compare snapshots in light and dark.
+- Commit per change with a clear message. `main` feeds the live website (`docs/`): merge there only when Jose says so.
 
 ## Never
 - Store or ask for tokens or passwords. No network calls beyond `git` and opening links.
@@ -27,7 +25,5 @@ You are building **Desk for Mac**, a native SwiftUI app, on Jose's Mac. Everythi
 - Add third-party Swift packages.
 
 ## Done means
-- All nine tabs match DESIGN.md and render fully from `demo-vault/`, in light and dark.
+- Built, tests green, snapshots checked in light and dark, `DESIGN.md` and `DECISIONS.md` up to date.
 - `scripts/build-app.sh` installs `Desk.app` to `~/Applications`, and it launches from the Dock.
-- Screenshots of every tab, light and dark, in `design/screenshots/`.
-- README explains how to build, and how to switch to the live vault once `jose-brain` exists.

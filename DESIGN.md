@@ -5,7 +5,7 @@
 **Where it comes from.** Jose picked four dashboard shots as inspiration: a clinic dashboard with a floating dark sidebar, colour-block stat cards and a calendar rail; the same product's billing and week views; a project tracker with counted tabs; and a "Life OS" page with progress bars, a habit grid and a project board. Keep their structure. Replace their pastel pink, yellow and lavender with a darker, earthier palette (Jose: "nicer, more manly colours"). Copy no logo, name, illustration or exact layout.
 
 ## Principles
-- **Heavy and physical.** Big type, solid colour blocks, a graphite panel over a warm canvas. No glass, no gradients, no emoji, no photos.
+- **Heavy and physical.** Big type and neutral glass cards over one calm backdrop; light gives the depth. No shapes, no stripes or texture, no emoji, no photos.
 - **One glance answers "what now".** Greeting sentence → stat cards → lists → right rail.
 - **Colour marks the category, words carry the meaning.** Every status has a label.
 - **Calm density.** An 8-point grid, generous padding, one line per row.
@@ -51,27 +51,27 @@ SF Pro (the system font). The mockup uses Inter as a stand-in.
 
 ## Components
 - **Stat card.** 24 pt corners, 20 pt padding, a card title, two to four figures with uppercase captions, an optional mini chart. A slab of glass with three kinds of light: a soft highlight that rests at the top-left corner and follows the pointer; a 1 pt rim lit in the card's signal colour on the side away from the light, which slides round the edge as the pointer moves; and a shade towards the foot, so the slab reads as thick. The geometric shapes are gone (decision 121); `Shapes.swift` now only draws the app icon.
-- **List row.** `surface`, 18 pt corners, 52 pt tall: a 34 pt round icon badge (accent tint), a semibold title, a muted subtitle, a capsule chip on the right. Selected: `rust` background.
+- **List row.** `surface`, 18 pt corners, 52 pt tall: a 34 pt round icon badge (accent tint), a semibold title, a muted subtitle, a capsule chip on the right. Selected: `focus` background.
 - **Counted tabs.** Capsules such as "Focus 3 · Due 4 · Leftovers 3". Active: `primary` with `onPrimary`. Inactive: outlined.
 - **Buttons.** Primary: a `primary` capsule with `onPrimary` text. Secondary: an outlined capsule. Icon: a 44 pt `control` circle with a `panelText` symbol.
 - **Chips.** Capsules, 12 pt medium, tinted at about 25% of the accent with `ink` text; status chips always say the status.
-- **Month calendar.** A week-number column, Monday first, weekends muted, today in a `rust` circle, small dots for events and deadlines, the month name in a `rust`-tinted pill between arrows.
-- **Timeline.** A time column on the left, then event cards (`raised`, 16 pt corners) with an icon badge, title, place and time range. Past events at 45% opacity. Now: a dashed `rust` line with a time pill.
+- **Month calendar.** A week-number column, Monday first, weekends muted, today in a `focus` circle, small dots for events and deadlines, the month name in a `focus`-tinted pill between arrows.
+- **Timeline.** A time column on the left, then event cards (`raised`, 16 pt corners) with an icon badge, title, place and time range. Past events at 45% opacity. Now: a dashed `focus` line with a time pill.
 - **Progress bar.** An 8 pt capsule track in `line` with an accent fill; label on the left, value on the right.
-- **Streak grid.** Seven rounded squares, Monday to Sunday: `moss` = trained, `line` = rest.
+- **Streak grid.** Seven rounded squares, Monday to Sunday: `good` = trained, `line` = rest.
 - **Board columns** (Projects). Column headers with count chips; compact cards inside.
 - **Money** (Tutoring). A donut (received vs pending), stat cards for received, pending and hours, and table rows with status chips and an action button.
 - **Empty state.** One muted line plus a hint, e.g. "No exam set — add one in desk/settings.json."
 
 ## Per tab
-- **Today:** as the mockup. Cards in two rows: Deadlines (ochre) + Today (rust), then Inbox (steel) + Health (moss). Below: Today's list and Important emails side by side. Right rail: calendar, Needs confirmation, timeline.
-- **Studying:** a hero card (ochre: countdown, overall progress ring); today's target, with today's share of a list ticked right on the card; the study file's own lists under it (a header with the due day, days left and items to go, then two group cards per row); progress bars per topic in two columns (Theory, Problems); a plan chart (steel: papers done against the plan line); the past-papers list with score chips; today's target.
+- **Today:** as the mockup. Cards in two rows: Deadlines (caution) + Today (focus), then Inbox (info) + Health (good). Below: Today's list and Important emails side by side. Right rail: calendar, Needs confirmation, timeline.
+- **Studying:** a hero card (caution: countdown, overall progress ring); today's target, with today's share of a list ticked right on the card; the study file's own lists under it (a header with the due day, days left and items to go, then two group cards per row); progress bars per topic in two columns (Theory, Problems); a plan chart (steel: papers done against the plan line); the past-papers list with score chips; today's target.
 - **Projects:** four board columns; the inspector shows the project's linked doc and the checklist.
 - **Internship apps:** a row of stat cards (Open, Applied, Interview, Rejected); counted tabs Apply now · All targets; the table.
-- **Uni apps:** a horizontal deadline runway with a today marker; a grid of programme cards (steel) with a progress bar and days left; the Contacts Board section below.
+- **Uni apps:** a horizontal deadline runway with a today marker; a grid of programme cards (info) with a progress bar and days left; the Contacts Board section below.
 - **Tutoring:** the billing layout: this year's donut (received against still to come) and three money cards (this month so far, owed, hours) on the left; rows carry the student's name; Waiting for payment cards with Send reminder; Month end; the payments table; right rail with this week's lessons.
-- **History:** four stat cards (this year and last year in steel, all time in moss, best month in ochre); 24 monthly bars (steel, this month in the deep tone, the year under each January); By year and By student lists side by side.
-- **Health:** stat cards (sessions, time, distance); the streak grid; 12-week bars (moss); the activity list.
+- **History:** four stat cards (this year and last year in info, all time in good, best month in caution); 24 monthly bars (info, this month in the deep tone, the year under each January); By year and By student lists side by side.
+- **Health:** stat cards (sessions, time, distance); the streak grid; 12-week bars (good); the activity list.
 - **System:** navy cards with light text for the latest run and the models; the 14-day run strip; the history table with status chips.
 
 ## Customise and Welcome
