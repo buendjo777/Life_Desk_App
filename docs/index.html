@@ -45,7 +45,23 @@
   #backdrop::after { background: radial-gradient(48% 26% at 52% calc(92% - var(--rise, 0) * 26%), var(--drift-tide, transparent), transparent 72%); animation: drift-b 37s ease-in-out infinite alternate; }
   @keyframes drift-a { from { transform: translate(-3%, -2%) rotate(-4deg); } to { transform: translate(4%, 3%) rotate(5deg); } }
   @keyframes drift-b { from { transform: translate(3%, 1%) scale(1); } to { transform: translate(-4%, -2%) scale(1.08); } }
-  @media (prefers-reduced-motion: reduce) { #backdrop::before, #backdrop::after { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #backdrop::before, #backdrop::after { animation: none; } .mood, .mood i { transition: none !important; } }
+  /* One mood per chapter: the same colours, lit from somewhere else. The layers only fade into each other. */
+  .mood { position: absolute; inset: 0; opacity: 0; transition: opacity 1.3s ease-in-out; }
+  .mood.on { opacity: 1; }
+  .mood.opening { background: radial-gradient(58% 46% at 24% 26%, var(--mood-cool), transparent 74%); }
+  .mood.thesis { background: linear-gradient(var(--mood-shade), var(--mood-shade)); }
+  .mood.icai { background: radial-gradient(30% 64% at 56% 50%, var(--mood-warm), transparent 78%), linear-gradient(90deg, var(--mood-shade), transparent 34% 78%, var(--mood-shade)); }
+  .mood.desk { background: radial-gradient(44% 52% at 84% 30%, var(--mood-cool), transparent 74%), linear-gradient(var(--mood-shade), transparent 88%); }
+  .mood.tutoring { background: radial-gradient(52% 88% at 2% 44%, var(--mood-warm), transparent 76%); }
+  .mood.next { background: radial-gradient(96% 40% at 54% 106%, var(--mood-dawn), transparent 76%); }
+  /* Behind the thesis, its own scalograms in the palette's accent: the one of the rhythm that is chosen. Real data, very faint. */
+  .mood i { display: none; }
+  @supports (mask-mode: luminance) {
+    .mood i { display: block; position: absolute; inset: 0; opacity: 0; background: var(--focus); transition: opacity .9s ease-in-out;
+      mask-image: var(--scalogram), radial-gradient(78% 74% at 58% 52%, #000 30%, transparent 92%); mask-mode: luminance, alpha; mask-size: 100% 100%; mask-repeat: no-repeat; mask-composite: intersect; }
+    .mood i.on { opacity: var(--mood-real); }
+  }
 
   /* The scenes: one scroll, settling on a whole scene. */
   #pager {
@@ -149,7 +165,7 @@
   .station .head { display: flex; align-items: center; gap: 8px; }
   .station .n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); font-size: 13px; font-weight: 700; }
   .station[aria-pressed="true"] { background: var(--raised); box-shadow: inset 0 0 0 1px var(--focus); }
-  .station[aria-pressed="true"] .n { background: var(--focus); color: var(--on-focus); }
+  .station[aria-pressed="true"] .n { background: var(--primary); color: var(--on-primary); }
   .lab { height: 292px; padding: 16px; }
   .lab > .panel { display: none; height: 100%; gap: 16px; }
   .lab > .panel.shown { display: flex; animation: fade .3s ease-out; }
@@ -231,7 +247,10 @@
   .pcard .ptitle { font-size: 20px; font-weight: 600; letter-spacing: -.2px; line-height: 1.25; }
   .pcard canvas { display: block; width: 100%; height: 118px; margin: auto 0; border-radius: 15px; }
   .pfoot { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+  /* A card on the side shows its title and its picture; the small print waits until it faces the reader. */
   .pcard:not(.facing) .btn { visibility: hidden; }
+  .pcard > .muted, .pcard .chip { transition: opacity .4s ease-out; }
+  .pcard:not(.facing) > .muted, .pcard:not(.facing) .chip { opacity: 0; }
   .carousel.open .pcard { opacity: .22; filter: blur(6px); pointer-events: none; }
   .deep {
     position: absolute; inset: 0; z-index: 20; padding: 24px; display: flex; gap: 24px; overflow: auto;
@@ -614,7 +633,8 @@
     const signal = el("div", { class: "panel stack gap12" },
       el("div", { class: "strip-head" },
         tabs([{ id: "normal", title: t.strip.normal }, { id: "af", title: t.strip.af }], rhythm, (id) => {
-          rhythm = id; note.textContent = id === "normal" ? t.strip.normalNote : t.strip.afNote; drawEcg();
+          const before = rhythm;
+          rhythm = id; note.textContent = id === "normal" ? t.strip.normalNote : t.strip.afNote; lightUp(); scatter(before); drawEcg();
         }),
         note, el("span", { class: "caption", text: t.strip.disclaimer })),
       canvas);
@@ -1208,7 +1228,7 @@
     railButtons.forEach((button, j) => button.setAttribute("aria-current", String(j === i)));
     moveDrop(i);
     hint.style.opacity = i === scenes.length - 1 ? 0 : 1;
-    drawEcg(); drawIcai(); drawDesk();
+    lightUp(); drawEcg(); drawIcai(); drawDesk();
   }
   document.addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(event.target.tagName) && event.key === " ") return;
@@ -1343,10 +1363,17 @@
 
   // ---------- The backdrop: the tide is how far the reader is through the story
   const backdrop = document.getElementById("backdrop");
+  const moods = chapters.map((name) => el("div", { class: "mood " + name }));
+  const waves = ["normal", "af"].map((name, i) => el("i", { "data-rhythm": name, style: "--scalogram:url(thesis/" + story.thesis.transform.images[i] + ".jpg)" }));
+  moods[chapters.indexOf("thesis")].append(...waves);
+  backdrop.append(...moods);
+  const lightUp = () => { moods.forEach((mood, i) => mood.classList.toggle("on", i === current)); waves.forEach((wave) => wave.classList.toggle("on", wave.dataset.rhythm === rhythm)); };
   let progress = 0;
   function paint() {
     if (!colors) return;
-    const tide = theme.tideStart + (1 - theme.tideStart) * progress;
+    // The tide keeps low while the chapters have their own light, and comes in at the end.
+    const tide = theme.tideStart + (1 - theme.tideStart) * Math.pow(progress, 2.2), dark = scheme() === "dark";
+    for (const [name, colour] of Object.entries({ cool: css(colors.auroraCool, dark ? 0.34 : 0.3), warm: css(colors.focus, dark ? 0.15 : 0.16), shade: css(colors.canvas, dark ? 0.5 : 0.45), dawn: css(colors.focus, dark ? 0.2 : 0.18), real: dark ? 0.2 : 0.16 })) backdrop.style.setProperty("--mood-" + name, colour);
     const glow = (c, alpha, x, y, rx, ry) => "radial-gradient(" + rx + " " + ry + " at " + x + " " + y + "," + css(c, alpha) + "," + css(c, 0) + ")";
     const mix = (a, b) => a + (b - a) * tide;
     const high = 46 + 16 * tide, core = 14 + 6 * tide;
@@ -1398,6 +1425,30 @@
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   const ecg = document.getElementById("ecg");
   let frame = 0;
+  // Choosing the other rhythm takes the trace apart into dots, and they settle as the new one.
+  const MORPH = 1000, soft = (v) => { v = Math.min(Math.max(v, 0), 1); return v * v * (3 - 2 * v); };
+  let morph = null;
+  function scatter(before) {
+    if (still.matches || before === rhythm || !ecg.clientWidth) return;
+    const dots = Array.from({ length: Math.round(Math.min(ecg.clientWidth, 760)) }, () => {
+      const turn = Math.random() * 2 * Math.PI, far = Math.pow(Math.random(), 1.5);
+      return { x: Math.cos(turn) * far * 60, y: Math.sin(turn) * far * 74, late: Math.random() * 0.2, size: 1.2 + Math.random() * 1.4 };
+    });
+    morph = { before, since: performance.now(), dots };
+  }
+  // Points at even steps along a trace, so a tall spike gets as many dots as it is long.
+  function along(points, count) {
+    const reach = [0];
+    for (let i = 1; i < points.length; i++) reach.push(reach[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+    const out = [];
+    for (let k = 0, i = 1; k < count; k++) {
+      const at = reach[reach.length - 1] * k / (count - 1);
+      while (i < points.length - 1 && reach[i] < at) i++;
+      const share = (at - reach[i - 1]) / (reach[i] - reach[i - 1] || 1);
+      out.push([points[i - 1][0] + (points[i][0] - points[i - 1][0]) * share, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * share]);
+    }
+    return out;
+  }
   function strip(time) {
     const ratio = window.devicePixelRatio || 1, width = ecg.clientWidth, height = ecg.clientHeight;
     if (!width || !colors) return;
@@ -1412,12 +1463,25 @@
     for (let x = -(time % e.grid) * perSecond; x < width; x += square) { g.moveTo(x, 0); g.lineTo(x, height); }
     for (let y = square; y < height; y += square) { g.moveTo(0, y); g.lineTo(width, y); }
     g.strokeStyle = css(colors.line); g.lineWidth = 1; g.stroke();
-    g.beginPath();
-    for (let x = 0; x <= width; x += 1) {
-      const y = height * e.baseline - value(rhythm, time + x / perSecond) * height * e.gain;
-      if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    // Both ends rest on the baseline, where the story's line comes in and goes on.
+    const trace = (name) => { const points = []; for (let x = 0; x <= width; x += 1) points.push([x, height * e.baseline - value(name, time + x / perSecond) * soft(Math.min(x, width - x) / 30) * height * e.gain]); return points; };
+    const line = (points, alpha) => {
+      if (alpha <= 0) return;
+      g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+      g.globalAlpha = alpha; g.strokeStyle = css(colors.focus); g.lineWidth = 2; g.lineJoin = g.lineCap = "round"; g.stroke(); g.globalAlpha = 1;
+    };
+    const part = morph ? (performance.now() - morph.since) / MORPH : 1, fresh = trace(rhythm);
+    if (part >= 1) { morph = null; line(fresh, 1); }
+    else {
+      const old = trace(morph.before), from = along(old, morph.dots.length), to = along(fresh, morph.dots.length);
+      line(old, 1 - soft(part / 0.14)); line(fresh, soft((part - 0.84) / 0.16));
+      g.beginPath();
+      morph.dots.forEach((dot, i) => {
+        const way = soft((part - dot.late) / 0.74), out = Math.sin(Math.PI * way);
+        g.rect(from[i][0] + (to[i][0] - from[i][0]) * way + dot.x * out, from[i][1] + (to[i][1] - from[i][1]) * way + dot.y * out, dot.size, dot.size);
+      });
+      g.globalAlpha = Math.min(soft(part / 0.1), 1 - soft((part - 0.88) / 0.12)); g.fillStyle = css(colors.focus); g.fill(); g.globalAlpha = 1;
     }
-    g.strokeStyle = css(colors.focus); g.lineWidth = 2; g.lineJoin = g.lineCap = "round"; g.stroke();
     // A tick under every spike: evenly spaced, or not.
     g.beginPath();
     const span = period(rhythm);
