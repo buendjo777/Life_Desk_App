@@ -25,7 +25,7 @@ swift run AboutJose
 ```bash
 ./scripts/build-web.sh
 ```
-Writes `docs/`: one static page with the same six chapters, the same words (`about/story.json`) and the same colours (read from the app). It works on a phone. Open `docs/index.html` to read it; nothing to install, no server.
+Writes `docs/`: one static page with the same six chapters, the same words (`about/story.json`) and the same colours (read from the app). It works on a phone. Open `docs/index.html` to read it; nothing to install, no server. (Opened from the folder, the faint scalograms behind the thesis do not show: a browser rule. On the web they do.)
 
 **Live at https://buendjo777.github.io/Life_Desk_App/** (GitHub Pages, branch `main`, folder `/docs`, switched on 14 Nov 2026). To update it: change the words, run the script, commit and push to `main`. A test fails if `docs/` is older than the story.
 
