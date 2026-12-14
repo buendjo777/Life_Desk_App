@@ -1,5 +1,6 @@
 window.STORY = {
   "name": "José Alberto Buendía",
+  "title": "José Alberto Buendía, industrial engineer",
   "hint": "Scroll, or press ↓",
   "placeholder": "Placeholder",
   "intro": {

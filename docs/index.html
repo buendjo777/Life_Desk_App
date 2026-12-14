@@ -3,12 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>About Jose</title>
 <link rel="icon" href="icon.png">
-<meta name="description" content="A short story in six chapters: who, the thesis, ICAI, Desk, tutoring, and what comes next.">
+<title>José Alberto Buendía, industrial engineer</title>
+<link rel="canonical" href="https://buendjo777.github.io/Life_Desk_App/">
+<meta name="description" content="Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="José Alberto Buendía">
+<meta property="og:title" content="José Alberto Buendía, industrial engineer">
+<meta property="og:description" content="Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.">
+<meta property="og:url" content="https://buendjo777.github.io/Life_Desk_App/">
+<meta property="og:image" content="https://buendjo777.github.io/Life_Desk_App/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="José Alberto Buendía, above the trace of a heartbeat">
+<meta name="twitter:card" content="summary_large_image">
 <!--
   The web copy of AboutJose. It holds no words and no colours of its own:
   data.js carries about/story.json and the app's own theme (scripts/build-web.sh writes it).
+  The same script fills in the two "words" marks: the link preview, and the story for readers without JavaScript.
   Every sentence is put on the page as plain text.
 -->
 <style>
@@ -324,6 +336,35 @@
   .out { color: var(--muted); font-weight: 700; }
 
   /* Narrow windows and phones: the rail becomes a bar on top, and rows become columns. */
+  /* "Ask me": a pill on every chapter, and the panel it opens. */
+  #ask { position: fixed; z-index: 3; right: var(--inset); bottom: 12px; height: 36px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--focus); color: var(--on-focus); font: 600 13px var(--font); cursor: pointer; }
+  #chat {
+    position: fixed; z-index: 6; right: var(--inset); bottom: 16px; width: 384px; height: min(580px, calc(100vh - 32px)); border-radius: var(--r-panel); overflow: hidden;
+    display: flex; flex-direction: column; background: linear-gradient(var(--raised), var(--raised)), var(--canvas); box-shadow: inset 0 0 0 1px var(--line-soft), 0 18px 34px rgba(0, 0, 0, .34);
+  }
+  #ask[hidden], #chat[hidden], body.inside #ask, body.inside #chat { display: none; }
+  #chat .top { display: flex; align-items: flex-start; gap: 8px; padding: 14px 10px 12px 16px; border-bottom: 1px solid var(--line-soft); }
+  #chat .top > div { flex: 1; }
+  #chat .shut { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--muted); font: 400 20px/1 var(--font); cursor: pointer; }
+  #chat .talk { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  #chat .said { max-width: 88%; padding: 9px 13px; border-radius: 16px; background: var(--tint); white-space: pre-line; overflow-wrap: anywhere; }
+  #chat .said.mine { align-self: flex-end; background: var(--focus); color: var(--on-focus); }
+  #chat .said a { color: inherit; text-decoration: underline; }
+  #chat .more { display: flex; flex-wrap: wrap; gap: 6px; }
+  #chat .tab { text-align: left; }
+  #chat .wait { display: flex; gap: 5px; padding: 14px; }
+  #chat .wait i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: wait 1.2s infinite; }
+  #chat .wait i:nth-child(2) { animation-delay: .15s; } #chat .wait i:nth-child(3) { animation-delay: .3s; }
+  @keyframes wait { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+  #chat form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line-soft); }
+  #chat input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 0; border-radius: 99px; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: 400 14px var(--font); }
+  #chat input:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+  @media (max-width: 900px) {
+    #ask { right: 12px; }
+    /* On a phone it fills what the keyboard leaves free. */
+    #chat { left: 12px; right: 12px; top: 12px; bottom: auto; width: auto; height: calc(var(--seen, 100svh) - 24px); }
+    #chat input { font-size: 16px; }
+  }
   @media (max-width: 900px) {
     body { font-size: 15px; }
     #pager { scroll-snap-type: y proximity; }
@@ -380,7 +421,64 @@
 <div id="look"></div>
 <main id="pager" tabindex="-1"></main>
 <div id="hint" class="small muted" aria-hidden="true"></div>
-<noscript>This page needs JavaScript to show the story.</noscript>
+<noscript>
+<style>
+  html, body { height: auto; } body { overflow: auto; color-scheme: light dark; background: Canvas; color: CanvasText; font-size: 17px; }
+  #backdrop, #pager, #rail, #look, #hint { display: none; }
+  .plain { max-width: 42rem; margin: 0 auto; padding: 3rem 1.5rem; } .plain > * { margin-bottom: 1rem; } .plain h2 { margin-top: 3rem; line-height: 1.2; } .plain h3 { margin-top: 2rem; }
+</style>
+<div class="plain">
+<h1>José Alberto Buendía</h1>
+<p>Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.</p>
+<p>Industrial Technologies Engineering, Electronics. ICAI, Madrid.</p>
+<h2>Lived in</h2>
+<ul><li>Basel, Switzerland: 8 years</li><li>Brussels, Belgium: 3 years</li><li>Madrid, University: ICAI</li></ul>
+<h2>Languages</h2>
+<ul><li>Spanish: Native</li><li>English: Native</li><li>French: B2</li><li>German: C1</li></ul>
+<h2>Can synthetic heartbeats help detect atrial fibrillation? No.</h2>
+<p>Bachelor&#x27;s thesis, done at IIT. The detector works, about 86% accurate on unseen patients; the synthetic heartbeats did not make it better.</p>
+<ul><li>≈86%: Accuracy on unseen patients</li><li>9/10: Thesis grade</li></ul>
+<p>The synthetic data gave no detectable gain. The classifier works; the generated heartbeats did not make it better. That is the result.</p>
+<ul><li>ECG: Ten-second windows, normal or in atrial fibrillation.</li><li>Wavelet transform: Each window becomes an invertible Morlet scalogram.</li><li>WGAN-GP: A Wasserstein GAN learns to generate new scalograms.</li><li>CNN: EfficientNet-B0, fine-tuned to tell atrial fibrillation from normal rhythm.</li></ul>
+<p>Real scalograms from the MIT-BIH AF Database. Time runs left to right, ten seconds; low frequencies at the top. Each spike is a heartbeat: evenly spaced, or not.</p>
+<p>It learned scalogram-like texture, not valid transforms. Inverted and transformed again, real windows agree with themselves at 0.9986; generated ones at 0.9439.</p>
+<p>EfficientNet-B0 under cross-validation grouped by patient: no record is in both training and test. An earlier run reached an accuracy of 0.866.</p>
+<ul><li>Accuracy: 0.854 (real data only), 0.840 (with synthetic data)</li><li>Sensitivity: 0.804 (real data only), 0.714 (with synthetic data)</li><li>Specificity: 0.888 (real data only), 0.925 (with synthetic data)</li><li>F1: 0.816 (real data only), 0.782 (with synthetic data)</li><li>AUC: 0.932 (real data only), 0.928 (with synthetic data)</li></ul>
+<h3>The baseline that won</h3>
+<p>Fourteen R-R interval statistics, with no wavelet transform, reach an AUC of 0.9767 and beat the CNN. Atrial fibrillation is irregular timing, and those statistics measure it directly.</p>
+<p><a href="https://github.com/buendjo777/ecg-timescale-gan">https://github.com/buendjo777/ecg-timescale-gan</a></p>
+<h2>Circuits, biosignals and control: three labs worth opening.</h2>
+<p>Lab projects from the fourth year at ICAI.</p>
+<h3>An ultrasonic obstacle detector, stage by stage</h3>
+<p>Circuitos Microelectrónicos II · Final project, in a pair · April 2026</p>
+<p>A 40 kHz pulse-echo chain: send a burst, catch the echo, make it readable.</p>
+<ul><li>Burst: NE555 and NE556 timers, a NOR gate and a CMOS driver generate the 40 kHz burst.</li><li>Amplify and filter: A non-inverting amplifier and a Sallen-Key band-pass, Q≈2, on a TL084.</li><li>Detect: A precision full-wave rectifier and a second-order active low-pass follow the envelope.</li></ul>
+<p>NE555, TL084, Sallen-Key</p>
+<h3>Cleaning real ECG, EMG and EEG</h3>
+<p>Biomedical Signal Processing · 4th year · Taught in English</p>
+<p>Three MATLAB practicals on real recordings: find the noise, pick the filter, keep the signal.</p>
+<ul><li>ECG: PTB Diagnostic database. FFT spectra, R-peak detection, a healthy patient compared with a cardiac patient.</li><li>EMG: Motion below 20 Hz, 50 Hz mains, artefacts above 150 Hz. Rectification and envelope.</li><li>EEG: Eye, muscle, electrode and mains artefacts. Butterworth, Chebyshev and elliptic filters compared.</li></ul>
+<p>MATLAB, Butterworth, FFT</p>
+<h3>Controllers for a self-balancing vehicle</h3>
+<p>Control Digital · 4th year</p>
+<p>A MATLAB tool that designs PID and deadbeat controllers, then tests them on four models of the loop.</p>
+<ul><li>Design: P, PI, PD and PID controllers, by phase or gain margin.</li><li>Digital: Zero-order-hold discretisation and deadbeat control.</li><li>Test: Four models of the loop: analogue, modified analogue, exact digital and mixed.</li></ul>
+<p>MATLAB, PID, Deadbeat</p>
+<h2>Desk: AI agents turn the inbox and calendar into a morning brief.</h2>
+<p>Cloud agents read the inbox and the calendar every night and write a brief into a private git vault. Desk is the native Mac app that reads it: what is due, what needs a reply, what to confirm. It holds no credentials, renders untrusted text as plain text, and changes nothing without a click.</p>
+<ul><li>Every night, agents read the inbox and the calendar.</li><li>They leave a brief and a run log in a private git vault.</li><li>In the morning, Desk shows what is due.</li><li>An email proposes an interview. Nothing is added until Jose clicks.</li><li>He ticks a task. The agents read that the next night.</li></ul>
+<p><a href="https://github.com/buendjo777/Life_Desk_App">https://github.com/buendjo777/Life_Desk_App</a></p>
+<h2>Four years as an independent tutor in maths, physics and chemistry.</h2>
+<ul><li>Maths: Includes IB Maths IAs.</li><li>Physics</li><li>Chemistry</li></ul>
+<ul><li>IB students: Including their Maths IAs.</li><li>Many nationalities: An international group of students.</li><li>Own client base: Run independently.</li></ul>
+<h2>An internship from December 2026, then a master&#x27;s in autumn 2027.</h2>
+<ul><li>Master&#x27;s, autumn 2027: A master&#x27;s towards MedTech and AI applied to medicine.</li><li>Internship, from December 2026: Until August 2027. Switzerland and Madrid first.</li></ul>
+<h2>Get in touch</h2>
+<p><a href="mailto:josealbertobuendiag@gmail.com">josealbertobuendiag@gmail.com</a></p>
+<p><a href="https://www.linkedin.com/in/jose-alberto-buendia-garcia-90928a347/">linkedin.com/in/jose-alberto-buendia-garcia-90928a347</a></p>
+<p><a href="https://github.com/buendjo777">github.com/buendjo777</a></p>
+</div>
+</noscript>
 
 <script src="data.js"></script>
 <script>
@@ -1142,6 +1240,73 @@
     event.preventDefault();
     go(current + step);
   });
+
+  // ---------- "Ask me": the chat. chat/ holds the part that answers; the page only shows it, as plain text.
+  // It is off until CHAT holds that part's address. On this Mac, scripts/chat.sh try shows it at /?chat.
+  const CHAT = "";
+  const trying = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("chat");
+  const chatAt = trying ? location.origin : CHAT;
+  if (chatAt) {
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
+    const told = [], OFF = "I can't answer right now. My email is in the last chapter.";
+    const LINK = /(https?:\/\/[^\s)]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b(?:[\w-]+\.)+(?:com|org|io)\/[^\s)]+)/;
+    let hello = null, busy = false;
+    const notice = el("div", { class: "small muted" }), more = el("div", { class: "more" });
+    const talk = el("div", { class: "talk", role: "log", "aria-live": "polite", tabindex: "0", "aria-label": "Conversation" });
+    const box = el("input", { type: "text", maxlength: 500, autocomplete: "off", enterkeyhint: "send", placeholder: "Ask me anything", "aria-label": "Your question" });
+    const pill = el("button", { id: "ask", type: "button", text: "Ask me", onclick: () => show(true) });
+    const panel = el("section", { id: "chat", role: "dialog", "aria-label": "Ask me", hidden: "", onkeydown: (e) => { e.stopPropagation(); if (e.key === "Escape") show(false); } },
+      el("div", { class: "top" }, el("div", {}, el("div", { class: "card-title", text: "Ask me" }), notice),
+        el("button", { class: "shut", type: "button", "aria-label": "Close", text: "\u00d7", onclick: () => show(false) })),
+      talk, el("form", { onsubmit: (e) => { e.preventDefault(); more.remove(); ask(box.value.trim()); } }, box, el("button", { class: "btn", text: "Send" })));
+    document.body.append(pill, panel);
+
+    function say(text, mine) {
+      const parts = mine ? [text] : text.split(LINK).flatMap((part, i) => {
+        if (i % 2 === 0) return part;
+        const bare = part.replace(/[.,;:!?]+$/, ""), mail = bare.includes("@");
+        return [el("a", { href: mail ? "mailto:" + bare : bare.replace(/^(?!https?:)/, "https://"), target: mail ? null : "_blank", rel: "noopener", text: bare }), part.slice(bare.length)];
+      });
+      const line = el("div", { class: "said" + (mine ? " mine" : "") }, parts);
+      talk.append(line);
+      // An answer that names a chapter gets a button that goes there.
+      const chapter = mine || !/chapter|chapitre|cap[i\u00ed]tulo|kapitel/i.test(text) ? -1 : chapters.findIndex((name) => new RegExp("\\b" + story[name].rail + "\\b").test(text));
+      if (chapter >= 0) talk.append(el("button", { class: "tab", type: "button", text: "Go to " + story[chapters[chapter]].rail, onclick: () => go(chapter) }));
+      if (more.isConnected) talk.append(more);
+      // A long answer is read from its top.
+      talk.scrollTop = mine ? talk.scrollHeight : Math.max(0, line.offsetTop - talk.offsetTop - 60);
+    }
+    async function ask(text, ready) {
+      if (!text || busy) return;
+      busy = true; box.value = "";
+      say(text, true); told.push({ role: "user", content: text });
+      let answer = ready;
+      if (!answer) {
+        const dots = el("div", { class: "said wait", role: "status", "aria-label": "Thinking" }, el("i"), el("i"), el("i"));
+        talk.append(dots); talk.scrollTop = talk.scrollHeight;
+        try {
+          const response = await fetch(chatAt + "/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, messages: told }), signal: AbortSignal.timeout(60000) });
+          answer = (await response.json()).text;
+        } catch {}
+        dots.remove();
+      }
+      say(answer || OFF);
+      if (answer) told.push({ role: "assistant", content: answer });
+      busy = false;
+    }
+    async function show(open) {
+      panel.hidden = !open; pill.hidden = open;
+      (open ? box : pill).focus();
+      if (!open || hello) return;
+      try { hello = await (await fetch(chatAt + "/hello")).json(); } catch { say(OFF); return; }
+      notice.textContent = hello.notice;
+      say(hello.greeting); told.push({ role: "assistant", content: hello.greeting });
+      more.append(...hello.chips.map((chip) => el("button", { class: "tab", type: "button", text: chip.q, onclick: (e) => { if (!busy) { e.currentTarget.remove(); ask(chip.q, chip.a); } } })));
+      talk.append(more);
+    }
+    const seen = window.visualViewport;
+    seen?.addEventListener("resize", () => panel.style.setProperty("--seen", seen.height + "px"));
+  }
 
   // ---------- The look: three colourways, light or dark, all from the app's own theme
   const store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } }, set(key, value) { try { localStorage.setItem(key, value); } catch {} } };

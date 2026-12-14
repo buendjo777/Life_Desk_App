@@ -86,9 +86,56 @@ enum Snapshots {
         }
     }
 
+    /// `AboutJose --render-card <file>` draws the picture for the web page's link preview (see `scripts/build-web.sh`).
+    static func card(file: String) {
+        do {
+            let renderer = ImageRenderer(content: ShareCard(story: try Resources.loadStory().get()))
+            guard let image = renderer.cgImage, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+            else { throw CocoaError(.fileWriteUnknown) }
+            try png.write(to: URL(fileURLWithPath: file))
+        } catch {
+            fail("Card failed: \((error as? StoryError)?.message ?? error.localizedDescription)")
+        }
+    }
+
     private static func fail(_ message: String) -> Never {
         FileHandle.standardError.write(Data("\(message)\n".utf8))
         exit(1)
+    }
+}
+
+/// What a chat or a feed shows when somebody shares the page: the name, the opening line and one heartbeat.
+struct ShareCard: View {
+    let story: Story
+
+    var body: some View {
+        let t = Theme(scheme: .dark)
+        Canvas { context, size in
+            let (w, h) = (size.width, size.height)
+            let all = Path(CGRect(origin: .zero, size: size))
+            context.fill(all, with: .linearGradient(Gradient(colors: t.fieldStops), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
+            for (colour, radius) in [(t.tide(0.7), 0.95), (t.tideCore(0.7), 0.5)] {
+                context.fill(all, with: .radialGradient(Gradient(colors: [colour, colour.opacity(0)]), center: CGPoint(x: w * 0.7, y: h * 1.2),
+                                                        startRadius: 0, endRadius: h * radius))
+            }
+            // The Thesis strip's made-up normal rhythm: still under the name, then beating to the far edge.
+            let floor = h * 0.83, start = w * 0.36, perSecond = w * 0.25
+            var line = Path()
+            line.move(to: CGPoint(x: 0, y: floor))
+            for x in stride(from: start, through: w, by: 1) {
+                line.addLine(to: CGPoint(x: x, y: floor - Rhythm.normal.value(at: 0.43 + (x - start) / perSecond) * h * 0.25))
+            }
+            context.stroke(line, with: .color(t.focus), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+        }
+        .overlay(alignment: .topLeading) {
+            VStack(alignment: .leading, spacing: 24) {
+                Text(verbatim: story.name).font(.system(size: 88, weight: .semibold)).tracking(-2.8)
+                Text(verbatim: story.opening.line).font(.system(size: 32)).lineSpacing(6).foregroundStyle(t.ink.opacity(0.82))
+            }
+            .foregroundStyle(t.ink)
+            .padding(72)
+        }
+        .frame(width: 1200, height: 630)
     }
 }
 

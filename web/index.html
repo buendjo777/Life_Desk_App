@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>About Jose</title>
 <link rel="icon" href="icon.png">
-<meta name="description" content="A short story in six chapters: who, the thesis, ICAI, Desk, tutoring, and what comes next.">
+<!-- words: head -->
 <!--
   The web copy of AboutJose. It holds no words and no colours of its own:
   data.js carries about/story.json and the app's own theme (scripts/build-web.sh writes it).
+  The same script fills in the two "words" marks: the link preview, and the story for readers without JavaScript.
   Every sentence is put on the page as plain text.
 -->
 <style>
@@ -409,7 +409,16 @@
 <div id="look"></div>
 <main id="pager" tabindex="-1"></main>
 <div id="hint" class="small muted" aria-hidden="true"></div>
-<noscript>This page needs JavaScript to show the story.</noscript>
+<noscript>
+<style>
+  html, body { height: auto; } body { overflow: auto; color-scheme: light dark; background: Canvas; color: CanvasText; font-size: 17px; }
+  #backdrop, #pager, #rail, #look, #hint { display: none; }
+  .plain { max-width: 42rem; margin: 0 auto; padding: 3rem 1.5rem; } .plain > * { margin-bottom: 1rem; } .plain h2 { margin-top: 3rem; line-height: 1.2; } .plain h3 { margin-top: 2rem; }
+</style>
+<div class="plain">
+<!-- words: story -->
+</div>
+</noscript>
 
 <script src="data.js"></script>
 <script>
