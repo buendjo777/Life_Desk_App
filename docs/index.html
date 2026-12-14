@@ -1313,7 +1313,9 @@
       busy = true; box.value = "";
       say(text, true); told.push({ role: "user", content: text });
       let answer = ready;
-      if (!answer) {
+      // A suggestion is answered by the page itself; the click is only written down with the other questions.
+      if (ready) fetch(chatAt + "/chip", { method: "POST", keepalive: true, body: JSON.stringify({ id, messages: [{ role: "user", content: text }] }) }).catch(() => {});
+      else {
         const dots = el("div", { class: "said wait", role: "status", "aria-label": "Thinking" }, el("i"), el("i"), el("i"));
         talk.append(dots); talk.scrollTop = talk.scrollHeight;
         try {
@@ -1528,7 +1530,10 @@
     const find = (what) => scene.querySelector(what), high = scene.offsetHeight, room = window.innerWidth > 900 ? 16 : 8;
     // Where a piece stands once its entrance is over: offsets do not see the movement.
     const at = (node) => { let l = 0, t = 0; for (let n = node; n && n !== scene; n = n.offsetParent) { l += n.offsetLeft; t += n.offsetTop; } return { l, t, r: l + node.offsetWidth, b: t + node.offsetHeight, m: t + node.offsetHeight / 2 }; };
-    const body = at(find(".content")), left = body.l - room, right = body.r + room;
+    const body = at(find(".content")), left = body.l - room, buttons = look.getBoundingClientRect();
+    // The right side also has the colour buttons and "Ask me". Where the line would cross them, it goes between them and the window's edge.
+    let right = body.r + room;
+    if (right > buttons.left - room && right < buttons.right + room / 2) right = (buttons.right + window.innerWidth) / 2;
     // A still line from x to x with beats on it, the same made-up normal rhythm as the strip.
     const beating = (from, to, y, centres, tall, perSecond) => {
       const points = [[from, y]];
@@ -1571,6 +1576,7 @@
   // Anything that changes a chapter's size moves the line with it.
   const sizes = new ResizeObserver(() => layThread());
   scenes.forEach((scene) => sizes.observe(scene.querySelector(".content")));
+  sizes.observe(look); // The Mac app adds a button here.
   // The first scene plays its entrance too.
   requestAnimationFrame(() => requestAnimationFrame(() => arrive(0)));
 

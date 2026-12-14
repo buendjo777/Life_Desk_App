@@ -62,7 +62,7 @@ Every chapter, light and dark, at 1440 × 900.
 | Sizes and type only this app uses | `Sources/AboutJose/StoryTheme.swift` |
 | Colours, glass, motion, backdrop (shared with Desk) | `Sources/DeskKit/` |
 | The web page | `web/index.html` (layout and behaviour) and `web/intro.html` (the intro, shared with the app), built into `docs/` |
-| The website's chat, "Ask me" | `chat/` (the part that answers, on Cloudflare's free plan), run with `scripts/chat.sh`. On since 14 Dec 2026, only at the live address. After changing the answers: `scripts/chat.sh live` |
+| The website's chat, "Ask me" | `chat/` (the part that answers, on Cloudflare's free plan), run with `scripts/chat.sh`. On since 14 Dec 2026, only at the live address. After changing the answers: `scripts/chat.sh live`. It keeps every question for 90 days, and `scripts/chat-questions.py` copies them to the vault each morning, to `Career/Website questions.md` |
 | Tests | `Tests/AboutJoseTests/` |
 
 ## Rules it keeps

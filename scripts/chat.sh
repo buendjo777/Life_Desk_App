@@ -3,6 +3,7 @@
 #   scripts/chat.sh test        check the rules, with invented notes
 #   scripts/chat.sh sign-in     let Wrangler use the Cloudflare account (once; it opens the browser)
 #   scripts/chat.sh try         the site with the chat, only on this Mac: http://localhost:8789/?chat
+#                               its answers come out of the same free day as the live chat's, so ask it little
 #   scripts/chat.sh try no-ai   the same without Cloudflare, to check the page itself
 #   scripts/chat.sh live        put the ticked answers online. Run it again after changing them; only with Jose's say
 set -euo pipefail
@@ -41,5 +42,5 @@ case "${1:-}" in
     sed -i '' "s/\"database_id\": \"about-jose-chat\"/\"database_id\": \"$ID\"/" wrangler.jsonc
     "$WRANGLER" d1 execute DB --remote --yes --file schema.sql > /dev/null
     exec "$WRANGLER" deploy ;;
-  *) sed -n '2,7p' "$0" | cut -c3-; exit 1 ;;
+  *) sed -n '2,8p' "$0" | cut -c3-; exit 1 ;;
 esac

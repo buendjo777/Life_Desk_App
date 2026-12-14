@@ -1,9 +1,9 @@
 // "Ask me" on the website: a small Cloudflare Worker that answers as the person in the notes.
 // The notes are private and not in this repository; scripts/chat.sh puts them next to this file when it runs.
-// It keeps the questions (no names, no addresses) so the answers can get better,
+// It keeps every question (no names, no addresses) so the answers can get better, also the suggested ones and those it could not answer,
 // and it stops for the day before the free allowance runs out.
 
-export const LIMITS = { question: 500, answer: 1200, history: 8, messages: 40, perVisitor: 30, perDay: 60, keepDays: 90, wait: 15000 };
+export const LIMITS = { question: 500, answer: 1200, history: 8, messages: 40, perVisitor: 30, perDay: 60, extraPerVisitor: 30, extraPerDay: 200, keepDays: 90, wait: 15000 };
 const LANGUAGES = { en: "English", es: "Spanish", fr: "French", de: "German" };
 const SETTINGS = { gemma: { chat_template_kwargs: { enable_thinking: false } }, qwen: { reasoning_effort: "low" } };
 
@@ -123,14 +123,14 @@ async function doubt(env, notes, sheet, text) {
   return /^\W*ok\b/i.test(verdict) ? null : { why: `said ${verdict.slice(0, 200)}, which the notes do not say` };
 }
 
-async function answer(env, notes, messages) {
-  const language = languageOf(messages), sheet = sheetFor(messages, notes), recent = messages.slice(-LIMITS.history);
+async function answer(env, notes, messages, language, sheet) {
+  const recent = messages.slice(-LIMITS.history);
   const ask = (again) => say(env, [{ role: "system", content: prompt(notes, sheet, language, { again, asked: messages.at(-1).content }) }, ...recent]);
   const check = async (text) => fault(text, notes, messages, sheet) ?? await doubt(env, notes, sheet, text);
   let text = await ask(), wrong = await check(text);
   if (wrong?.why) { console.log(`Asked again: the first try ${wrong.why}`); text = await ask(`Your first try ${wrong.why}. Answer again without that.`); wrong = await check(text); }
   const kind = wrong ? wrong.line ?? "unknown" : "ai";
-  return { text: wrong ? notes.lines[kind][language] : text, kind, language, sheet: sheet?.name ?? null };
+  return { kind, text: wrong ? notes.lines[kind][language] : text };
 }
 
 // ---------- Counting. A visitor is a scrambled address that only means something today.
@@ -144,18 +144,22 @@ const clear = (db) => db.batch([
   db.prepare("DELETE FROM days WHERE day < ?").bind(today()), db.prepare("DELETE FROM visitors WHERE day < ?").bind(today()),
   db.prepare("DELETE FROM questions WHERE asked < ?").bind(new Date(Date.now() - LIMITS.keepDays * 864e5).toISOString()),
 ]);
-async function room(db, address) {
+async function meet(db, address) {
   const day = today();
-  await db.prepare("INSERT INTO days (day, salt, answers) VALUES (?, ?, 0) ON CONFLICT (day) DO NOTHING").bind(day, crypto.randomUUID()).run();
+  if (await db.prepare("INSERT INTO days (day, salt, answers) VALUES (?, ?, 0) ON CONFLICT (day) DO NOTHING RETURNING day").bind(day, crypto.randomUUID()).first()) await clear(db);
   const { salt, answers } = await db.prepare("SELECT salt, answers FROM days WHERE day = ?").bind(day).first();
-  if (answers >= LIMITS.perDay) return false;
-  if (answers === 0) await clear(db);
   const near = address.includes(":") ? address.split(":").slice(0, 4).join(":") : address;
-  const mine = await db.prepare("INSERT INTO visitors (day, who, answers) VALUES (?, ?, 1) ON CONFLICT (day, who) DO UPDATE SET answers = answers + 1 RETURNING answers").bind(day, await scramble(salt + near)).first();
-  if (mine.answers > LIMITS.perVisitor) return false;
+  return { day, answers, who: await scramble(salt + near) };
+}
+// Adds one to a counter, or says there is no room left. At the limit nothing is written.
+const take = (db, day, who, limit) => db.prepare("INSERT INTO visitors (day, who, answers) VALUES (?, ?, 1) ON CONFLICT (day, who) DO UPDATE SET answers = answers + 1 WHERE answers < ? RETURNING answers").bind(day, who, limit).first();
+async function room(db, { day, answers, who }) {
+  if (answers >= LIMITS.perDay || !await take(db, day, who, LIMITS.perVisitor)) return false;
   await db.prepare("UPDATE days SET answers = answers + 1 WHERE day = ?").bind(day).run();
   return true;
 }
+// What is kept without a new answer has its own counters, with a "+": each visitor's, and one for everybody. So nobody can fill the table.
+const spare = async (db, { day, who }) => await take(db, day, "+" + who, LIMITS.extraPerVisitor) && await take(db, day, "+", LIMITS.extraPerDay);
 
 export function readBody(raw) {
   if (raw.length > 60000) throw new Error("Too long");
@@ -168,29 +172,46 @@ export function readBody(raw) {
   return { id: /^[\w-]{8,40}$/.test(id) ? id : "", messages: clean };
 }
 
+// One question, from the page to the table. A suggestion (chip) was already answered on the page and comes only to be kept.
+async function respond(env, notes, address, { id, messages }, chip) {
+  const language = languageOf(messages), sheet = sheetFor(messages, notes);
+  const keep = (kind, text) => env.DB.prepare("INSERT INTO questions (asked, chat, language, sheet, kind, question, answer) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(new Date().toISOString(), id, language, sheet?.name ?? null, kind, messages.at(-1).content, text).run();
+  let visitor, kind = chip ? "chip" : "full";
+  try {
+    visitor = await meet(env.DB, address);
+    if (!chip && await room(env.DB, visitor)) {
+      const said = await answer(env, notes, messages, language, sheet);
+      await keep(said.kind, said.text);
+      return said;
+    }
+  } catch (error) {
+    console.error(error);
+    if (!chip) kind = USED_UP.test(String(error)) ? "full" : "down";
+  }
+  // Without a working database there is nothing to keep it in, and the visitor still gets a reply.
+  try { if (visitor && await spare(env.DB, visitor)) await keep(kind, chip?.a ?? ""); } catch (error) { console.error(error); }
+  return chip ? { kind } : { kind, text: `${LINES[kind][language]} ${notes.email}` };
+}
+
 export const chat = (notes) => ({
   scheduled: (_, env) => clear(env.DB),
-  async fetch(request, env) {
+  async fetch(request, env, context) {
     const origin = request.headers.get("Origin"), path = new URL(request.url).pathname;
     if (origin ? !env.SITES.split(" ").includes(origin) : request.method === "POST") return new Response("Not from here.", { status: 403 });
     const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", Vary: "Origin", ...(origin && { "Access-Control-Allow-Origin": origin }) };
     const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...headers, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400" } });
     if (request.method === "GET" && path === "/hello") return reply(notes.hello);
-    if (request.method !== "POST" || path !== "/ask") return reply({ error: "Nothing here." }, 404);
+    if (request.method !== "POST" || !["/ask", "/chip"].includes(path)) return reply({ error: "Nothing here." }, 404);
 
     let body;
     try { body = readBody(await request.text()); } catch { return reply({ error: "That is not a question." }, 400); }
-    const language = languageOf(body.messages), sorry = (kind) => reply({ kind, text: `${LINES[kind][language]} ${notes.email}` });
-    try {
-      if (!await room(env.DB, request.headers.get("CF-Connecting-IP") ?? "")) return sorry("full");
-      const said = await answer(env, notes, body.messages);
-      await env.DB.prepare("INSERT INTO questions (asked, chat, language, sheet, kind, question, answer) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .bind(new Date().toISOString(), body.id, said.language, said.sheet, said.kind, body.messages.at(-1).content, said.text).run();
-      return reply({ kind: said.kind, text: said.text });
-    } catch (error) {
-      console.error(error);
-      return sorry(USED_UP.test(String(error)) ? "full" : "down");
-    }
+    const chip = path === "/chip" ? notes.hello.chips.find(({ q }) => q === body.messages.at(-1).content) : null;
+    if (path === "/chip" && !chip) return reply({ error: "That is not a suggestion." }, 400);
+    // Cloudflare stops the work when a visitor leaves before the answer is there; this lets it finish, so the question is kept.
+    const work = respond(env, notes, request.headers.get("CF-Connecting-IP") ?? "", body, chip);
+    context?.waitUntil(work);
+    return reply(await work);
   },
 });

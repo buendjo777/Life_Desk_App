@@ -118,8 +118,9 @@ function world(...replies) {
   const made = (sql, args = []) => ({ bind: (...a) => made(sql, a), run: async () => db.prepare(sql).run(...args), first: async () => db.prepare(sql).get(...args) ?? null });
   const verdicts = [], env = { SITES: "https://ana.example", MODEL: "gemma", DB: { prepare: (sql) => made(sql), batch: async (list) => { for (const one of list) await one.run(); } },
     AI: { run: async (_, input) => { if (input.messages.at(-1).content.startsWith("REPLY TO CHECK")) return { response: verdicts.shift() ?? "OK" }; heard.push(input); const next = replies.length > 1 ? replies.shift() : replies[0]; if (next instanceof Error) throw next; return { choices: [{ message: { content: next } }] }; } } };
-  const ask = (content, { origin = "https://ana.example", from = "192.0.2.1" } = {}) => chat(notes).fetch(new Request("https://chat.example/ask", { method: "POST", headers: { ...(origin && { Origin: origin }), "CF-Connecting-IP": from }, body: JSON.stringify({ id: "12345678", messages: user(content) }) }), env);
-  return { db, env, heard, verdicts, ask };
+  const ask = (content, { origin = "https://ana.example", from = "192.0.2.1", path = "/ask", context } = {}) => chat(notes).fetch(new Request("https://chat.example" + path, { method: "POST", headers: { ...(origin && { Origin: origin }), "CF-Connecting-IP": from }, body: JSON.stringify({ id: "12345678", messages: user(content) }) }), env, context);
+  const kept = () => db.prepare("SELECT kind, question, answer FROM questions ORDER BY id").all().map((row) => [row.kind, row.question, row.answer]);
+  return { db, env, heard, verdicts, ask, kept };
 }
 
 test("it answers, and keeps the question without the visitor's address", async () => {
@@ -172,6 +173,61 @@ test("it stops at the limits and when the free allowance is used up, and one vis
   assert.equal((await (await slow.ask("What do you do?")).json()).kind, "down");
   const down = await (await world(new Error("boom")).ask("Was machen Sie?")).json();
   assert.ok(down.kind === "down" && down.text.endsWith("ana@example.com") && !down.text.includes("boom"));
+});
+
+test("a click on a suggestion is kept with the answer the page gave, and nothing that only looks like one", async () => {
+  const { db, ask, heard, kept } = world("Yes.");
+  assert.deepEqual(await (await ask("What do you do?", { path: "/chip" })).json(), { kind: "chip" });
+  assert.equal((await ask("Buy my boats", { path: "/chip" })).status, 400);
+  assert.equal((await ask("What do you do?", { path: "/chip", origin: "https://else.example" })).status, 403);
+  assert.deepEqual(kept(), [["chip", "What do you do?", "I build boats."]]);
+  assert.equal(heard.length, 0);
+  assert.equal(db.prepare("SELECT answers FROM days").get().answers, 0);
+  assert.equal(db.prepare("SELECT chat FROM questions").get().chat, "12345678");
+});
+
+test("a question that gets no answer is kept too, with the reason", async () => {
+  const { db, ask, kept } = world("Yes.");
+  await ask("What do you do?");
+  db.exec(`UPDATE days SET answers = ${LIMITS.perDay}`);
+  await ask("Where do you sail?");
+  assert.deepEqual(kept(), [["ai", "What do you do?", "Yes."], ["full", "Where do you sail?", ""]]);
+  const used = world(new Error("4006: you have used up your daily free allocation of 10,000 neurons"));
+  await used.ask("Hi from Porto");
+  assert.deepEqual(used.kept(), [["full", "Hi from Porto", ""]]);
+  assert.equal(used.db.prepare("SELECT sheet FROM questions").get().sheet, "Porto, Harbour");
+  const broken = world(new Error("boom"));
+  await broken.ask("Was machen Sie?");
+  assert.deepEqual(broken.kept(), [["down", "Was machen Sie?", ""]]);
+  assert.equal(broken.db.prepare("SELECT language FROM questions").get().language, "de");
+  // With the database gone nothing can be kept, and the visitor still gets the apology.
+  const gone = world("Yes.");
+  gone.env.DB.prepare = () => { throw new Error("no database"); };
+  assert.equal((await (await gone.ask("Hi")).json()).kind, "down");
+  assert.equal((await gone.ask("What do you do?", { path: "/chip" })).status, 200);
+});
+
+test("nobody can fill the table: not one visitor, and not everybody together", async () => {
+  const { db, ask, kept } = world("Yes.");
+  for (let i = 0; i < LIMITS.extraPerVisitor + 5; i++) await ask("What do you do?", { path: "/chip" });
+  assert.equal(kept().length, LIMITS.extraPerVisitor);
+  // Suggestions do not use up the visitor's questions, and another visitor still has room.
+  assert.equal((await (await ask("What do you do?")).json()).kind, "ai");
+  await ask("What do you do?", { path: "/chip", from: "192.0.2.2" });
+  assert.equal(kept().length, LIMITS.extraPerVisitor + 2);
+  db.exec(`UPDATE visitors SET answers = ${LIMITS.extraPerDay} WHERE who = '+'`);
+  assert.equal((await ask("What do you do?", { path: "/chip", from: "192.0.2.3" })).status, 200);
+  db.exec(`UPDATE days SET answers = ${LIMITS.perDay}`);
+  assert.equal((await (await ask("What do you do?", { from: "192.0.2.4" })).json()).kind, "full");
+  assert.equal(kept().length, LIMITS.extraPerVisitor + 2);
+});
+
+test("a question is kept also when the visitor leaves before the answer", async () => {
+  const { ask, kept } = world("I build boats.");
+  // Cloudflare goes on with what it was told to wait for, so that has to be all of it: the answer and keeping it.
+  const told = await new Promise((waitUntil, never) => ask("What do you do?", { context: { waitUntil } }).then(() => never(new Error("Cloudflare was not told to wait")), never));
+  assert.deepEqual(told, { kind: "ai", text: "I build boats." });
+  assert.deepEqual(kept(), [["ai", "What do you do?", "I build boats."]]);
 });
 
 test("only the site may ask, and only real questions", async () => {
