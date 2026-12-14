@@ -91,6 +91,7 @@ struct RootView: View {
 struct TabHost: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let prefs = store.prefs.layouts[store.tab.rawValue]
@@ -142,18 +143,31 @@ struct TabHost: View {
                 }
             }
             .padding(.top, t.sp20 + t.sp2)
-            .overlay(alignment: .topTrailing) {
-                if let item = store.inspector {
-                    Inspector(item: item)
-                        .frame(width: t.railWidth)
-                        .padding(.top, t.sp20 + t.sp2)
-                        .padding(.bottom, t.columnGap)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
+            .overlay {
+                GeometryReader { proxy in
+                    if let item = store.inspector {
+                        Inspector(item: item)
+                            .frame(width: t.railWidth)
+                            .padding(.top, t.sp20 + t.sp2)
+                            .padding(.bottom, t.columnGap)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                            .transition(growing(in: proxy.frame(in: .global)))
+                    }
                 }
             }
-            .deskAnimation(store.inspector)
+            .animation(reduceMotion ? nil : .spring(response: t.growResponse, dampingFraction: t.growDamping), value: store.inspector)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// The inspector grows out of the row that was clicked; opened from the keyboard, it slides in from the side.
+    private func growing(in frame: CGRect) -> AnyTransition {
+        guard store.motion, !reduceMotion else { return .opacity }
+        guard let click = store.openedFrom, let height = NSApp.keyWindow?.contentView?.bounds.height, frame.width > 0, frame.height > 0 else {
+            return .move(edge: .trailing).combined(with: .opacity)
+        }
+        let anchor = UnitPoint(x: (click.x - frame.minX) / frame.width, y: (height - click.y - frame.minY) / frame.height)
+        return .scale(scale: t.growFrom, anchor: anchor).combined(with: .opacity)
     }
 }
 

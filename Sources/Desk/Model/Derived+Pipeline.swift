@@ -16,12 +16,20 @@ extension Derived {
             phrases.append(Phrase(text: "\(projects(status).count) \(status == .idea ? "ideas" : status.rawValue)", strong: status == .active))
         }
         phrases.append(Phrase(text: ". "))
+        let stale = data.projects.filter(isStale).count
+        if stale > 0 {
+            phrases.append(Phrase(text: "\(Self.plural(stale, "project"))", strong: true))
+            phrases.append(Phrase(text: stale == 1 ? " needs a new next step. " : " need a new next step. "))
+        }
         if let next = data.projects.filter({ $0.nextDate.map { $0 >= today } == true }).min(by: { ($0.nextDate ?? now) < ($1.nextDate ?? now) }),
            let date = next.nextDate {
             phrases.append(Phrase(text: "Next up: \(next.title), \(cal.weekdayDay(date))."))
         }
         return phrases
     }
+
+    /// An active project whose next step was for a day that has passed.
+    func isStale(_ project: Project) -> Bool { project.status == .active && project.nextDate.map { $0 < today } == true }
 
     // MARK: Internships
 
@@ -44,12 +52,12 @@ extension Derived {
         return (openings.isEmpty ? data.targets ?? [] : openings).filter { $0.status == status }
     }
 
-    /// Openings to apply to first, nearest deadline first; then interviews and applications; closed ones last,
-    /// and after them openings whose deadline passed. Ties keep the board's own order.
+    /// Openings to apply to first, this week's ten on top, then nearest deadline first; then interviews and applications; closed ones last,
+    /// and after them openings whose deadline passed or whose posting is gone. Ties keep the board's own order.
     var applyNow: [Target] {
         (data.targets ?? []).filter { $0.list == .applyNow }.sorted {
-            (lapsed($0) ? 1 : 0, $0.status.sortRank, $0.deadline?.date ?? .distantFuture, $0.order ?? 0, $0.company)
-                < (lapsed($1) ? 1 : 0, $1.status.sortRank, $1.deadline?.date ?? .distantFuture, $1.order ?? 0, $1.company)
+            (lapsed($0) ? 1 : 0, $0.status.sortRank, $0.shortlist ?? .max, $0.deadline?.date ?? .distantFuture, $0.order ?? 0, $0.company)
+                < (lapsed($1) ? 1 : 0, $1.status.sortRank, $1.shortlist ?? .max, $1.deadline?.date ?? .distantFuture, $1.order ?? 0, $1.company)
         }
     }
 
@@ -73,12 +81,12 @@ extension Derived {
 
     func daysLeft(_ stamp: Stamp?) -> Int? { stamp.map { countdown(to: closing($0)) } }
 
-    /// An opening still marked open whose deadline has passed: it moves to the back of the list and fades.
-    func lapsed(_ target: Target) -> Bool { target.status == .open && (daysLeft(target.deadline) ?? 0) < 0 }
+    /// An opening still marked open whose deadline has passed or whose posting is gone: it moves to the back of the list and fades.
+    func lapsed(_ target: Target) -> Bool { target.status == .open && (target.gone || (daysLeft(target.deadline) ?? 0) < 0) }
 
     var internshipsSummary: [Phrase] {
         guard let targets = data.targets else { return [] }
-        let live = applyNow.filter { $0.status != .rejected }.count
+        let live = applyNow.filter { $0.status != .rejected && !lapsed($0) }.count
         var phrases = [Phrase(text: "\(live) openings to apply to", strong: true),
                        Phrase(text: ", across \(Self.plural(allTargets.count, "target")). ")]
         if let next = sortedTargets(targets.filter { $0.status == .open && (daysLeft($0.deadline) ?? -1) >= 0 }).first, let days = daysLeft(next.deadline) {

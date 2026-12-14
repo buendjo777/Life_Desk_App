@@ -48,7 +48,7 @@ struct TargetsTable: View {
                         Button("Show all") { store.targetFilter = nil }.buttonStyle(.deskSecondary)
                     } else {
                         CountedTabs(items: [
-                            .init(id: false, title: "Apply now", count: d.applyNow.filter { $0.status != .rejected }.count),
+                            .init(id: false, title: "Apply now", count: d.applyNow.filter { $0.status != .rejected && !d.lapsed($0) }.count),
                             .init(id: true, title: "All targets", count: d.allTargets.count),
                         ], selection: $all)
                     }
@@ -87,7 +87,7 @@ struct TargetRow: View {
                     .frame(maxWidth: t.railWidth - t.sp32, alignment: .trailing)
             }
             if let priority = target.priority {
-                Chip(text: "Priority \(priority)", accent: priority == "A" ? .focus : .neutral, onAccent: selected)
+                Chip(text: "Priority \(priority)", accent: priority == "A" ? .info : .neutral, onAccent: selected)
             }
             if let graduate = target.graduateOk {
                 Chip(text: graduate ? "Graduate OK" : "Needs convenio", accent: graduate ? .good : .neutral, onAccent: selected)
@@ -95,7 +95,9 @@ struct TargetRow: View {
             if let days = d.daysLeft(target.deadline) {
                 Chip(text: days < 0 ? "Closed" : "\(days) d", accent: days < 0 ? .alert : .caution, onAccent: selected)
             }
-            if d.isNew(target) { Chip(text: "New", accent: .focus, onAccent: selected) }
+            if target.gone && target.status == .open { Chip(text: "Gone", accent: .alert, onAccent: selected) }
+            if target.shortlist != nil && target.status == .open && !target.gone { Chip(text: "This week", accent: .info, onAccent: selected) }
+            if d.isNew(target) { Chip(text: "New", accent: .info, onAccent: selected) }
             TargetStatusMenu(target: target, onAccent: selected)
             if let url = Links.web(target.url) {
                 Button(target.list == .applyNow && target.status == .open ? "Apply" : "Open") { Links.open(url) }.buttonStyle(.deskSecondary)

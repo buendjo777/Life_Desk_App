@@ -268,6 +268,9 @@ struct Target: Identifiable, Hashable {
     /// The entry's id in internships/board.json, for writing its status back; and the day the scan added it.
     var sourceID: String?
     var added: Date?
+    /// Its place in this week's ten, and whether a check found the posting gone.
+    var shortlist: Int?
+    var gone = false
 }
 
 struct Person: Identifiable, Hashable {

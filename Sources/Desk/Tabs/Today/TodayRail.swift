@@ -99,12 +99,18 @@ struct ConfirmCard: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     @State private var index = 0
+    /// "Added to your calendar", for a moment after a click.
+    @State private var done: String?
 
     var body: some View {
         let pending = store.d.toConfirm
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(verbatim: "Needs confirmation · \(pending.count)").style(\.label, \.inkMuted)
+                if let done {
+                    Label(done, systemImage: "checkmark.circle.fill").font(t.label.font).foregroundStyle(t.good).transition(.opacity)
+                } else {
+                    Text(verbatim: "Needs confirmation · \(pending.count)").style(\.label, \.inkMuted).transition(.opacity)
+                }
                 Spacer()
                 if pending.count > 1 {
                     Button {
@@ -126,8 +132,14 @@ struct ConfirmCard: View {
             if pending.isEmpty {
                 Text(verbatim: "Nothing to confirm.").style(\.body, \.inkMuted).padding(.top, t.sp8)
             } else {
-                ProposalView(row: pending[index % pending.count])
+                ProposalView(row: pending[index % pending.count]) { done = $0 }
             }
+        }
+        .deskAnimation(done)
+        .task(id: done) {
+            guard done != nil else { return }
+            try? await Task.sleep(for: .seconds(t.doneStays))
+            if !Task.isCancelled { done = nil }
         }
         .padding(.horizontal, t.sp16)
         .padding(.vertical, t.sp12 + t.sp2 + t.hairline)
@@ -141,6 +153,7 @@ struct ProposalView: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     let row: SnapshotRow
+    var accepted: (String) -> Void = { _ in }
 
     var body: some View {
         let d = store.d
@@ -161,11 +174,15 @@ struct ProposalView: View {
                     .lineSpacing(t.sp2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, t.sp8 + t.hairline)
-                    .overlay(alignment: .leading) { Rectangle().fill(t.focus).frame(width: t.stroke) }
+                    .overlay(alignment: .leading) { Rectangle().fill(t.line).frame(width: t.stroke) }
                     .padding(.top, t.sp8 + t.hairline)
             }
             HStack(spacing: t.sp8) {
-                Button(isEvent ? "Add to calendar" : "Confirm tick") { store.accept(row) }
+                Button(isEvent ? "Add to calendar" : "Confirm tick") {
+                    store.accept(row)
+                    // Only when it worked: a failure leaves the proposal and shows the banner.
+                    if store.lastDecided == row.id { accepted(isEvent ? "Added to your calendar" : "Ticked") }
+                }
                     .buttonStyle(.deskPrimary)
                 Button("Dismiss") { store.dismiss(row) }
                     .buttonStyle(.deskSecondary)

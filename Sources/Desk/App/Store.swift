@@ -63,10 +63,15 @@ final class Store {
     /// The highlighted item. The inspector shows it while `inspectorOpen`.
     var selection: DeskItem?
     var inspectorOpen = false
+    /// Where the click that opened the inspector was, in the window (from the bottom left): it grows from there.
+    @ObservationIgnored private(set) var openedFrom: CGPoint?
     var banner: String?
     /// The day shown in the timeline; `nil` means today.
     var selectedDay: Date?
     private(set) var lastSync: Date?
+    /// A sync is running, and whether the last one was asked for by hand (only that one gets a tick).
+    private(set) var syncing = false
+    private(set) var syncedByHand = false
 
     /// Internship apps: the status card Jose picked; the list below shows only that status.
     var targetFilter: String?
@@ -246,6 +251,7 @@ final class Store {
 
     func open(_ item: DeskItem) {
         selection = item
+        openedFrom = NSApp?.currentEvent.flatMap { [.leftMouseUp, .leftMouseDown].contains($0.type) ? $0.locationInWindow : nil }
         inspectorOpen = true
     }
 
@@ -415,6 +421,7 @@ final class Store {
         guard epoch == queuedIn else { return }
         busy -= 1
         banner = problem
+        if busy == 0 { syncing = false }
         guard isSync else { return }
         if problem == nil { lastSync = Date() }
         reload()
@@ -655,13 +662,15 @@ final class Store {
 
     /// Live: `git pull --ff-only`, then re-read the vault and the calendar. On failure, a banner:
     /// never a silently stale view. Demo: re-read the bundled vault.
-    func sync() {
+    func sync(byHand: Bool = false) {
         guard mode == .live else {
             reload()
             return
         }
         // Changes waiting for the pause go first, so the pull never meets an uncommitted tick.
         if !dirty.isEmpty { flushSync() }
+        syncedByHand = byHand && git != nil
+        syncing = git != nil
         enqueue(failure: "Sync failed, so this view may be stale") { try await $0.pull() }
         refreshCalendar()
     }

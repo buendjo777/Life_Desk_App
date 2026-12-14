@@ -143,6 +143,6 @@ private struct SyncBox: View {
         .padding(.horizontal, t.sp12 + t.sp2)
         .padding(.vertical, t.sp12)
         .frame(maxWidth: .infinity, alignment: open ? .leading : .center)
-        .background(Color.white.opacity(t.panelBoxFill), in: RoundedRectangle(cornerRadius: t.radiusPanel - t.sp4))
+        .background(Color.white.opacity(t.panelBoxFill), in: RoundedRectangle(cornerRadius: t.radiusNav))
     }
 }

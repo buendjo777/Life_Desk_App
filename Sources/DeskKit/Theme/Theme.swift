@@ -268,6 +268,13 @@ public struct Theme {
     public let radiusSmall: CGFloat = 6
     public let radiusBar: CGFloat = 3
 
+    // Feedback: one turn of a working button, how long a "done" stays, and how small the inspector starts.
+    public let turn = 0.9
+    public let doneStays = 1.6
+    public let growFrom: CGFloat = 0.08
+    public let growResponse = 0.34
+    public let growDamping = 0.88
+
     // MARK: Sizes
 
     public let designSize = CGSize(width: 1440, height: 900)

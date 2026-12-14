@@ -58,21 +58,32 @@ public extension ButtonStyle where Self == DeskButtonStyle {
 public struct IconButton: View {
     @Environment(\.theme) private var t
     @Environment(\.liquidActive) private var liquidActive
+    @Environment(\.motionOn) private var motionOn
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// What the button's work is doing: turning while it runs, then a tick for a moment.
+    public enum Progress { case idle, busy, done }
     let symbol: String
     let label: String
+    let progress: Progress
     let action: () -> Void
 
-    public init(symbol: String, label: String, action: @escaping () -> Void) {
+    public init(symbol: String, label: String, progress: Progress = .idle, action: @escaping () -> Void) {
         self.symbol = symbol
         self.label = label
+        self.progress = progress
         self.action = action
     }
 
     public var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
+            let turning = progress == .busy && motionOn && !reduceMotion
+            Image(systemName: progress == .done ? "checkmark" : symbol)
+                .contentTransition(.symbolEffect(.replace))
                 .font(.system(size: t.symbol, weight: .semibold))
-                .foregroundStyle(t.panelText)
+                .foregroundStyle(progress == .done ? t.good : t.panelText)
+                .rotationEffect(.degrees(turning ? 360 : 0))
+                .animation(turning ? .linear(duration: t.turn).repeatForever(autoreverses: false) : nil, value: turning)
+                .animation(reduceMotion ? nil : .easeOut(duration: t.motion), value: progress)
                 .frame(width: t.iconButton, height: t.iconButton)
                 .background(liquidActive ? .clear : t.control, in: Circle())
                 .overlay(Circle().strokeBorder(liquidActive ? .clear : t.panelBorder, lineWidth: t.hairline))

@@ -287,6 +287,21 @@ final class ParserTests: XCTestCase {
         XCTAssertNil(Parse.checkbox("-[ ] No"))
     }
 
+    func testShortlistedOpeningsComeFirstAndGoneOnesLast() throws {
+        let json = """
+        {"openings": [
+          {"id": "a", "company": "Gone", "status": "Not started", "order": 1, "shortlist": 1, "notes": "[check 2026-12-14] posting appears closed: page gone (410)"},
+          {"id": "b", "company": "Plain", "status": "Not started", "order": 2},
+          {"id": "c", "company": "Second", "status": "Not started", "order": 3, "shortlist": 2},
+          {"id": "d", "company": "First", "status": "Not started", "order": 4, "shortlist": 1}
+        ], "targets": []}
+        """
+        var data = VaultData()
+        data.targets = try XCTUnwrap(Parse.board(json, DeskCalendar(timeZone: "UTC")))
+        let d = Derived(data: data, now: Date())
+        XCTAssertEqual(d.applyNow.map(\.company), ["First", "Second", "Plain", "Gone"])
+    }
+
     func testInternshipBoardExport() throws {
         let cal = DeskCalendar(timeZone: "Europe/Madrid")
         let json = """

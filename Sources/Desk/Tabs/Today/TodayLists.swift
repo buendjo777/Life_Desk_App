@@ -72,13 +72,13 @@ struct FocusRow: View {
         let deadline = d.deadlines.first { !$0.isExam && row.title.localizedCaseInsensitiveContains($0.short) }
         let leading: RowLeading =
             done ? .tick(done: true, toggle: { store.toggleFocus(row) })
-            : row.gmailThread != nil ? .symbol("envelope", .focus)
+            : row.gmailThread != nil ? .symbol("envelope", .info)
             : deadline != nil ? .symbol("pencil", .caution)
             : .tick(done: false, toggle: { store.toggleFocus(row) })
         ListRow(leading: leading, title: row.title, subtitle: row.detail,
                 selected: store.selection == .row(row.id), done: done, action: { store.open(.row(row.id)) }) { selected in
             if row.gmailThread != nil {
-                Chip(text: "Email", accent: .focus, onAccent: selected)
+                Chip(text: "Email", accent: .info, onAccent: selected)
             } else if let deadline {
                 Chip(text: "\(deadline.daysLeft) d", accent: .caution, onAccent: selected)
             }

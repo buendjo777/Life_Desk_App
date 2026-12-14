@@ -142,6 +142,10 @@ public enum RowLeading {
 public struct ListRow<Trailing: View>: View {
     @Environment(\.theme) private var t
     @State private var hovering = false
+    /// Counts ticks: each one pops.
+    @State private var ticks = 0
+    @Environment(\.motionOn) private var motionOn
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let leading: RowLeading
     let title: String
     var subtitle: String?
@@ -205,9 +209,12 @@ public struct ListRow<Trailing: View>: View {
             Badge(content: .symbol(name), onAccent: selected, hue: color)
         case .tick(let isDone, let toggle):
             Button {
+                if !isDone, motionOn, !reduceMotion { ticks += 1 }
                 toggle?()
             } label: {
                 Badge(content: .symbol(isDone ? "checkmark.circle.fill" : "circle"), accent: isDone ? .good : .neutral, onAccent: selected)
+                    .symbolEffect(.bounce, value: ticks)
+                    .background(Sparks(trigger: ticks))
             }
             .buttonStyle(.plain)
             .disabled(toggle == nil)

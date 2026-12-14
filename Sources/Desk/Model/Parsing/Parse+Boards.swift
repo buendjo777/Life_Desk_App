@@ -29,7 +29,8 @@ extension Parse {
                 statusLabel: raw, start: string(doc, "start"), duration: string(doc, "duration"), language: string(doc, "language"),
                 eligibility: string(doc, "eligibility"), fit: string(doc, "fit", "why"), notes: notes,
                 priority: string(doc, "priority"), order: string(doc, "order", "placeOrder").flatMap(Double.init) ?? Double(index),
-                sourceID: string(doc, "id"), added: string(doc, "added").flatMap { day($0, cal) }
+                sourceID: string(doc, "id"), added: string(doc, "added").flatMap { day($0, cal) },
+                shortlist: doc["shortlist"] as? Int, gone: notes?.contains("appears closed") == true
             )
         }
         let openings = docs("openings").enumerated().compactMap { target($0.element, index: $0.offset, list: .applyNow) }

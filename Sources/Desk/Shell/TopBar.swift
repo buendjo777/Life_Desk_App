@@ -11,9 +11,9 @@ struct SearchBar: View {
         HStack(spacing: t.sp10) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: t.symbol, weight: .semibold))
-                .foregroundStyle(t.onFocus)
+                .foregroundStyle(t.ink)
                 .frame(width: t.badge, height: t.badge)
-                .background(t.focus, in: Circle())
+                .background(t.tint(.neutral), in: Circle())
                 .accessibilityHidden(true)
             field
             Text(verbatim: "In:").style(\.small, \.inkMuted)
@@ -148,16 +148,25 @@ extension Derived.RunLevel {
 struct RailTop: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
+    @State private var synced = false
 
     var body: some View {
         HStack(spacing: t.sp8) {
             StatusChip()
             Spacer(minLength: 0)
-            IconButton(symbol: "arrow.triangle.2.circlepath", label: "Sync now") { store.sync() }
+            IconButton(symbol: "arrow.triangle.2.circlepath", label: "Sync now",
+                       progress: store.syncing ? .busy : synced ? .done : .idle) { store.sync(byHand: true) }
             IconButton(symbol: "play.fill", label: "Run now") { Links.open(Links.web(store.data.settings.links.runNow)) }
             IconButton(symbol: "slider.horizontal.3", label: "Customise") { store.showCustomise.toggle() }
         }
         .frame(width: t.railWidth, height: t.searchHeight)
+        .task(id: store.syncing) {
+            // Finished without a problem: a tick for a moment. A failure shows the banner instead.
+            guard !store.syncing, store.syncedByHand, store.banner == nil else { return }
+            synced = true
+            try? await Task.sleep(for: .seconds(t.doneStays))
+            synced = false
+        }
     }
 }
 

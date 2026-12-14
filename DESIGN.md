@@ -51,6 +51,9 @@ SF Pro (the system font). The mockup uses Inter as a stand-in.
 
 ## Components
 - **Stat card.** 24 pt corners, 20 pt padding, a card title, two to four figures with uppercase captions, an optional mini chart. A slab of glass with three kinds of light: a soft highlight that rests at the top-left corner and follows the pointer; a 1 pt rim lit in the card's signal colour on the side away from the light, which slides round the edge as the pointer moves; and a shade towards the foot, so the slab reads as thick. The geometric shapes are gone (decision 121); `Shapes.swift` now only draws the app icon.
+- **Feedback.** Every action answers: ticks pop, Sync turns and then ticks, a confirmed proposal says so for a moment, and the inspector grows out of the clicked row. All of it off with Reduce Motion.
+- **Accent.** `focus` marks only "now" and the selection. Categories use the other accents.
+- **Nested corners.** Inner radius = outer radius − (border + gap), never below half the outer one. Cards 24 hold boxes of 12.
 - **List row.** `surface`, 18 pt corners, 52 pt tall: a 34 pt round icon badge (accent tint), a semibold title, a muted subtitle, a capsule chip on the right. Selected: `focus` background.
 - **Counted tabs.** Capsules such as "Focus 3 · Due 4 · Leftovers 3". Active: `primary` with `onPrimary`. Inactive: outlined.
 - **Buttons.** Primary: a `primary` capsule with `onPrimary` text. Secondary: an outlined capsule. Icon: a 44 pt `control` circle with a `panelText` symbol.

@@ -58,7 +58,9 @@ struct ProjectCard: View {
             Spacer(minLength: t.sp4)
             HStack(spacing: t.sp6) {
                 if let date = project.nextDate {
-                    Chip(text: d.cal.shortDay(date), accent: date < d.today ? .alert : project.status.accent, onAccent: selected)
+                    let past = d.isStale(project)
+                    Chip(text: past ? "Out of date" : d.cal.shortDay(date), accent: past ? .alert : project.status.accent, onAccent: selected)
+                        .help(past ? "This next step was for \(d.cal.shortDay(date)). Write the new one in \(project.path)." : "")
                 }
                 Spacer(minLength: 0)
                 if progress.total > 0 {
