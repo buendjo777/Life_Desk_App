@@ -16,7 +16,7 @@ Everything the app says is in **`about/story.json`**. Edit it, then build again.
 ```bash
 ./scripts/build-about.sh
 ```
-Installs `~/Applications/AboutJose.app`. To run from source instead:
+Installs `~/Applications/AboutJose.app`. The app shows the website's own page from a copy inside it (`Shell/SitePage.swift`), so both are always the same story and it works offline; if the words changed, the script builds the page first. "Ask the story" exists only in the app. To run from source instead:
 ```bash
 swift run AboutJose
 ```

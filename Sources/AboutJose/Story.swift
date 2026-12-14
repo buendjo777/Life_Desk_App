@@ -344,6 +344,9 @@ enum Resources {
     /// The launch sequence, shared with the web copy. Its shader sits beside it in `vendor/`.
     static var intro: URL { find(bundled: "web/intro.html", repo: "web/intro.html") }
 
+    /// The website's page, as `scripts/build-web.sh` made it.
+    static var site: URL { find(bundled: "site", repo: "docs") }
+
     /// Each is looked for once: the demo asks for its pictures on every frame.
     @MainActor private static var screens: [String: URL] = [:]
     @MainActor static func screen(_ file: String, dark: Bool) -> URL {
