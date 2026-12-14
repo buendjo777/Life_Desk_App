@@ -57,7 +57,7 @@ const NOTES = `# Ana
 > — Je fais des bateaux.
 `;
 const GUARD = {
-  notice: "It can be wrong.", chips: ["What do you do?"], lines: { ports: ["Sailing", "Where do you sail?"], unknown: ["Missing", "What is missing?"] },
+  notice: "Kept for {days} days.", chips: ["What do you do?"], lines: { ports: ["Sailing", "Where do you sail?"], unknown: ["Missing", "What is missing?"] },
   elsewhere: "A port that isn't here", placesLine: "ports", places: { Porto: ["Porto"], Oslo: ["Oslo", "=OS"] }, others: ["Bergen"],
   notSheet: "\\b(sail to|also)", never: [{ line: "ports", pattern: "\\bI sank\\b" }],
 };
@@ -130,6 +130,15 @@ test("it answers, and keeps the question without the visitor's address", async (
   assert.equal(heard[0].messages[0].role, "system");
   const rows = JSON.stringify([db.prepare("SELECT * FROM questions").all(), db.prepare("SELECT * FROM visitors").all()]);
   assert.ok(rows.includes("What do you do?") && !rows.includes("192.0.2.1"));
+});
+
+test("questions are deleted after the days the notice promises, also when nobody asks", async () => {
+  assert.equal(notes.hello.notice, `Kept for ${LIMITS.keepDays} days.`);
+  const { db, env } = world("Yes."), ago = (days) => new Date(Date.now() - days * 864e5).toISOString();
+  for (const [days, question] of [[LIMITS.keepDays + 1, "old"], [LIMITS.keepDays - 1, "recent"]])
+    db.prepare("INSERT INTO questions (asked, chat, language, sheet, kind, question, answer) VALUES (?, '', 'en', '', 'ai', ?, '')").run(ago(days), question);
+  await chat(notes).scheduled({}, env);
+  assert.deepEqual(db.prepare("SELECT question FROM questions").all().map((row) => row.question), ["recent"]);
 });
 
 test("a wrong answer gets one more try, then the fixed line in the visitor's language", async () => {

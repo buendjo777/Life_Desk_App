@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { fault, languageOf } from "./chat.js";
+import { LIMITS, fault, languageOf } from "./chat.js";
 
 const TODO = /\*\*(Check|Needs you):\*\*/;
 const strip = (text) => text.split("\n").filter((line) => !TODO.test(line) && !/^---\s*$/.test(line)).join("\n").replace(/ \(part \d\)/g, "").replace(/\n{3,}/g, "\n\n").trim();
@@ -43,7 +43,7 @@ export function readNotes(markdown, guard, { all = false } = {}) {
     return [key, { en: find(question), ...said[name] }];
   }));
   const notes = {
-    hello: { greeting: part[1].match(/\*\*English:\*\* (.+)/)[1], notice: guard.notice, chips: guard.chips.map((q) => ({ q, a: find(q) })) },
+    hello: { greeting: part[1].match(/\*\*English:\*\* (.+)/)[1], notice: guard.notice.replace("{days}", LIMITS.keepDays), chips: guard.chips.map((q) => ({ q, a: find(q) })) },
     prompt: [
       "# How the conversation opens\n" + strip(part[1]), "# How I talk\n" + strip(part[2]), "# Facts about me\n" + strip(part[3]),
       "# My answers\n" + answers.map((a) => [`Q: ${a.title}${a.about ? ` (${a.about})` : ""}`, `A: ${a.text}`, ...a.more.map((m) => `   ${m}`)].join("\n")).join("\n\n"),

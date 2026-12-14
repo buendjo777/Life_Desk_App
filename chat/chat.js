@@ -138,17 +138,20 @@ async function scramble(text) {
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
   return [...bytes.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+const today = () => new Date().toISOString().slice(0, 10);
+// Yesterday's counters and the questions older than keepDays. Also called once a day by the timer in wrangler.jsonc, so they go even when nobody asks.
+const clear = (db) => db.batch([
+  db.prepare("DELETE FROM days WHERE day < ?").bind(today()), db.prepare("DELETE FROM visitors WHERE day < ?").bind(today()),
+  db.prepare("DELETE FROM questions WHERE asked < ?").bind(new Date(Date.now() - LIMITS.keepDays * 864e5).toISOString()),
+]);
 async function room(db, address) {
-  const day = new Date().toISOString().slice(0, 10);
+  const day = today();
   await db.prepare("INSERT INTO days (day, salt, answers) VALUES (?, ?, 0) ON CONFLICT (day) DO NOTHING").bind(day, crypto.randomUUID()).run();
-  const today = await db.prepare("SELECT salt, answers FROM days WHERE day = ?").bind(day).first();
-  if (today.answers >= LIMITS.perDay) return false;
-  if (today.answers === 0) await db.batch([
-    db.prepare("DELETE FROM days WHERE day < ?").bind(day), db.prepare("DELETE FROM visitors WHERE day < ?").bind(day),
-    db.prepare("DELETE FROM questions WHERE asked < ?").bind(new Date(Date.now() - LIMITS.keepDays * 864e5).toISOString()),
-  ]);
+  const { salt, answers } = await db.prepare("SELECT salt, answers FROM days WHERE day = ?").bind(day).first();
+  if (answers >= LIMITS.perDay) return false;
+  if (answers === 0) await clear(db);
   const near = address.includes(":") ? address.split(":").slice(0, 4).join(":") : address;
-  const mine = await db.prepare("INSERT INTO visitors (day, who, answers) VALUES (?, ?, 1) ON CONFLICT (day, who) DO UPDATE SET answers = answers + 1 RETURNING answers").bind(day, await scramble(today.salt + near)).first();
+  const mine = await db.prepare("INSERT INTO visitors (day, who, answers) VALUES (?, ?, 1) ON CONFLICT (day, who) DO UPDATE SET answers = answers + 1 RETURNING answers").bind(day, await scramble(salt + near)).first();
   if (mine.answers > LIMITS.perVisitor) return false;
   await db.prepare("UPDATE days SET answers = answers + 1 WHERE day = ?").bind(day).run();
   return true;
@@ -166,6 +169,7 @@ export function readBody(raw) {
 }
 
 export const chat = (notes) => ({
+  scheduled: (_, env) => clear(env.DB),
   async fetch(request, env) {
     const origin = request.headers.get("Origin"), path = new URL(request.url).pathname;
     if (origin ? !env.SITES.split(" ").includes(origin) : request.method === "POST") return new Response("Not from here.", { status: 403 });
