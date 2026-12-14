@@ -52,8 +52,8 @@
   .mood.opening { background: radial-gradient(58% 46% at 24% 26%, var(--mood-cool), transparent 74%); }
   .mood.thesis { background: linear-gradient(var(--mood-shade), var(--mood-shade)); }
   .mood.icai { background: radial-gradient(30% 64% at 56% 50%, var(--mood-warm), transparent 78%), linear-gradient(90deg, var(--mood-shade), transparent 34% 78%, var(--mood-shade)); }
-  .mood.desk { background: radial-gradient(44% 52% at 84% 30%, var(--mood-cool), transparent 74%), linear-gradient(var(--mood-shade), transparent 88%); }
-  .mood.tutoring { background: radial-gradient(52% 88% at 2% 44%, var(--mood-warm), transparent 76%); }
+  .mood.desk { background: radial-gradient(44% 52% at 84% 30%, var(--mood-cool), transparent 74%), linear-gradient(var(--mood-shade), var(--mood-shade)); }
+  .mood.tutoring { background: radial-gradient(52% 88% at 2% 44%, var(--mood-warm), transparent 76%), linear-gradient(transparent 46%, var(--mood-shade) 78%); }
   .mood.next { background: radial-gradient(96% 40% at 54% 106%, var(--mood-dawn), transparent 76%); }
   /* Behind the thesis, its own scalograms in the palette's accent: the one of the rhythm that is chosen. Real data, very faint. */
   .mood i { display: none; }
@@ -76,6 +76,13 @@
   }
   .scene > .content { width: 100%; max-width: var(--width); display: flex; flex-direction: column; gap: 16px; }
   .scene.roomy > .content { gap: 24px; }
+  /* The story's line: one heartbeat from under the name to the timeline, through what each chapter already draws. It stands behind the content. */
+  .scene { position: relative; } .scene > .content { position: relative; z-index: 1; }
+  .thread { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: var(--focus); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .thread path { stroke-dasharray: 1 2; stroke-dashoffset: 1.02; }
+  .thread.drawn path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--for) cubic-bezier(.4, 0, .6, 1) var(--from); }
+  body.intro-on .thread path { stroke-dashoffset: 1.02; transition: none; }
+  .pulse { height: 84px; }
 
   /* Pieces of a scene come in one after another when the reader arrives. */
   [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity .25s ease-out, transform .25s ease-out; }
@@ -220,13 +227,16 @@
   .map text { fill: var(--muted); font: 500 12px var(--font); transition: fill .18s; }
   .map g.on circle { fill: var(--focus); } .map g.on .halo { opacity: .32; } .map g.on text { fill: var(--ink); }
   .subject { transform-style: preserve-3d; transition: transform .3s cubic-bezier(.3, 1.3, .5, 1); }
-  .timeline { position: relative; height: 64px; }
-  .timeline .rail, .timeline .span { position: absolute; top: 20px; height: 22px; border-radius: 99px; }
-  .timeline .rail { left: 0; right: 0; background: var(--line); }
-  .timeline .span { background: var(--focus); color: var(--on-focus); font-size: 11.5px; font-weight: 600; padding-left: 10px; line-height: 22px; white-space: nowrap; overflow: hidden; }
+  /* The line ends here as the months ahead: it swells where something is planned and fades into what is not decided yet. */
+  .timeline { position: relative; height: 66px; }
+  .timeline .rail, .timeline .span { position: absolute; border-radius: 99px; background: var(--focus); }
+  .timeline .rail { left: 0; right: 0; top: 31px; height: 2px; background: linear-gradient(90deg, var(--focus) 72%, transparent); }
+  .timeline .span { top: 28px; height: 8px; }
   .timeline .span.open { background: linear-gradient(90deg, var(--focus), transparent); }
-  .timeline .today { position: absolute; top: -4px; width: 64px; margin-left: -32px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .timeline .today i { width: 2px; height: 38px; background: var(--ink); }
+  .timeline .span b { position: absolute; left: 0; top: 14px; font-size: 13px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+  .timeline .today { position: absolute; top: 0; width: 64px; margin-left: -32px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .timeline .today i { width: 2px; height: 20px; background: var(--ink); }
+  .timeline .today .caption { color: var(--ink); }
   .steps { display: flex; gap: 8px; align-items: stretch; }
   .step { flex: 1 1 0; padding: 16px; border-radius: var(--r-row); display: flex; flex-direction: column; gap: 6px; }
   .step .head { display: flex; align-items: center; gap: 8px; }
@@ -347,6 +357,7 @@
   .subject { flex: 1 1 0; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
   .subject .spring { flex: 1 1 auto; }
   .facts, .goals { display: flex; gap: 24px; }
+  .goals .fact { border-top-color: transparent; }
   .contact { max-width: 560px; }
   .out { color: var(--muted); font-weight: 700; }
 
@@ -400,7 +411,8 @@
     .bar { grid-template-columns: 74px 1fr 44px; } .bar .chip { display: none; }
     .opening-head { flex-direction: column; align-items: stretch; } .map { width: 100%; height: 150px; }
     .opening-grid, .desk-grid, .tutoring-grid, .steps, .arch, .facts, .goals, .result, .subjects { flex-direction: column; align-items: stretch; }
-    .lived { gap: 16px; }
+    .lived { gap: 16px; } .pulse { height: 62px; }
+    .pcard:not(.facing) .ptitle { opacity: 0; }
     .languages, .desk-screens, .tutoring-grid > .years { width: auto; }
     .tutoring-grid > .years { align-self: flex-start; }
     .arrow { transform: rotate(90deg); }
@@ -609,6 +621,7 @@
           el("p", { class: "lead", reveal: 2, text: o.line }),
           el("p", { class: "muted", reveal: 3, text: o.degree })),
         map),
+      el("div", { class: "pulse", "aria-hidden": "true" }),
       el("div", { class: "opening-grid" },
         el("div", { class: "stack gap8 grow", reveal: 4 },
           el("div", { class: "label", text: o.livedTitle }),
@@ -619,7 +632,7 @@
     ];
   }
 
-  let rhythm = "af", drawEcg = () => {};
+  let rhythm = "af", drawEcg = () => {}, layThread = () => {};
   function thesis() {
     const t = story.thesis;
     const note = el("span", { class: "small", text: t.strip.afNote });
@@ -697,7 +710,7 @@
     function choose(k) {
       buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === k)));
       Object.entries(panels).forEach(([kind, panel]) => panel.classList.toggle("shown", kind === t.stations[k].kind));
-      drawEcg();
+      drawEcg(); layThread();
     }
     choose(0);
     return [
@@ -1140,6 +1153,7 @@
     const t = story.tutoring;
     return [
       header(t.headline),
+      el("div", { class: "pulse", "aria-hidden": "true" }),
       el("div", { class: "tutoring-grid", reveal: 1 },
         el("div", { class: "years" }, figures(t.figures)),
         el("div", { class: "subjects" }, t.subjects.map((s) => tilting(el("div", { class: "glass subject" },
@@ -1156,11 +1170,10 @@
     const month = (text) => { const [y, m] = text.split("-").map(Number); return y * 12 + m - 1; };
     const start = month(tl.from), end = Math.max(month(tl.to), start + 1), pct = (v) => (v - start) / (end - start) * 100 + "%";
     const box = el("div", { class: "timeline", reveal: 2, role: "img", "aria-label": tl.spans.map((x) => x.label).join(", ") }, el("span", { class: "rail" }));
-    // Today's line goes behind the bars, so it never crosses a word.
     const d = new Date(), now = d.getFullYear() * 12 + d.getMonth() + (d.getDate() - 1) / 30;
     if (now >= start && now <= end) box.append(el("span", { class: "today", style: "left:" + pct(now) }, el("span", { class: "caption", text: tl.today }), el("i")));
-    tl.spans.forEach((x) => box.append(el("span", { class: "span" + (x.open ? " open" : ""), text: x.label,
-      style: "left:" + pct(month(x.from)) + ";width:calc(" + ((month(x.to) - month(x.from)) / (end - start) * 100) + "% - 2px)" })));
+    tl.spans.forEach((x) => box.append(el("span", { class: "span" + (x.open ? " open" : ""),
+      style: "left:" + pct(month(x.from)) + ";width:calc(" + ((month(x.to) - month(x.from)) / (end - start) * 100) + "% - 6px)" }, el("b", { text: x.label }))));
     return box;
   }
 
@@ -1228,6 +1241,7 @@
     railButtons.forEach((button, j) => button.setAttribute("aria-current", String(j === i)));
     moveDrop(i);
     hint.style.opacity = i === scenes.length - 1 ? 0 : 1;
+    threads[i].classList.add("drawn");
     lightUp(); drawEcg(); drawIcai(); drawDesk();
   }
   document.addEventListener("keydown", (event) => {
@@ -1499,10 +1513,50 @@
     frame = requestAnimationFrame(loop);
   };
   document.addEventListener("visibilitychange", () => { drawEcg(); drawIcai(); drawDesk(); });
-  window.addEventListener("resize", () => { paint(); drawEcg(); drawIcai(); layoutDesk(); });
+  window.addEventListener("resize", () => { paint(); drawEcg(); drawIcai(); layoutDesk(); layThread(); });
+
+  // ---------- The story's line. It comes down one side of a chapter, goes through what the chapter draws, and leaves down the other side,
+  // where the next chapter picks it up: the ECG strip, the facing lab, the circuit, four beats for four years, and the timeline.
+  const threads = scenes.map((scene) => { const root = document.createElementNS(NS, "svg"); root.setAttribute("class", "thread"); root.setAttribute("aria-hidden", "true"); scene.prepend(root); return root; });
+  layThread = () => scenes.forEach((scene, i) => {
+    const find = (what) => scene.querySelector(what), high = scene.offsetHeight, room = window.innerWidth > 900 ? 16 : 8;
+    // Where a piece stands once its entrance is over: offsets do not see the movement.
+    const at = (node) => { let l = 0, t = 0; for (let n = node; n && n !== scene; n = n.offsetParent) { l += n.offsetLeft; t += n.offsetTop; } return { l, t, r: l + node.offsetWidth, b: t + node.offsetHeight, m: t + node.offsetHeight / 2 }; };
+    const body = at(find(".content")), left = body.l - room, right = body.r + room;
+    // A still line from x to x with beats on it, the same made-up normal rhythm as the strip.
+    const beating = (from, to, y, centres, tall, perSecond) => {
+      const points = [[from, y]];
+      for (const centre of centres) for (let s = -0.26; s <= 0.4; s += 0.008) points.push([centre + s * perSecond, y - value("normal", s + RHYTHMS.normal[0] * 4) * soft(Math.min(s + 0.26, 0.4 - s) / 0.05) * tall, true]);
+      return [...points, [to, y]];
+    };
+    const narrow = window.innerWidth <= 900, spread = (n, from, to) => Array.from({ length: n }, (_, k) => from + (to - from) * (n > 1 ? k / (n - 1) : 0.5));
+    const runs = {
+      opening() { const p = at(find(".pulse")), y = p.b - 14, w = p.r - p.l; return [[...beating(p.l + 1, right, y, spread(narrow ? 2 : 3, p.l + w * 0.42, p.l + w * 0.8), narrow ? 42 : 62, narrow ? 120 : 190), [right, high]]]; },
+      thesis() { const s = find(".panel.shown #ecg"), box = at(s || find(".lab")), y = s ? box.t + s.offsetHeight * theme.ecg.baseline : box.m; return [[[right, 0], [right, y], [box.r, y]], [[box.l, y], [left, y], [left, high]]]; },
+      icai() { const card = at(find(".pcard.facing")), c = find(".pcard.facing canvas"), y = at(c).t + c.offsetHeight * 0.64; return [[[left, 0], [left, y], [card.l, y]], [[card.r, y], [right, y], [right, high]]]; },
+      desk() { const boxes = [...scene.querySelectorAll(".box")].map(at), first = boxes[0], last = boxes[boxes.length - 1]; return [[[right, 0], [right, last.m], [last.r, last.m]], [[first.l, first.m], [left, first.m], [left, high]]]; },
+      tutoring() { const p = at(find(".pulse")), y = p.b - 14, w = p.r - p.l; return [[[left, 0], ...beating(left, right, y, spread(4, p.l + w * 0.2, p.l + w * 0.8), narrow ? 40 : 56, narrow ? 84 : 170), [right, high]]]; },
+      next() { const g = at(find(".goals")), line = at(find(".timeline")), y = line.t + 32; return [[[right, 0], [right, g.t], [left, g.t], [left, y], [line.l, y]]]; },
+    };
+    let since = 0;
+    threads[i].replaceChildren(...runs[chapters[i]]().map((points) => {
+      let d = "M" + points[0][0] + " " + points[0][1];
+      points.slice(1).forEach(([x, y, sharp], k) => {
+        const before = points[k], after = points[k + 2];
+        if (!after || sharp) { d += "L" + x.toFixed(1) + " " + y.toFixed(1); return; }
+        const come = Math.hypot(x - before[0], y - before[1]) || 1, go = Math.hypot(after[0] - x, after[1] - y) || 1, r = Math.min(22, come / 2, go / 2);
+        d += "L" + (x - (x - before[0]) / come * r) + " " + (y - (y - before[1]) / come * r) + "Q" + x + " " + y + " " + (x + (after[0] - x) / go * r) + " " + (y + (after[1] - y) / go * r);
+      });
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d); path.setAttribute("pathLength", 1);
+      const lasts = still.matches ? 0 : path.getTotalLength() / 1500;
+      path.style.setProperty("--from", since.toFixed(2) + "s"); path.style.setProperty("--for", lasts.toFixed(2) + "s"); since += lasts;
+      return path;
+    }));
+  });
 
   applyLook();
-  layoutDesk();
+  layoutDesk(); layThread();
   // The first scene plays its entrance too.
   requestAnimationFrame(() => requestAnimationFrame(() => arrive(0)));
 
@@ -1542,11 +1596,11 @@
         const long = Math.hypot(b.x - a.x, b.y - a.y), wide = 26 * young;
         for (; gap < long; gap += 9) {
           const x = a.x + (b.x - a.x) * gap / long, y = a.y + (b.y - a.y) * gap / long, soft = ink.createRadialGradient(x, y, 0, x, y, wide);
-          soft.addColorStop(0, css(colour, 0.11 * young)); soft.addColorStop(1, css(colour, 0));
+          soft.addColorStop(0, css(colour, 0.06 * young)); soft.addColorStop(1, css(colour, 0));
           ink.fillStyle = soft; ink.fillRect(x - wide, y - wide, wide * 2, wide * 2);
         }
         gap -= long;
-        ink.strokeStyle = css(colour, 0.85 * young); ink.lineWidth = 6 * young;
+        ink.strokeStyle = css(colour, 0.45 * young); ink.lineWidth = 3 * young;
         ink.beginPath(); ink.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2); ink.quadraticCurveTo(b.x, b.y, (b.x + c.x) / 2, (b.y + c.y) / 2); ink.stroke();
       }
       frame = requestAnimationFrame(draw);
