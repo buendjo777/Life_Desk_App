@@ -71,7 +71,8 @@
       "af": "Atrial fibrillation",
       "normalNote": "Even beats, each with a P wave before the spike.",
       "afNote": "Uneven beats, no P wave, a restless baseline.",
-      "disclaimer": "Illustrative trace drawn by this app. Not patient data."
+      "disclaimer": "Illustrative trace drawn by this app. Not patient data.",
+      "peek": "Underneath: a real scalogram of this rhythm, from the thesis."
     },
     "resultTitle": "Result",
     "figures": [
@@ -331,9 +332,9 @@
     ]
   },
   "desk": {
-    "rail": "Desk",
-    "headline": "Desk: AI agents turn the inbox and calendar into a morning brief.",
-    "summary": "Cloud agents read the inbox and the calendar every night and write a brief into a private git vault. Desk is the native Mac app that reads it: what is due, what needs a reply, what to confirm. It holds no credentials, renders untrusted text as plain text, and changes nothing without a click.",
+    "rail": "AI",
+    "headline": "AI literacy, from training models to orchestrating agents.",
+    "summary": "Largely self-taught, and proven by building: generative deep learning on heartbeats, a multi-agent system that runs every night, and the evaluations that decide whether either can be trusted.",
     "figures": [
       {
         "value": "9",
@@ -355,7 +356,7 @@
       "hint": "This is Desk. Click its own tabs, or a glowing dot.",
       "steps": [
         {
-          "text": "Every night, agents read the inbox and the calendar.",
+          "text": "One example, Desk: every night, agents read the inbox and the calendar.",
           "screen": "system",
           "look": [
             0.0695,
@@ -382,7 +383,7 @@
           ]
         },
         {
-          "text": "An email proposes an interview. Nothing is added until Jose clicks.",
+          "text": "An email proposes an interview. Nothing is added until José clicks.",
           "screen": "today",
           "look": [
             0.7,
@@ -532,12 +533,12 @@
         ]
       }
     ],
-    "architectureTitle": "How it works",
-    "architectureNote": "One writer per file, no tokens in the app",
+    "architectureTitle": "In practice: the agents behind Desk",
+    "architectureNote": "Least privilege, one writer per file, a human in the loop",
     "architecture": [
       {
         "title": "Nightly agents",
-        "detail": "Read mail and calendar in the cloud",
+        "detail": "An orchestrator and its subagents, in the cloud",
         "symbol": "moon",
         "sends": "a brief"
       },
@@ -554,7 +555,7 @@
         "sends": "asks first"
       },
       {
-        "title": "Jose",
+        "title": "José",
         "detail": "Ticks, Add, Dismiss",
         "symbol": "hand.tap"
       }
@@ -562,7 +563,33 @@
     "loop": "Decisions, read back the next night",
     "platformNote": "This portfolio runs on the same theme, glass and motion code as Desk.",
     "repoLabel": "Open the repo",
-    "repoUrl": "https://github.com/buendjo777/Life_Desk_App"
+    "repoUrl": "https://github.com/buendjo777/Life_Desk_App",
+    "learned": [
+      {
+        "title": "Generative deep learning",
+        "detail": "A Wasserstein GAN with gradient penalty that synthesises heartbeats in the time-scale domain, and a classifier built by transfer learning on EfficientNet. TensorFlow, 83,150 windows of ECG."
+      },
+      {
+        "title": "Rigorous evaluation",
+        "detail": "Cross-validation grouped by patient, so nothing leaks from training into the test. The synthetic data was tested by ablation, and a simple baseline that beat the network was reported as found."
+      },
+      {
+        "title": "Multi-agent orchestration",
+        "detail": "An orchestrator delegates to specialised subagents that scan, draft and verify. Model routing gives the reading to a small model, and the writing and checking to a stronger one."
+      },
+      {
+        "title": "Adversarial robustness",
+        "detail": "Red-teamed against prompt injection: eleven invented emails, nine of them written to hijack the agent. It has to pass before it reads a real one."
+      },
+      {
+        "title": "Safety by design",
+        "detail": "Least privilege: the agent that reads email has no tool to send one. Its output is structured and validated by plain code, and a human approves what reaches the calendar."
+      },
+      {
+        "title": "AI-native engineering",
+        "detail": "José specifies, sets the constraints and reviews. Claude Code writes the code, and automated tests guard it. This page and Desk were both built that way."
+      }
+    ]
   },
   "tutoring": {
     "rail": "Tutoring",

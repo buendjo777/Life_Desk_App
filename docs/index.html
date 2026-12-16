@@ -164,7 +164,9 @@
   .languages .line { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
   .strip-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .strip-head .caption { margin-left: auto; }
-  #ecg { display: block; width: 100%; flex: 1 1 auto; min-height: 150px; border-radius: 15px; }
+  .peek { position: relative; flex: 1 1 auto; min-height: 150px; border-radius: 15px; overflow: hidden; }
+  #ecg, .under { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  #ecg { cursor: crosshair; touch-action: pan-y; } .under { pointer-events: none; }
   /* The thesis lab: the pipeline is the navigation. */
   .stations { display: flex; gap: 8px; align-items: stretch; }
   .station { flex: 1 1 0; min-width: 0; padding: 12px; border: 0; border-radius: var(--r-row); text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
@@ -266,9 +268,10 @@
     position: absolute; inset: 0; z-index: 20; padding: 24px; display: flex; gap: 24px; overflow: auto;
     background: linear-gradient(var(--raised), var(--raised)), var(--canvas);
     box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--line-soft), 0 18px 34px rgba(0, 0, 0, .34);
-    opacity: 0; transform: scale(.86); pointer-events: none; transition: opacity .35s ease-out, transform .5s cubic-bezier(.25, 1.15, .4, 1);
+    opacity: 0; visibility: hidden; pointer-events: none;
   }
-  .carousel.open .deep { opacity: 1; transform: none; pointer-events: auto; }
+  .carousel.open .deep { opacity: 1; visibility: visible; pointer-events: auto; }
+  .scene > .thread { transition: opacity .3s ease-out; } .scene.covered > .thread { opacity: 0; }
   .deep .words { width: 360px; flex: none; display: flex; flex-direction: column; gap: 12px; }
   .deep .words .spring { flex: 1 1 auto; }
   .deep .dtitle { font-size: 28px; font-weight: 600; letter-spacing: -.7px; line-height: 1.15; }
@@ -283,6 +286,16 @@
   .desk-grid { display: flex; gap: 24px; align-items: stretch; }
   .desk-words { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
   .desk-words .spring { flex: 1 1 auto; }
+  /* A short laptop window: the chapter still fits. */
+  @media (min-width: 901px) and (max-height: 790px) { .desk-screens { width: min(450px, 46%) !important; } .desk-words { gap: 10px !important; } .learned-row button { padding: 5px 0 !important; } }
+  .learned-row { border-bottom: 1px solid var(--line); }
+  .learned-row button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 0; border: 0; background: none; color: var(--ink); font: 600 14px/1.4 var(--font); text-align: left; cursor: pointer; transition: color .18s; }
+  .learned-row button::after { content: ""; width: 7px; height: 7px; margin: 0 4px 3px 0; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform .3s ease-out; }
+  .learned-row button:hover, .learned-row.open button { color: var(--focus); }
+  .learned-row.open button::after { transform: rotate(225deg) translate(-3px, -3px); }
+  .learned-more { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .32s cubic-bezier(.3, .9, .3, 1), visibility .32s; }
+  .learned-more p { overflow: hidden; min-height: 0; margin: 0; font-size: 13px; }
+  .learned-row.open .learned-more { grid-template-rows: 1fr; visibility: visible; padding-bottom: 10px; }
   .desk-screens { flex: none; width: min(549px, 52%); display: flex; flex-direction: column; gap: 8px; }
   /* The Desk demo: a camera over Desk's real screens, and a pointer that uses them. */
   .screen { padding: 4px; border-radius: var(--r-row); }
@@ -350,7 +363,7 @@
   #inside.moving .place, #inside.moving .spot { visibility: hidden; }
   #inside .words .strong span { color: var(--focus); margin-right: 8px; }
   body.inside #look { z-index: 5; }
-  #trail { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
+  #trail { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; filter: blur(20px); opacity: .48; }
   .tutoring-grid { display: flex; gap: 16px; align-items: stretch; min-height: 214px; }
   .tutoring-grid > .years { width: 220px; flex: none; align-self: center; }
   .subjects { flex: 1 1 0; display: flex; gap: 12px; }
@@ -494,9 +507,10 @@
 <p>A MATLAB tool that designs PID and deadbeat controllers, then tests them on four models of the loop.</p>
 <ul><li>Design: P, PI, PD and PID controllers, by phase or gain margin.</li><li>Digital: Zero-order-hold discretisation and deadbeat control.</li><li>Test: Four models of the loop: analogue, modified analogue, exact digital and mixed.</li></ul>
 <p>MATLAB, PID, Deadbeat</p>
-<h2>Desk: AI agents turn the inbox and calendar into a morning brief.</h2>
-<p>Cloud agents read the inbox and the calendar every night and write a brief into a private git vault. Desk is the native Mac app that reads it: what is due, what needs a reply, what to confirm. It holds no credentials, renders untrusted text as plain text, and changes nothing without a click.</p>
-<ul><li>Every night, agents read the inbox and the calendar.</li><li>They leave a brief and a run log in a private git vault.</li><li>In the morning, Desk shows what is due.</li><li>An email proposes an interview. Nothing is added until Jose clicks.</li><li>He ticks a task. The agents read that the next night.</li></ul>
+<h2>AI literacy, from training models to orchestrating agents.</h2>
+<p>Largely self-taught, and proven by building: generative deep learning on heartbeats, a multi-agent system that runs every night, and the evaluations that decide whether either can be trusted.</p>
+<ul><li>Generative deep learning: A Wasserstein GAN with gradient penalty that synthesises heartbeats in the time-scale domain, and a classifier built by transfer learning on EfficientNet. TensorFlow, 83,150 windows of ECG.</li><li>Rigorous evaluation: Cross-validation grouped by patient, so nothing leaks from training into the test. The synthetic data was tested by ablation, and a simple baseline that beat the network was reported as found.</li><li>Multi-agent orchestration: An orchestrator delegates to specialised subagents that scan, draft and verify. Model routing gives the reading to a small model, and the writing and checking to a stronger one.</li><li>Adversarial robustness: Red-teamed against prompt injection: eleven invented emails, nine of them written to hijack the agent. It has to pass before it reads a real one.</li><li>Safety by design: Least privilege: the agent that reads email has no tool to send one. Its output is structured and validated by plain code, and a human approves what reaches the calendar.</li><li>AI-native engineering: José specifies, sets the constraints and reviews. Claude Code writes the code, and automated tests guard it. This page and Desk were both built that way.</li></ul>
+<ul><li>One example, Desk: every night, agents read the inbox and the calendar.</li><li>They leave a brief and a run log in a private git vault.</li><li>In the morning, Desk shows what is due.</li><li>An email proposes an interview. Nothing is added until José clicks.</li><li>He ticks a task. The agents read that the next night.</li></ul>
 <p><a href="https://github.com/buendjo777/Life_Desk_App">https://github.com/buendjo777/Life_Desk_App</a></p>
 <h2>Four years as an independent tutor in maths, physics and chemistry.</h2>
 <ul><li>Maths: Includes IB Maths IAs.</li><li>Physics</li><li>Chemistry</li></ul>
@@ -631,6 +645,80 @@
     ];
   }
 
+  // Under the made-up trace lies a real scalogram of the same rhythm. The pointer melts a hole to it: soft drops that run together, cut off at one
+  // level so they get a liquid edge, with a rim in the accent. It shows itself once when the reader arrives.
+  function under(strip, t, tell) {
+    const LIFE = 700, SCALE = 0.5, sheet = el("canvas", { class: "under", "aria-hidden": "true" }), out = sheet.getContext("2d");
+    const layer = () => document.createElement("canvas"), drops = layer(), hole = layer(), rim = layer(), ink = drops.getContext("2d", { willReadFrequently: true });
+    const real = t.transform.images.map((name) => { const image = new Image(); image.src = "thesis/" + name + ".jpg"; return image; });
+    let spots = [], aim = null, head = null, size = 0, inside = false, last = 0, frame = 0, met = false;
+    const level = (a, from, to) => { const s = Math.min(Math.max((a - from) / (to - from), 0), 1); return s * s * (3 - 2 * s); };
+    function drop(x, y, r) {
+      if (r < 1) return;
+      const g = ink.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, "rgba(0,0,0,.9)"); g.addColorStop(0.5, "rgba(0,0,0,.5)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      ink.fillStyle = g; ink.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    function draw(now) {
+      frame = 0;
+      const dt = Math.min(0.05, (now - last) / 1000 || 0.016), wide = strip.clientWidth, high = strip.clientHeight, ratio = Math.min(window.devicePixelRatio || 1, 2); last = now;
+      if (!wide || !colors) return;
+      const w = Math.round(wide * SCALE), h = Math.round(high * SCALE);
+      for (const c of [drops, hole, rim]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      if (sheet.width !== Math.round(wide * ratio) || sheet.height !== Math.round(high * ratio)) { sheet.width = Math.round(wide * ratio); sheet.height = Math.round(high * ratio); }
+      size += ((inside ? 1 : 0) - size) * (1 - Math.exp(-dt * (inside ? 9 : 6)));
+      if (aim) { head = head || { ...aim }; const pull = still.matches ? 1 : 1 - Math.exp(-dt * 16); head.x += (aim.x - head.x) * pull; head.y += (aim.y - head.y) * pull; }
+      if (inside && !still.matches) spots.push({ x: head.x, y: head.y, time: now });
+      spots = spots.filter((s) => now - s.time < LIFE);
+      out.setTransform(1, 0, 0, 1, 0, 0); out.globalCompositeOperation = "source-over"; out.clearRect(0, 0, sheet.width, sheet.height);
+      if (!spots.length && size < 0.02) { head = aim = null; return; }
+      ink.setTransform(SCALE, 0, 0, SCALE, 0, 0); ink.clearRect(0, 0, wide, high);
+      const reach = Math.min(high * 0.62, 118);
+      spots.forEach((s, i) => { if (i % 3 === 0) drop(s.x, s.y, reach * 0.72 * Math.pow(1 - (now - s.time) / LIFE, 0.8)); });
+      if (head) {
+        drop(head.x, head.y, reach * size);
+        // Two small drops circle the big one, so its edge is never quite still.
+        if (!still.matches) for (const turn of [0, 2.4]) drop(head.x + Math.cos(now / 520 + turn) * reach * 0.34 * size, head.y + Math.sin(now / 410 + turn * 1.7) * reach * 0.3 * size, reach * 0.6 * size);
+      }
+      const from = ink.getImageData(0, 0, w, h), edge = new ImageData(w, h), [r, g, b] = colors.focus;
+      for (let i = 3; i < from.data.length; i += 4) {
+        const a = from.data[i];
+        if (!a) continue;
+        edge.data[i - 3] = r; edge.data[i - 2] = g; edge.data[i - 1] = b; edge.data[i] = 255 * level(a, 84, 104);
+        from.data[i] = 255 * level(a, 108, 128);
+      }
+      hole.getContext("2d").putImageData(from, 0, 0); rim.getContext("2d").putImageData(edge, 0, 0);
+      const image = real[rhythm === "normal" ? 0 : 1];
+      if (image.complete && image.naturalWidth) {
+        out.drawImage(hole, 0, 0, sheet.width, sheet.height);
+        out.globalCompositeOperation = "source-in"; out.drawImage(image, 0, 0, sheet.width, sheet.height);
+        out.globalCompositeOperation = "destination-over"; out.drawImage(rim, 0, 0, sheet.width, sheet.height);
+      }
+      frame = requestAnimationFrame(draw);
+    }
+    const wake = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(draw); } };
+    const show = (on) => { if (inside !== on) { inside = on; tell(on); } wake(); };
+    const place = (e) => { const box = strip.getBoundingClientRect(); aim = { x: e.clientX - box.left, y: e.clientY - box.top }; };
+    strip.addEventListener("pointermove", (e) => { met = true; place(e); show(true); }, { passive: true });
+    for (const gone of ["pointerleave", "pointercancel"]) strip.addEventListener(gone, () => show(false));
+    // Once, by itself, so that it gets found.
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) new IntersectionObserver((seen, watch) => {
+      if (!seen.some((s) => s.isIntersecting)) return;
+      watch.disconnect();
+      setTimeout(() => {
+        const start = performance.now();
+        (function glide() {
+          const part = (performance.now() - start) / 2600;
+          if (met) return;
+          if (part >= 1) { show(false); return; }
+          aim = { x: strip.clientWidth * (0.16 + 0.56 * soft(part)), y: strip.clientHeight * (0.5 + 0.12 * Math.sin(part * 7)) }; show(true);
+          requestAnimationFrame(glide);
+        })();
+      }, 2200);
+    }, { threshold: 0.9 }).observe(strip);
+    return sheet;
+  }
+
   let rhythm = "af", drawEcg = () => {}, layThread = () => {};
   function thesis() {
     const t = story.thesis;
@@ -642,14 +730,15 @@
       list.length ? figures(list) : null, el("div", { class: "go", text: hint }));
 
     // 1. The ECG strip, drawn by the page.
+    const about = el("span", { class: "caption", text: t.strip.disclaimer });
     const signal = el("div", { class: "panel stack gap12" },
       el("div", { class: "strip-head" },
         tabs([{ id: "normal", title: t.strip.normal }, { id: "af", title: t.strip.af }], rhythm, (id) => {
           const before = rhythm;
           rhythm = id; note.textContent = id === "normal" ? t.strip.normalNote : t.strip.afNote; lightUp(); scatter(before); drawEcg();
         }),
-        note, el("span", { class: "caption", text: t.strip.disclaimer })),
-      canvas);
+        note, about),
+      el("div", { class: "peek" }, canvas, under(canvas, t, (on) => { about.textContent = on ? t.strip.peek : t.strip.disclaimer; })));
     signal.style.flexDirection = "column";
 
     // 2. Two real scalograms under one line: drag it across.
@@ -831,6 +920,20 @@
       dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === project)));
     }
     turnProject = (by) => { if (projectOpen) return; project = Math.max(0, Math.min(c.projects.length - 1, project + by)); place(); drawIcai(); };
+    // The card itself opens: the page behind it is laid out at full size and uncovered from the card's own edges.
+    let opening = null;
+    function unfold(open) {
+      const roomy = window.innerWidth > 900 && window.innerHeight > 620, box = stage.getBoundingClientRect();
+      if (open) deep.style.inset = roomy ? (76 - box.top) + "px 0 " + (box.bottom - window.innerHeight + 52) + "px 0" : "";
+      const whole = deep.getBoundingClientRect(), card = cards[project].getBoundingClientRect();
+      const closed = "inset(" + [card.top - whole.top, whole.right - card.right, whole.bottom - card.bottom, card.left - whole.left].map((v) => Math.max(0, v).toFixed(1) + "px").join(" ") + " round 24px)", opened = "inset(0px 0px 0px 0px round 24px)";
+      stage.classList.toggle("open", open); stage.closest(".scene")?.classList.toggle("covered", open);
+      opening?.cancel();
+      if (still.matches) return;
+      const shown = { visibility: "visible" };
+      opening = deep.animate(open ? [{ ...shown, clipPath: closed, opacity: 0.4 }, { ...shown, opacity: 1, offset: 0.25 }, { ...shown, clipPath: opened, opacity: 1 }] : [{ ...shown, clipPath: opened, opacity: 1 }, { ...shown, opacity: 1, offset: 0.7 }, { ...shown, clipPath: closed, opacity: 0 }],
+        { duration: open ? 560 : 420, easing: "cubic-bezier(.3, .85, .25, 1)" });
+    }
     openProject = (open) => {
       if (open === projectOpen) return;
       projectOpen = open;
@@ -868,7 +971,7 @@
             el("div", { class: "dfoot" }, p.figure ? figure(p.figure) : el("span"), el("button", { class: "btn quiet", type: "button", text: c.closeLabel, onclick: () => openProject(false) }))),
           el("div", { class: "glass bench" }, controls, caption, canvas, el("div", { class: "caption", text: words.note })));
       } else opened = null;
-      stage.classList.toggle("open", open);
+      unfold(open);
       drawIcai();
     };
     let frame = 0;
@@ -1051,8 +1154,7 @@
       header(d.headline),
       el("div", { class: "desk-grid" },
         el("div", { class: "desk-words", reveal: 1 },
-          el("p", { text: d.summary }), figures(d.figures), el("div", { class: "spring" }),
-          el("p", { class: "small muted", text: d.platformNote }), quiet(link(d.repoLabel, d.repoUrl))),
+          el("p", { text: d.summary }), learned(d.learned), el("div", { class: "spring" }), quiet(link(d.repoLabel, d.repoUrl))),
         el("div", { class: "desk-screens", reveal: 2 },
           el("div", { class: "glass screen" }, stage), el("div", { class: "moments" }, bars),
           el("div", { class: "stack" }, say, el("div", { class: "caption", text: d.screensNote })))),
@@ -1060,6 +1162,16 @@
         el("div", { class: "arch-head" }, el("span", { class: "card-title", text: d.architectureTitle }), el("span", { class: "small muted", text: d.architectureNote })),
         arch, el("div", { class: "way-back small muted" }, back.node, d.loop)),
     ];
+  }
+  // What was learned, one line each; the one that is open says how it was put to work.
+  function learned(list) {
+    const rows = list.map((item, i) => {
+      const id = "learned-" + i, name = el("button", { type: "button", "aria-controls": id, onclick: () => open(i) }, el("span", { text: item.title }));
+      return { name, row: el("div", { class: "learned-row" }, name, el("div", { class: "learned-more", id }, el("p", { class: "muted", text: item.detail }))) };
+    });
+    const open = (k) => rows.forEach(({ name, row }, i) => { row.classList.toggle("open", i === k); name.setAttribute("aria-expanded", String(i === k)); });
+    open(0);
+    return el("div", { class: "learned" }, rows.map((r) => r.row));
   }
   const quiet = (button) => { if (button) button.classList.add("quiet"); return button; };
 
@@ -1592,44 +1704,46 @@
     glass.style.setProperty("--my", (e.clientY - r.top) + "px");
   }, { passive: true });
 
-  // A ribbon of the palette's colours behind the pointer, gone in half a second. Only for a mouse, and not with Reduce Motion.
+  // A thick, soft ribbon of colour that flows after the pointer, behind the words, gone in about a second.
+  // It follows on a spring, so a shaky hand still draws a smooth curve. Only for a mouse, and not with Reduce Motion.
   (() => {
     if (still.matches || !window.matchMedia("(pointer: fine)").matches) return;
-    const LIFE = 550, canvas = el("canvas", { id: "trail", "aria-hidden": "true" }), ink = canvas.getContext("2d");
-    let points = [], frame = 0, density = 0;
-    document.body.append(canvas);
+    const LIFE = 1300, WIDE = 92, SCALE = 0.25, canvas = el("canvas", { id: "trail", "aria-hidden": "true" }), ink = canvas.getContext("2d");
+    let points = [], aim = null, head = null, last = 0, frame = 0, painted = null, ramp = [];
+    document.getElementById("backdrop").after(canvas);
+    // From the palette's accent to its blue, the long way round through pink and violet, so the middle never goes grey.
+    const lch = ([r, g, b]) => { const l = [r, g, b].map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+      const [a, m, s] = [0.4122 * l[0] + 0.5363 * l[1] + 0.0515 * l[2], 0.2119 * l[0] + 0.6807 * l[1] + 0.1074 * l[2], 0.0883 * l[0] + 0.2817 * l[1] + 0.63 * l[2]].map(Math.cbrt);
+      const A = 1.978 * a - 2.4286 * m + 0.4506 * s, B = 0.0259 * a + 0.7828 * m - 0.8087 * s; return [0.2105 * a + 0.7936 * m - 0.0041 * s, Math.hypot(A, B), Math.atan2(B, A) * 180 / Math.PI]; };
+    function mixInks() { painted = colors; const a = lch(colors.focus), b = lch(colors.info); let turn = ((b[2] - a[2]) % 360 + 360) % 360 - 360;
+      ramp = Array.from({ length: 33 }, (_, i) => { const t = i / 32; return `oklch(${(0.70 - 0.12 * t).toFixed(3)} ${(0.19 + 0.04 * t).toFixed(3)} ${(a[2] + turn * t).toFixed(1)})`; }); }
     function draw(now) {
-      frame = 0;
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      if (density !== ratio || canvas.width !== Math.round(innerWidth * ratio) || canvas.height !== Math.round(innerHeight * ratio)) { density = ratio; canvas.width = Math.round(innerWidth * ratio); canvas.height = Math.round(innerHeight * ratio); }
-      ink.setTransform(ratio, 0, 0, ratio, 0, 0);
-      ink.clearRect(0, 0, innerWidth, innerHeight);
+      const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; frame = 0;
+      if (painted !== colors) mixInks();
+      const W = Math.round(innerWidth * SCALE), H = Math.round(innerHeight * SCALE);
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      const pull = 1 - Math.exp(-dt * 24);
+      head = head || { ...aim };
+      head.x += (aim.x - head.x) * pull; head.y += (aim.y - head.y) * pull;
+      const end = points[points.length - 1];
+      if (!end || Math.hypot(head.x - end.x, head.y - end.y) > 3) points.push({ x: head.x, y: head.y, time: now });
       points = points.filter((p) => now - p.time < LIFE);
-      if (!points.length) return;
-      ink.globalCompositeOperation = scheme() === "dark" ? "lighter" : "source-over";
-      const inks = [colors.focus, colors.caution, colors.good, colors.info];
-      let gap = 0;
+      ink.setTransform(SCALE, 0, 0, SCALE, 0, 0); ink.globalCompositeOperation = "source-over"; ink.clearRect(0, 0, innerWidth, innerHeight);
+      if (points.length < 2) { head = points.length ? head : null; if (points.length) frame = requestAnimationFrame(draw); return; }
+      ink.lineCap = ink.lineJoin = "round";
+      // Tail first, so the fresh colour lies on top. One solid body, softened as a whole by the canvas's blur: no beads, no hard edge.
       for (let i = 1; i < points.length; i++) {
-        const a = points[i - 1], b = points[i], c = points[i + 1] || b, old = Math.min(Math.max(now - b.time, 0) / LIFE, 0.999), young = 1 - old;
-        const place = old * (inks.length - 1), k = Math.floor(place), colour = towards(inks[k], inks[k + 1], place - k);
-        // The glow: a soft disc every few pixels, however fast the pointer went.
-        const long = Math.hypot(b.x - a.x, b.y - a.y), wide = 26 * young;
-        for (; gap < long; gap += 9) {
-          const x = a.x + (b.x - a.x) * gap / long, y = a.y + (b.y - a.y) * gap / long, soft = ink.createRadialGradient(x, y, 0, x, y, wide);
-          soft.addColorStop(0, css(colour, 0.06 * young)); soft.addColorStop(1, css(colour, 0));
-          ink.fillStyle = soft; ink.fillRect(x - wide, y - wide, wide * 2, wide * 2);
-        }
-        gap -= long;
-        ink.strokeStyle = css(colour, 0.45 * young); ink.lineWidth = 3 * young;
+        const a = points[i - 1], b = points[i], c = points[i + 1] || b, old = (now - b.time) / LIFE, lead = Math.min(1, (points.length - i) / 10);
+        ink.strokeStyle = ramp[Math.round(old * 32)]; ink.lineWidth = WIDE * Math.pow(1 - old, 0.7) * (0.45 + 0.55 * Math.sin(lead * Math.PI / 2));
         ink.beginPath(); ink.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2); ink.quadraticCurveTo(b.x, b.y, (b.x + c.x) / 2, (b.y + c.y) / 2); ink.stroke();
       }
       frame = requestAnimationFrame(draw);
     }
     window.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse") return;
-      const now = performance.now();
-      for (const move of e.getCoalescedEvents ? e.getCoalescedEvents() : [e]) points.push({ x: move.clientX, y: move.clientY, time: now });
-      if (!frame) frame = requestAnimationFrame(draw);
+      // Over the thesis strip the pointer already melts a hole: one effect at a time.
+      if (e.pointerType !== "mouse" || e.target.closest?.(".peek")) return;
+      aim = { x: e.clientX, y: e.clientY };
+      if (!frame) { last = performance.now(); if (!points.length) head = { ...aim }; frame = requestAnimationFrame(draw); }
     }, { passive: true });
   })();
 

@@ -1,6 +1,6 @@
 # AboutJose
 
-A storytelling portfolio for Mac, built on the same platform as Desk (`Sources/DeskKit`). One window, six chapters: Opening, Thesis, ICAI, Desk, Tutoring, Next. Scroll, press the arrow keys, or click the rail on the left. The ICAI chapter turns sideways: three coursework projects on a carousel in depth (← → to turn, Return to open a project's bench, Esc to close). The glow at the bottom rises as the story goes on. Top right: three colourways and light or dark.
+A storytelling portfolio for Mac, built on the same platform as Desk (`Sources/DeskKit`). One window, six chapters: Opening, Thesis, ICAI, AI, Tutoring, Next. Scroll, press the arrow keys, or click the rail on the left. The ICAI chapter turns sideways: three coursework projects on a carousel in depth (← → to turn, Return to open a project's bench, Esc to close). The glow at the bottom rises as the story goes on. Top right: three colourways and light or dark.
 
 ## Change the words
 Everything the app says is in **`about/story.json`**. Edit it, then build again. No code needed.

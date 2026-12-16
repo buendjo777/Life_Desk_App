@@ -65,7 +65,7 @@ def plain():
     for p in icai["projects"]:
         parts += [tag("h3", p["title"]), tag("p", p["course"]), tag("p", p["summary"]), many(f"{f['title']}: {f['detail']}" for f in p["facts"]), tag("p", ", ".join(p["tools"]))]
 
-    parts += [tag("h2", desk["headline"]), tag("p", desk["summary"]), many(step["text"] for step in desk["demo"]["steps"]), link(desk["repoUrl"], desk["repoUrl"])]
+    parts += [tag("h2", desk["headline"]), tag("p", desk["summary"]), many(f"{l['title']}: {l['detail']}" for l in desk["learned"]), many(step["text"] for step in desk["demo"]["steps"]), link(desk["repoUrl"], desk["repoUrl"])]
 
     parts += [tag("h2", tutoring["headline"]), many(s["name"] + (f": {s['detail']}" if s.get("detail") else "") for s in tutoring["subjects"]),
               many(f"{f['title']}: {f['detail']}" for f in tutoring["facts"])]
