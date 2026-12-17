@@ -99,7 +99,7 @@ final class StoryTests: XCTestCase {
     /// The filters on the biosignal bench each take something out of the trace.
     func testEachFilterCleansTheTrace() {
         func roughness(_ filters: Set<Int>) -> Double {
-            stride(from: 0.0, to: 3, by: 0.002).map { abs(BenchSignal.biosignal(filters: filters, at: $0) - Rhythm.normal.value(at: $0)) }.reduce(0, +)
+            stride(from: 0.0, to: 3, by: 0.002).map { abs(BenchSignal.biosignal(filters: filters, at: $0) - BenchSignal.muscle(at: $0)) }.reduce(0, +)
         }
         XCTAssertEqual(roughness([0, 1, 2]), 0, accuracy: 1e-9)
         XCTAssertGreaterThan(roughness([]), roughness([0]))

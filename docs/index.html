@@ -76,13 +76,19 @@
   }
   .scene > .content { width: 100%; max-width: var(--width); display: flex; flex-direction: column; gap: 16px; }
   .scene.roomy > .content { gap: 24px; }
-  /* The story's line: one heartbeat from under the name to the timeline, through what each chapter already draws. It stands behind the content. */
+  /* The story's line: one wire from under the name to the timeline, through what each chapter already draws. It stands behind the content. */
   .scene { position: relative; } .scene > .content { position: relative; z-index: 1; }
   .thread { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: var(--focus); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .thread path { stroke-dasharray: 1 2; stroke-dashoffset: 1.02; }
   .thread.drawn path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--for) cubic-bezier(.4, 0, .6, 1) var(--from); }
   body.intro-on .thread path { stroke-dashoffset: 1.02; transition: none; }
-  .pulse { height: 84px; }
+  .thread circle { fill: var(--focus); stroke: var(--canvas); stroke-width: 2; opacity: 0; } .thread.drawn circle { opacity: 1; transition: opacity .3s var(--done, 0s); }
+  /* The charge that runs along it. */
+  .charge { position: absolute; left: 0; top: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 10px 3px var(--focus); opacity: 0; offset-rotate: 0deg; pointer-events: none; }
+  .scene.active .charge { animation: charge var(--takes, 4s) calc(var(--done, 2s) + .3s) linear infinite; }
+  @keyframes charge { 0% { offset-distance: 0%; opacity: 0; } 4%, 94% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .charge { display: none; } }
+  .run { height: 84px; }
 
   /* Pieces of a scene come in one after another when the reader arrives. */
   [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity .25s ease-out, transform .25s ease-out; }
@@ -221,12 +227,26 @@
   /* Small tricks */
   .opening-head { display: flex; align-items: flex-end; gap: 24px; }
   .opening-head .stack { flex: 1 1 auto; }
-  .map { flex: none; width: 300px; height: 190px; }
-  .map line { stroke: var(--line); stroke-dasharray: 4 4; }
-  .map circle { fill: var(--muted); transition: fill .18s, r .18s; }
-  .map .halo { fill: var(--focus); opacity: 0; transition: opacity .18s; }
-  .map text { fill: var(--muted); font: 500 12px var(--font); transition: fill .18s; }
-  .map g.on circle { fill: var(--focus); } .map g.on .halo { opacity: .32; } .map g.on text { fill: var(--ink); }
+  /* The opening's drawing: three plates in isometric, what he works with. Each one lifts under the pointer and leads to its chapter. */
+  .stacked { --size: 150px; --step: 50px; position: relative; flex: none; width: 372px; height: 232px; }
+  .deck { position: absolute; left: calc(var(--size) * .24 + 4px); bottom: 10px; width: var(--size); height: var(--size); transform-style: preserve-3d; transform: rotateX(calc(57deg + var(--tip, 0deg))) rotateZ(calc(-45deg + var(--turn, 0deg))); }
+  .plate { position: absolute; inset: 0; border: 0; padding: 0; cursor: pointer; border-radius: 16px; transform-style: preserve-3d; color: var(--ink); background: linear-gradient(135deg, var(--raised), var(--surface)); box-shadow: inset 0 0 0 1.5px var(--edge-soft); transform: translateZ(calc(var(--step) * var(--k) + var(--up, 0px))); transition: transform .45s cubic-bezier(.3, 1.3, .5, 1), box-shadow .2s; }
+  /* Its thickness. */
+  .plate::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--line); transform: translateZ(-5px); }
+  .plate svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: stroke .2s; }
+  .plate .hot { stroke: var(--focus); } .plate .dot { fill: var(--ink); stroke: none; } .plate .part { fill: var(--canvas); stroke: var(--ink); }
+  .plate .hot.dot { fill: var(--focus); }
+  .stacked .name { position: absolute; left: calc(var(--size) * 1.45 + 4px); bottom: calc(10px + var(--size) * .5 + (var(--step) * var(--k) + var(--up, 0px)) * .84); transform: translateY(50%); display: flex; align-items: center; gap: 10px; padding: 8px 0; border: 0; background: none; color: var(--muted); font: 600 14px var(--font); cursor: pointer; white-space: nowrap; transition: color .2s, bottom .45s cubic-bezier(.3, 1.3, .5, 1); }
+  .stacked .name::before { content: ""; width: 26px; height: 1.5px; background: var(--line); transition: background .2s; }
+  .stacked .on { --up: 12px; } .stacked .plate.on { box-shadow: inset 0 0 0 2px var(--focus); } .stacked .plate.on svg { stroke: var(--ink); } .stacked .name.on { color: var(--ink); } .stacked .name.on::before { background: var(--focus); }
+  /* The last chapter's drawing: a planetary gear set, 12, 18 and 48 teeth, turning in the right ratios. */
+  .ending { display: flex; align-items: center; gap: 40px; } .ending .contact { flex: 1 1 auto; }
+  .gears { flex: none; width: 250px; height: 250px; margin: -8px 150px 0 0; color: var(--ink); overflow: visible; } .gears path, .gears circle { stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; fill: none; }
+  .gears .ring { stroke: var(--muted); } .gears .planet path { fill: var(--surface); } .gears .sun path { fill: var(--focus); stroke: var(--focus); } .gears .sun circle { fill: var(--canvas); stroke: none; } .gears .arm { stroke: var(--focus); stroke-width: 2; opacity: .7; }
+  .gears g { animation: spin linear infinite paused; } .scene.active .gears g { animation-play-state: running; }
+  .gears .sun { animation-duration: 14s; } .gears .carrier { animation-duration: 70s; } .gears .planet g { animation-duration: 26.25s; animation-direction: reverse; } .gears .planet { animation: none !important; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 1100px) { .gears { margin-right: 0; } } @media (max-width: 900px) { .gears { display: none; } } @media (prefers-reduced-motion: reduce) { .gears g, .plate, .stacked .name { animation: none !important; transition: none; } }
   .subject { transform-style: preserve-3d; transition: transform .3s cubic-bezier(.3, 1.3, .5, 1); }
   /* The line ends here as the months ahead: it swells where something is planned and fades into what is not decided yet. */
   .timeline { position: relative; height: 66px; }
@@ -288,6 +308,7 @@
   .desk-words .spring { flex: 1 1 auto; }
   /* A short laptop window: the chapter still fits. */
   @media (min-width: 901px) and (max-height: 790px) { .desk-screens { width: min(450px, 46%) !important; } .desk-words { gap: 10px !important; } .learned-row button { padding: 5px 0 !important; } }
+  @media (min-width: 901px) and (max-height: 740px) { #opening > .content { gap: 10px; } #opening .opening-grid { margin-top: 8px; } #opening .languages .line { padding-block: 7px; } .stacked { height: 206px; } }
   .learned-row { border-bottom: 1px solid var(--line); }
   .learned-row button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 0; border: 0; background: none; color: var(--ink); font: 600 14px/1.4 var(--font); text-align: left; cursor: pointer; transition: color .18s; }
   .learned-row button::after { content: ""; width: 7px; height: 7px; margin: 0 4px 3px 0; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform .3s ease-out; }
@@ -376,7 +397,19 @@
 
   /* Narrow windows and phones: the rail becomes a bar on top, and rows become columns. */
   /* "Ask me": a pill on every chapter, and the panel it opens. */
-  #ask { position: fixed; z-index: 3; right: var(--inset); bottom: 12px; height: 36px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--focus); color: var(--on-focus); font: 600 13px var(--font); cursor: pointer; }
+  #ask { position: fixed; z-index: 3; right: var(--inset); bottom: 12px; height: 52px; padding: 0 22px 0 10px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 99px; background: var(--focus); color: var(--on-focus); font: 600 15px var(--font); cursor: pointer; box-shadow: 0 8px 22px rgba(0, 0, 0, .28); transition: transform .2s cubic-bezier(.3, 1.4, .5, 1); }
+  #ask:hover { transform: translateY(-2px); }
+  .robot { flex: none; width: 40px; height: 40px; overflow: visible; }
+  .robot .body { fill: currentColor; } .robot .stem { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  .robot .face { fill: var(--focus); } .robot .eyes { fill: currentColor; } .robot .smile { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .robot .look { transition: transform .16s ease-out; } .robot .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5.2s infinite; }
+  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+  /* It nods once when the page opens, and again under the pointer. */
+  .robot .head { transform-box: fill-box; transform-origin: 50% 100%; animation: nod .9s 1.6s 2; } #ask:hover .head { animation: nod2 .9s; }
+  @keyframes nod { 0%, 100% { transform: none; } 25% { transform: translateY(-3px) rotate(-9deg); } 70% { transform: translateY(-1px) rotate(8deg); } }
+  @keyframes nod2 { 0%, 100% { transform: none; } 25% { transform: translateY(-3px) rotate(-9deg); } 70% { transform: translateY(-1px) rotate(8deg); } }
+  #chat .top .robot { width: 34px; height: 34px; flex: none; color: var(--focus); } #chat .top .robot .face { fill: var(--canvas); }
+  @media (prefers-reduced-motion: reduce) { .robot .eyes, .robot .head, #ask:hover .head { animation: none; } #ask { transition: none; } }
   #chat {
     position: fixed; z-index: 6; right: var(--inset); bottom: 16px; width: 384px; height: min(580px, calc(100vh - 32px)); border-radius: var(--r-panel); overflow: hidden;
     display: flex; flex-direction: column; background: linear-gradient(var(--raised), var(--raised)), var(--canvas); box-shadow: inset 0 0 0 1px var(--line-soft), 0 18px 34px rgba(0, 0, 0, .34);
@@ -399,7 +432,7 @@
   #chat input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 0; border-radius: 99px; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: 400 14px var(--font); }
   #chat input:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
   @media (max-width: 900px) {
-    #ask { right: 12px; }
+    #ask { right: 12px; height: 48px; font-size: 14px; }
     /* On a phone it fills what the keyboard leaves free. */
     #chat { left: 12px; right: 12px; top: 12px; bottom: auto; width: auto; height: calc(var(--seen, 100svh) - 24px); }
     #chat input { font-size: 16px; }
@@ -407,7 +440,7 @@
   @media (max-width: 900px) {
     body { font-size: 15px; }
     #pager { scroll-snap-type: y proximity; }
-    .scene { padding: 84px 16px 40px; align-items: flex-start; scroll-snap-stop: normal; }
+    .scene { padding: 84px 16px 84px; align-items: flex-start; scroll-snap-stop: normal; }
     #rail { top: 12px; left: 12px; transform: none; width: auto; flex-direction: row; padding: 6px; gap: 2px; }
     #rail button { height: 32px; padding: 0 9px; }
     #rail button:not([aria-current="true"]) .name, #rail .track, #hint { display: none; }
@@ -422,9 +455,9 @@
     .lab { height: auto; } .lab > .panel.shown { flex-direction: column; } .lab .words, .baseline { width: auto; }
     .wipe { flex: none; height: 180px; } .epochs .frame { min-height: 120px; }
     .bar { grid-template-columns: 74px 1fr 44px; } .bar .chip { display: none; }
-    .opening-head { flex-direction: column; align-items: stretch; } .map { width: 100%; height: 150px; }
+    .opening-head { flex-direction: column; align-items: stretch; } .stacked { --size: 112px; --step: 38px; height: 176px; width: 100%; }
     .opening-grid, .desk-grid, .tutoring-grid, .steps, .arch, .facts, .goals, .result, .subjects { flex-direction: column; align-items: stretch; }
-    .lived { gap: 16px; } .pulse { height: 62px; }
+    .lived { gap: 16px; } .run { height: 66px; }
     .pcard:not(.facing) .ptitle { opacity: 0; }
     .languages, .desk-screens, .tutoring-grid > .years { width: auto; }
     .tutoring-grid > .years { align-self: flex-start; }
@@ -492,24 +525,24 @@
 <p><a href="https://github.com/buendjo777/ecg-timescale-gan">https://github.com/buendjo777/ecg-timescale-gan</a></p>
 <h2>Circuits, biosignals and control: three labs worth opening.</h2>
 <p>Lab projects from the fourth year at ICAI.</p>
+<h3>Cleaning real EMG, EEG and ECG</h3>
+<p>Biomedical Signal Processing, 4th year, taught in English</p>
+<p>Three MATLAB practicals on real recordings: find the noise, pick the filter, keep the signal.</p>
+<ul><li>EMG: Motion below 20 Hz, 50 Hz mains, artefacts above 150 Hz. Rectification and envelope.</li><li>EEG: Eye, muscle, electrode and mains artefacts. Butterworth, Chebyshev and elliptic filters compared.</li><li>ECG: PTB Diagnostic database. FFT spectra, R-peak detection, a healthy patient compared with a cardiac patient.</li></ul>
+<p>MATLAB, Butterworth, FFT</p>
 <h3>An ultrasonic obstacle detector, stage by stage</h3>
 <p>Circuitos Microelectrónicos II, final project in a pair, April 2026</p>
 <p>A 40 kHz pulse-echo chain: send a burst, catch the echo, make it readable.</p>
 <ul><li>Burst: NE555 and NE556 timers, a NOR gate and a CMOS driver generate the 40 kHz burst.</li><li>Amplify and filter: A non-inverting amplifier and a Sallen-Key band-pass, Q≈2, on a TL084.</li><li>Detect: A precision full-wave rectifier and a second-order active low-pass follow the envelope.</li></ul>
 <p>NE555, TL084, Sallen-Key</p>
-<h3>Cleaning real ECG, EMG and EEG</h3>
-<p>Biomedical Signal Processing, 4th year, taught in English</p>
-<p>Three MATLAB practicals on real recordings: find the noise, pick the filter, keep the signal.</p>
-<ul><li>ECG: PTB Diagnostic database. FFT spectra, R-peak detection, a healthy patient compared with a cardiac patient.</li><li>EMG: Motion below 20 Hz, 50 Hz mains, artefacts above 150 Hz. Rectification and envelope.</li><li>EEG: Eye, muscle, electrode and mains artefacts. Butterworth, Chebyshev and elliptic filters compared.</li></ul>
-<p>MATLAB, Butterworth, FFT</p>
 <h3>Controllers for a self-balancing vehicle</h3>
 <p>Control Digital, 4th year</p>
 <p>A MATLAB tool that designs PID and deadbeat controllers, then tests them on four models of the loop.</p>
 <ul><li>Design: P, PI, PD and PID controllers, by phase or gain margin.</li><li>Digital: Zero-order-hold discretisation and deadbeat control.</li><li>Test: Four models of the loop: analogue, modified analogue, exact digital and mixed.</li></ul>
 <p>MATLAB, PID, Deadbeat</p>
 <h2>AI literacy, from training models to orchestrating agents.</h2>
-<p>Largely self-taught, and proven by building: generative deep learning on heartbeats, a multi-agent system that runs every night, and the evaluations that decide whether either can be trusted.</p>
-<ul><li>Generative deep learning: A Wasserstein GAN with gradient penalty that synthesises heartbeats in the time-scale domain, and a classifier built by transfer learning on EfficientNet. TensorFlow, 83,150 windows of ECG.</li><li>Rigorous evaluation: Cross-validation grouped by patient, so nothing leaks from training into the test. The synthetic data was tested by ablation, and a simple baseline that beat the network was reported as found.</li><li>Multi-agent orchestration: An orchestrator delegates to specialised subagents that scan, draft and verify. Model routing gives the reading to a small model, and the writing and checking to a stronger one.</li><li>Adversarial robustness: Red-teamed against prompt injection: eleven invented emails, nine of them written to hijack the agent. It has to pass before it reads a real one.</li><li>Safety by design: Least privilege: the agent that reads email has no tool to send one. Its output is structured and validated by plain code, and a human approves what reaches the calendar.</li><li>AI-native engineering: José specifies, sets the constraints and reviews. Claude Code writes the code, and automated tests guard it. This page and Desk were both built that way.</li></ul>
+<p>Largely self-taught, and proven by building: generative deep learning, a multi-agent system that runs every night, and the evaluations that decide whether either can be trusted.</p>
+<ul><li>Generative deep learning: A Wasserstein GAN with gradient penalty that synthesises medical signals in the time-scale domain, and a classifier built by transfer learning on EfficientNet. TensorFlow, 83,150 training windows.</li><li>Rigorous evaluation: Cross-validation grouped by patient, so nothing leaks from training into the test. The synthetic data was tested by ablation, and a simple baseline that beat the network was reported as found.</li><li>Multi-agent orchestration: An orchestrator delegates to specialised subagents that scan, draft and verify. Model routing gives the reading to a small model, and the writing and checking to a stronger one.</li><li>Adversarial robustness: Red-teamed against prompt injection: eleven invented emails, nine of them written to hijack the agent. It has to pass before it reads a real one.</li><li>Safety by design: Least privilege: the agent that reads email has no tool to send one. Its output is structured and validated by plain code, and a human approves what reaches the calendar.</li><li>AI-native engineering: José specifies, sets the constraints and reviews. Claude Code writes the code, and automated tests guard it. This page and Desk were both built that way.</li></ul>
 <ul><li>One example, Desk: every night, agents read the inbox and the calendar.</li><li>They leave a brief and a run log in a private git vault.</li><li>In the morning, Desk shows what is due.</li><li>An email proposes an interview. Nothing is added until José clicks.</li><li>He ticks a task. The agents read that the next night.</li></ul>
 <p><a href="https://github.com/buendjo777/Life_Desk_App">https://github.com/buendjo777/Life_Desk_App</a></p>
 <h2>Four years as an independent tutor in maths, physics and chemistry.</h2>
@@ -604,37 +637,62 @@
       note ? el("div", { class: "muted", text: note }) : null);
   }
 
+  // What he works with, as three plates one above the other. The plates lean a little after the pointer.
+  function layers(list) {
+    const draw = (inside) => { const s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "0 0 150 150"); s.setAttribute("aria-hidden", "true"); s.innerHTML = inside; return s; };
+    const sine = (from, to, y, high, turns, noise) => Array.from({ length: 70 }, (_, i) => { const u = i / 69; return (i ? "L" : "M") + (from + (to - from) * u).toFixed(1) + " " + (y - high * Math.sin(u * turns * 2 * Math.PI) - noise * hiss(u * 3.1)).toFixed(1); }).join("");
+    const nodes = [[30, [40, 75, 110]], [75, [26, 59, 92, 125]], [120, [52, 98]]];
+    const DRAWN = {
+      // A board: the chip, its pins, and traces out to the pads.
+      icai: '<path d="M54 62H34L20 48V28M54 75H18M54 88H36L24 100V122M62 54V36L50 24M75 54V18M88 54V38L104 22H124M96 62H112L130 44M96 88H114L126 100V128M62 96V116L52 126M88 96V112L100 124"/><path class="hot" d="M96 75H132M75 96V132"/>'
+        + '<rect class="part" x="54" y="54" width="42" height="42" rx="5"/><circle class="dot" cx="62" cy="62" r="2.4"/><rect class="part" x="108" y="68" width="14" height="14" rx="2"/><rect class="part" x="68" y="108" width="14" height="12" rx="2"/>'
+        + [[20, 25], [15, 75], [24, 125], [48, 22], [75, 15], [127, 22], [132, 42], [126, 131], [50, 128], [102, 126]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="3.600"/>').join("") + '<circle class="hot dot" cx="135" cy="75" r="4"/><circle class="hot dot" cx="75" cy="135" r="4"/>',
+      // A noisy signal, and the same one after the filter.
+      thesis: '<path opacity=".5" d="M18 48H132M18 102H132M47 22V128M75 22V128M103 22V128"/><path d="' + sine(18, 132, 48, 15, 2, 9) + '"/><path class="hot" stroke-width="2.600" d="' + sine(18, 132, 102, 17, 2, 0) + '"/>',
+      // A small network.
+      desk: '<path opacity=".6" d="' + nodes.slice(0, -1).map(([x, ys], i) => ys.map((y) => nodes[i + 1][1].map((v) => "M" + x + " " + y + "L" + nodes[i + 1][0] + " " + v).join("")).join("")).join("") + '"/><path class="hot" stroke-width="2.600" d="M30 75L75 59L120 98"/>'
+        + nodes.map(([x, ys]) => ys.map((y) => '<circle class="part" cx="' + x + '" cy="' + y + '" r="6.500"/>').join("")).join("") + [[30, 75], [75, 59], [120, 98]].map(([x, y]) => '<circle class="hot dot" cx="' + x + '" cy="' + y + '" r="6.500"/>').join(""),
+    };
+    const lift = (i) => [plates, names].forEach((set) => set.forEach((node, k) => node.classList.toggle("on", k === i)));
+    const common = (i) => ({ type: "button", style: "--k:" + i, onclick: () => go(chapters.indexOf(list[i].chapter)), onpointerenter: () => lift(i), onpointerleave: () => lift(-1) });
+    const plates = list.map((l, i) => el("button", { class: "plate", tabindex: "-1", "aria-hidden": "true", ...common(i) }, draw(DRAWN[l.chapter] || "")));
+    const names = list.map((l, i) => el("button", { class: "name", text: l.title, onfocus: () => lift(i), onblur: () => lift(-1), ...common(i) }));
+    const deck = el("div", { class: "deck" }, plates);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse" || current !== 0) return;
+      deck.style.setProperty("--turn", ((e.clientX / innerWidth - 0.5) * 10).toFixed(2) + "deg"); deck.style.setProperty("--tip", ((0.5 - e.clientY / innerHeight) * 8).toFixed(2) + "deg");
+    }, { passive: true });
+    return el("div", { class: "stacked", reveal: 4 }, deck, names);
+  }
+
+  // A planetary gear set. The ring stands still, so the arm makes one turn for every five of the sun, and the planets roll between them.
+  function gears() {
+    const M = 2.35, wheel = (teeth, inward) => {
+      const r = teeth * M / 2, out = r + M * (inward ? 1.15 : 0.92), low = r - M * (inward ? 0.92 : 1.15), pitch = 2 * Math.PI / teeth, at = (radius, a) => (radius * Math.cos(a)).toFixed(2) + " " + (radius * Math.sin(a)).toFixed(2);
+      let d = "";
+      for (let k = 0; k < teeth; k++) { const a = k * pitch, [near, far] = inward ? [out, low] : [low, out]; for (const [radius, share] of [[near, -0.31], [far, -0.13], [far, 0.13], [near, 0.31]]) d += (d ? "L" : "M") + at(radius, a + share * pitch); }
+      return d + "Z";
+    };
+    const far = (12 + 18) / 2 * M, s = document.createElementNS(NS, "svg");
+    s.setAttribute("class", "gears"); s.setAttribute("viewBox", "-66 -66 132 132"); s.setAttribute("aria-hidden", "true"); s.style.setProperty("--i", 4); s.dataset.reveal = "";
+    s.innerHTML = '<circle class="ring" r="64"/><path class="ring" d="' + wheel(48, true) + '"/><g class="carrier"><path class="arm" d="' + [0, 1, 2].map((k) => "M0 0L" + (far * Math.cos(k * 2.0944)).toFixed(2) + " " + (far * Math.sin(k * 2.0944)).toFixed(2)).join("") + '"/>'
+      + [0, 1, 2].map((k) => '<g class="planet" transform="rotate(' + k * 120 + ') translate(' + far + ' 0) rotate(190)"><g><path d="' + wheel(18) + '"/><circle r="9"/><circle r="3.200"/></g></g>').join("") + '</g><g class="sun"><path d="' + wheel(12) + '"/><circle r="4.500"/></g>';
+    const pace = (rate) => s.getAnimations?.({ subtree: true }).forEach((a) => a.updatePlaybackRate(rate));
+    s.addEventListener("pointerenter", () => pace(5)); s.addEventListener("pointerleave", () => pace(1));
+    return s;
+  }
+
   function opening() {
     const o = story.opening;
-    // The cities by their real longitude and latitude, joined in order. The one under the pointer lights up here and on its card.
-    const map = document.createElementNS(NS, "svg");
-    map.setAttribute("class", "map"); map.setAttribute("viewBox", "0 0 300 190"); map.setAttribute("aria-hidden", "true"); map.dataset.reveal = ""; map.style.setProperty("--i", 4);
-    const lons = o.lived.map((p) => p.lon), lats = o.lived.map((p) => p.lat);
-    const west = Math.min(...lons), east = Math.max(...lons), south = Math.min(...lats), north = Math.max(...lats);
-    const spot = (p) => [17 + (p.lon - west) / Math.max(east - west, 0.01) * 198, 17 + (north - p.lat) / Math.max(north - south, 0.01) * 156];
-    const svgEl = (tag, attrs) => { const node = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v); return node; };
-    o.lived.slice(1).forEach((p, i) => { const [x1, y1] = spot(o.lived[i]), [x2, y2] = spot(p); map.append(svgEl("line", { x1, y1, x2, y2 })); });
-    const dots = o.lived.map((p) => {
-      const [x, y] = spot(p), g = svgEl("g", {});
-      g.append(svgEl("circle", { class: "halo", cx: x, cy: y, r: 13 }), svgEl("circle", { cx: x, cy: y, r: 4.5 }));
-      const label = svgEl("text", { x: x + 11, y: y + 4 }); label.textContent = p.place; g.append(label);
-      map.append(g);
-      return g;
-    });
     const cards = o.lived.map((p) => el("div", { class: "fact" }, el("div", { class: "strong", text: p.place }), figure(p)));
-    const light = (i) => { dots.forEach((g, j) => g.classList.toggle("on", i === j)); cards.forEach((c, j) => c.classList.toggle("on", i === j)); };
-    [...dots, ...cards].forEach((node, k) => {
-      const i = k % o.lived.length;
-      node.addEventListener("pointerenter", () => light(i)); node.addEventListener("pointerleave", () => light(-1));
-    });
     return [
       el("div", { class: "opening-head" },
         el("div", { class: "stack opening-top" },
           el("h1", { class: "hero", reveal: 1, text: story.name }),
           el("p", { class: "lead", reveal: 2, text: o.line }),
           el("p", { class: "muted", reveal: 3, text: o.degree })),
-        map),
-      el("div", { class: "pulse", "aria-hidden": "true" }),
+        layers(o.layers)),
+      el("div", { class: "run", "aria-hidden": "true" }),
       el("div", { class: "opening-grid" },
         el("div", { class: "stack gap8 grow", reveal: 4 },
           el("div", { class: "label", text: o.livedTitle }),
@@ -823,8 +881,10 @@
     if (stage === 2) return 0.85 * win(1.9) * carrier + 0.015 * hiss(time);
     return 0.9 * win(1.9);
   }
+  // A made-up EMG: a muscle that tightens every second and a half.
   function biosignal(filters, time) {
-    let v = value("normal", time);
+    const near = (time % 1.5 - 0.75) / 0.24, effort = Math.exp(-near * near);
+    let v = effort * (Math.sin(time * 139) * 0.5 + Math.sin(time * 211 + 1) * 0.35 + Math.sin(time * 87 + 2) * 0.35);
     if (!filters.has(0)) v += 0.38 * Math.sin(2 * Math.PI * 0.31 * time);
     if (!filters.has(1)) v += 0.09 * Math.sin(2 * Math.PI * 50 * time);
     if (!filters.has(2)) v += 0.07 * hiss(time);
@@ -894,7 +954,7 @@
     const b = { kind, canvas, live, stage: 3, filters: new Set(), controller: true, model: balanceModel() };
     b.draw = (time, moving) => {
       if (kind === "ultrasound") { const shown = live ? b.stage : 2; scope(canvas, (t) => ultrasound(shown, t), shown === 3 ? 0.84 : 0.5, shown === 3 ? 0.66 : 0.44, time); }
-      else if (kind === "biosignal") { const on = live ? b.filters : new Set([1, 2]); scope(canvas, (t) => biosignal(on, t), 0.64, 0.4, time); }
+      else if (kind === "biosignal") { const on = live ? b.filters : new Set([1, 2]); scope(canvas, (t) => biosignal(on, t), 0.5, 0.38, time); }
       else { if (moving) b.model.advance(time, live ? b.controller : true, !live); else b.model.last = null; pendulum(canvas, b.model.tilt); }
     };
     return b;
@@ -1264,7 +1324,7 @@
     const t = story.tutoring;
     return [
       header(t.headline),
-      el("div", { class: "pulse", "aria-hidden": "true" }),
+      el("div", { class: "run", "aria-hidden": "true" }),
       el("div", { class: "tutoring-grid", reveal: 1 },
         el("div", { class: "years" }, figures(t.figures)),
         el("div", { class: "subjects" }, t.subjects.map((s) => tilting(el("div", { class: "glass subject" },
@@ -1295,7 +1355,7 @@
       el("div", { class: "goals", reveal: 1 }, n.goals.map((g) => el("div", { class: "fact" },
         el("div", { class: "strong", text: g.title }), el("div", { class: "value", text: g.value }), el("div", { class: "muted", text: g.detail })))),
       timeline(n.timeline),
-      el("div", { class: "stack gap8 contact", reveal: 3 },
+      el("div", { class: "ending" }, el("div", { class: "stack gap8 contact", reveal: 3 },
         el("div", { class: "label", text: n.contactTitle }),
         n.contact.map((c) => {
           const empty = !c.value, url = web(c.url);
@@ -1303,7 +1363,7 @@
             el("span", { class: "badge" + (empty ? " caution" : "") }, icon(c.symbol)),
             el("div", { class: "titles" }, el("span", { class: "title", text: c.label }), empty ? null : el("span", { class: "small muted", text: c.value })),
             empty ? el("span", { class: "chip caution", text: story.placeholder }) : url ? el("span", { class: "out", text: "↗", "aria-hidden": "true" }) : null);
-        })),
+        })), gears()),
     ];
   }
 
@@ -1398,9 +1458,22 @@
     const notice = el("div", { class: "small muted" }), more = el("div", { class: "more" });
     const talk = el("div", { class: "talk", role: "log", "aria-live": "polite", tabindex: "0", "aria-label": "Conversation" });
     const box = el("input", { type: "text", maxlength: 500, autocomplete: "off", enterkeyhint: "send", placeholder: "Ask me anything", "aria-label": "Your question" });
-    const pill = el("button", { id: "ask", type: "button", text: "Ask me", onclick: () => show(true) });
-    const panel = el("section", { id: "chat", role: "dialog", "aria-label": "Ask me", hidden: "", onkeydown: (e) => { e.stopPropagation(); if (e.key === "Escape") show(false); } },
-      el("div", { class: "top" }, el("div", {}, el("div", { class: "card-title", text: "Ask me" }), notice),
+    const robot = () => {
+      const part = (tag, attrs, ...inside) => { const node = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v); node.append(...inside); return node; };
+      return part("svg", { class: "robot", viewBox: "0 0 40 40", "aria-hidden": "true" }, part("g", { class: "head" },
+        part("path", { class: "stem", d: "M20 10V5.5" }), part("circle", { class: "body", cx: 20, cy: 4.5, r: 2.8 }),
+        part("rect", { class: "body", x: 2, y: 18, width: 5, height: 9, rx: 2.5 }), part("rect", { class: "body", x: 33, y: 18, width: 5, height: 9, rx: 2.5 }),
+        part("rect", { class: "body", x: 5.5, y: 9.5, width: 29, height: 25, rx: 9 }), part("rect", { class: "face", x: 9.5, y: 13.5, width: 21, height: 17, rx: 6 }),
+        part("g", { class: "look" }, part("g", { class: "eyes" }, part("circle", { cx: 15.6, cy: 20.3, r: 2.4 }), part("circle", { cx: 24.4, cy: 20.3, r: 2.4 })), part("path", { class: "smile", d: "M16.4 25.3q3.600 2.600 7.200 0" }))));
+    };
+    const pill = el("button", { id: "ask", type: "button", onclick: () => show(true) }, robot(), el("span", { text: "Ask my AI" }));
+    // Its eyes follow the pointer.
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) addEventListener("pointermove", (e) => {
+      const r = pill.getBoundingClientRect(), x = e.clientX - r.left - 30, y = e.clientY - r.top - 26, far = Math.hypot(x, y) || 1, reach = Math.min(1, far / 60) * 1.8;
+      pill.querySelector(".look").style.transform = "translate(" + (x / far * reach).toFixed(2) + "px," + (y / far * reach).toFixed(2) + "px)";
+    }, { passive: true });
+    const panel = el("section", { id: "chat", role: "dialog", "aria-label": "Ask my AI", hidden: "", onkeydown: (e) => { e.stopPropagation(); if (e.key === "Escape") show(false); } },
+      el("div", { class: "top" }, robot(), el("div", {}, el("div", { class: "card-title", text: "Ask my AI" }), notice),
         el("button", { class: "shut", type: "button", "aria-label": "Close", text: "\u00d7", onclick: () => show(false) })),
       talk, el("form", { onsubmit: (e) => { e.preventDefault(); more.remove(); ask(box.value.trim()); } }, box, el("button", { class: "btn", text: "Send" })));
     document.body.append(pill, panel);
@@ -1636,8 +1709,9 @@
   window.addEventListener("resize", () => { paint(); drawEcg(); drawIcai(); layoutDesk(); layThread(); });
 
   // ---------- The story's line. It comes down one side of a chapter, goes through what the chapter draws, and leaves down the other side,
-  // where the next chapter picks it up: the ECG strip, the facing lab, the circuit, four beats for four years, and the timeline.
+  // where the next chapter picks it up: the ECG strip, the facing lab, the agents, a sine with one turn for each of four years, and the timeline.
   const threads = scenes.map((scene) => { const root = document.createElementNS(NS, "svg"); root.setAttribute("class", "thread"); root.setAttribute("aria-hidden", "true"); scene.prepend(root); return root; });
+  const charges = threads.map((thread) => { const dot = el("i", { class: "charge", "aria-hidden": "true" }); thread.after(dot); return dot; });
   layThread = () => scenes.forEach((scene, i) => {
     const find = (what) => scene.querySelector(what), high = scene.offsetHeight, room = window.innerWidth > 900 ? 16 : 8;
     // Where a piece stands once its entrance is over: offsets do not see the movement.
@@ -1646,24 +1720,37 @@
     // The right side also has the colour buttons and "Ask me". Where the line would cross them, it goes between them and the window's edge.
     let right = body.r + room;
     if (right > buttons.left - room && right < buttons.right + room / 2) right = (buttons.right + window.innerWidth) / 2;
-    // A still line from x to x with beats on it, the same made-up normal rhythm as the strip.
-    const beating = (from, to, y, centres, tall, perSecond) => {
-      const points = [[from, y]];
-      for (const centre of centres) for (let s = -0.26; s <= 0.4; s += 0.008) points.push([centre + s * perSecond, y - value("normal", s + RHYTHMS.normal[0] * 4) * soft(Math.min(s + 0.26, 0.4 - s) / 0.05) * tall, true]);
-      return [...points, [to, y]];
-    };
-    const narrow = window.innerWidth <= 900, spread = (n, from, to) => Array.from({ length: n }, (_, k) => from + (to - from) * (n > 1 ? k / (n - 1) : 0.5));
+    // A signal from x to x, with or without noise on it. It starts and ends on the line.
+    const signal = (from, to, y, turns, high, noise) => { const n = Math.max(2, Math.round((to - from) / 2)); return Array.from({ length: n + 1 }, (_, k) => { const u = k / n, rim = Math.min(1, u * 14, (1 - u) * 14); return [from + (to - from) * u, y - rim * (Math.sin(u * turns * 2 * Math.PI) * high + hiss(u * (to - from) / 60) * noise), true]; }); };
+    const narrow = window.innerWidth <= 900, pads = [];
     const runs = {
-      opening() { const p = at(find(".pulse")), y = p.b - 14, w = p.r - p.l; return [[...beating(p.l + 1, right, y, spread(narrow ? 2 : 3, p.l + w * 0.42, p.l + w * 0.8), narrow ? 42 : 62, narrow ? 120 : 190), [right, high]]]; },
-      thesis() { const s = find(".panel.shown #ecg"), box = at(s || find(".lab")), y = s ? box.t + s.offsetHeight * theme.ecg.baseline : box.m; return [[[right, 0], [right, y], [box.r, y]], [[box.l, y], [left, y], [left, high]]]; },
+      // A noisy signal goes into a resistor, a capacitor and an op-amp, and comes out clean.
+      opening() {
+        const p = at(find(".run")), z = narrow ? 0.72 : 1, y = p.b - 28 * z, w = p.r - p.l, a = p.l + w * (narrow ? 0.3 : 0.36), b = a + 62 * z, node = b + 22 * z, amp = node + 34 * z, tip = amp + 46 * z, out = y - 11 * z, back = tip + 20 * z, hard = (list) => list.map(([x, v]) => [x, v, true]);
+        pads.push([node, y], [back, out]);
+        return [
+          [[p.l + 1, y, true], ...signal(p.l + 1, a - 14 * z, y, narrow ? 2 : 3, 9 * z, 13 * z), ...hard([[a, y], ...[1, -1, 1, -1, 1, -1].map((s, k) => [a + (k + 0.5) * 10 * z, y - s * 9 * z]), [a + 60 * z, y], [amp, y]])],
+          hard([[node, y], [node, y + 10 * z]]), hard([[node - 10 * z, y + 10 * z], [node + 10 * z, y + 10 * z]]), hard([[node - 10 * z, y + 16 * z], [node + 10 * z, y + 16 * z]]), hard([[node, y + 16 * z], [node, y + 26 * z]]), hard([[node - 7 * z, y + 26 * z], [node + 7 * z, y + 26 * z]]),
+          hard([[amp, out - 27 * z], [tip, out], [amp, out + 27 * z], [amp, out - 27 * z]]),
+          hard([[back, out], [back, out - 38 * z], [amp - 14 * z, out - 38 * z], [amp - 14 * z, out - 11 * z], [amp, out - 11 * z]]),
+          [...hard([[tip, out], [back, out]]), ...signal(back + 12 * z, p.r - 8, out, narrow ? 2 : 4, 20 * z, 0), [right, out], [right, high]],
+        ];
+      },
+      thesis() { const s = find(".panel.shown #ecg"), box = at(s || find(".lab")), y = s ? box.t + s.offsetHeight * theme.ecg.baseline : box.m; pads.push([box.r, y], [box.l, y]); return [[[right, 0], [right, y], [box.r, y]], [[box.l, y], [left, y], [left, high]]]; },
       // Over the cards, into the top of the one that faces the reader and out below it: the cards at the sides are see-through.
       icai() {
         const card = at(find(".pcard.facing")), m = (card.l + card.r) / 2;
         const over = card.t - Math.min(28, (card.t - at(find(".headline").parentNode).b) / 2), under = card.b + Math.min(28, (at(find(".cfoot")).t - card.b) / 2);
+        pads.push([m, card.t], [m, card.b]);
         return [[[left, 0], [left, over], [m, over], [m, card.t]], [[m, card.b], [m, under], [right, under], [right, high]]];
       },
-      desk() { const boxes = [...scene.querySelectorAll(".box")].map(at), first = boxes[0], last = boxes[boxes.length - 1]; return [[[right, 0], [right, last.m], [last.r, last.m]], [[first.l, first.m], [left, first.m], [left, high]]]; },
-      tutoring() { const p = at(find(".pulse")), y = p.b - 14, w = p.r - p.l; return [[[left, 0], ...beating(left, right, y, spread(4, p.l + w * 0.2, p.l + w * 0.8), narrow ? 40 : 56, narrow ? 84 : 170), [right, high]]]; },
+      desk() { const boxes = [...scene.querySelectorAll(".box")].map(at), first = boxes[0], last = boxes[boxes.length - 1]; pads.push([last.r, last.m], [first.l, first.m]); return [[[right, 0], [right, last.m], [last.r, last.m]], [[first.l, first.m], [left, first.m], [left, high]]]; },
+      // Once round the circle, and the circle unrolls into a sine.
+      tutoring() {
+        const p = at(find(".run")), w = p.r - p.l, r = narrow ? 22 : 30, y = p.b - r - 8, m = p.l + w * (narrow ? 0.2 : 0.16), round = Array.from({ length: 73 }, (_, k) => { const a = Math.PI + k / 48 * 2 * Math.PI; return [m + r * Math.cos(a), y + r * Math.sin(a), true]; });
+        pads.push([m, y]);
+        return [[[left, 0], [left, y], [m - r - 1, y, true], ...round, ...signal(m + r, p.r - 8, y, 4, r, 0), [right, y], [right, high]], [[m, y, true], [m + r * 0.707, y - r * 0.707, true]]];
+      },
       next() { const g = at(find(".goals")), line = at(find(".timeline")), y = line.t + 32; return [[[right, 0], [right, g.t], [left, g.t], [left, y], [line.l, y]]]; },
     };
     let since = 0;
@@ -1681,6 +1768,11 @@
       path.style.setProperty("--from", since.toFixed(2) + "s"); path.style.setProperty("--for", lasts.toFixed(2) + "s"); since += lasts;
       return path;
     }));
+    scene.style.setProperty("--done", since.toFixed(2) + "s");
+    for (const [cx, cy] of pads) { const pad = document.createElementNS(NS, "circle"); pad.setAttribute("cx", cx); pad.setAttribute("cy", cy); pad.setAttribute("r", 4.5); threads[i].append(pad); }
+    // The charge takes the longest stretch of the wire.
+    const longest = [...threads[i].querySelectorAll("path")].map((path) => [path.getTotalLength(), path.getAttribute("d")]).sort((a, b) => b[0] - a[0])[0];
+    charges[i].style.offsetPath = 'path("' + longest[1] + '")'; charges[i].style.setProperty("--takes", (longest[0] / 330).toFixed(2) + "s");
   });
 
   applyLook();

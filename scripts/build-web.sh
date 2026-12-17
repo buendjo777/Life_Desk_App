@@ -22,8 +22,8 @@ python3 scripts/web-words.py about/story.json "$OUT/index.html" "$SITE"
 # The launch sequence, the shader it uses (with its licence), and its picture inlined so it also works opened from disk.
 cp web/intro.html "$OUT/intro.html"
 cp -R web/vendor "$OUT/vendor"
-NORMAL="$(sed -n '/"images"/,/\]/s/^ *"\([^"]*\)",*$/\1/p' about/story.json | head -1)"
-printf 'window.INTRO_IMAGE = "data:image/jpeg;base64,%s";\n' "$(base64 < "about/thesis/$NORMAL.jpg" | tr -d '\n')" > "$OUT/intro-image.js"
+PICTURE="$(sed -n 's/^ *"picture": "\([^"]*\)".*/\1/p' about/story.json | head -1)"
+printf 'window.INTRO_IMAGE = "data:image/jpeg;base64,%s";\n' "$(base64 < "about/$PICTURE.jpg" | tr -d '\n')" > "$OUT/intro-image.js"
 # The tab shows the app's own icon.
 DRAWN="$(mktemp -d)"
 trap 'rm -rf "$DRAWN"' EXIT

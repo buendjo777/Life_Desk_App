@@ -4,7 +4,8 @@ window.STORY = {
   "hint": "Scroll, or press ↓",
   "placeholder": "Placeholder",
   "intro": {
-    "line": "Ten seconds of a real heartbeat",
+    "line": "From circuits to AI",
+    "picture": "board",
     "word": "JOSÉ"
   },
   "opening": {
@@ -60,7 +61,12 @@ window.STORY = {
         "level": "C1"
       }
     ],
-    "mapNote": "Hover a city."
+    "mapNote": "Hover a city.",
+    "layers": [
+      { "title": "Electronics", "chapter": "icai" },
+      { "title": "Signals", "chapter": "thesis" },
+      { "title": "AI", "chapter": "desk" }
+    ]
   },
   "thesis": {
     "rail": "Thesis",
@@ -207,6 +213,49 @@ window.STORY = {
     "closeLabel": "Close",
     "projects": [
       {
+        "kind": "biosignal",
+        "course": "Biomedical Signal Processing, 4th year, taught in English",
+        "title": "Cleaning real EMG, EEG and ECG",
+        "summary": "Three MATLAB practicals on real recordings: find the noise, pick the filter, keep the signal.",
+        "tools": [
+          "MATLAB",
+          "Butterworth",
+          "FFT"
+        ],
+        "figure": {
+          "value": "3",
+          "caption": "Practicals on real data"
+        },
+        "facts": [
+          {
+            "title": "EMG",
+            "detail": "Motion below 20 Hz, 50 Hz mains, artefacts above 150 Hz. Rectification and envelope."
+          },
+          {
+            "title": "EEG",
+            "detail": "Eye, muscle, electrode and mains artefacts. Butterworth, Chebyshev and elliptic filters compared."
+          },
+          {
+            "title": "ECG",
+            "detail": "PTB Diagnostic database. FFT spectra, R-peak detection, a healthy patient compared with a cardiac patient."
+          }
+        ],
+        "bench": {
+          "labels": [
+            "High-pass 20 Hz",
+            "Notch 50 Hz",
+            "Low-pass 150 Hz"
+          ],
+          "captions": [
+            "Motion drift removed.",
+            "Mains hum removed.",
+            "High-frequency noise removed."
+          ],
+          "idle": "Raw signal: drift, hum and noise. Switch the EMG filters on.",
+          "note": "Illustrative trace drawn by this app. Not patient data."
+        }
+      },
+      {
         "kind": "ultrasound",
         "course": "Circuitos Microelectrónicos II, final project in a pair, April 2026",
         "title": "An ultrasonic obstacle detector, stage by stage",
@@ -251,49 +300,6 @@ window.STORY = {
         }
       },
       {
-        "kind": "biosignal",
-        "course": "Biomedical Signal Processing, 4th year, taught in English",
-        "title": "Cleaning real ECG, EMG and EEG",
-        "summary": "Three MATLAB practicals on real recordings: find the noise, pick the filter, keep the signal.",
-        "tools": [
-          "MATLAB",
-          "Butterworth",
-          "FFT"
-        ],
-        "figure": {
-          "value": "3",
-          "caption": "Practicals on real data"
-        },
-        "facts": [
-          {
-            "title": "ECG",
-            "detail": "PTB Diagnostic database. FFT spectra, R-peak detection, a healthy patient compared with a cardiac patient."
-          },
-          {
-            "title": "EMG",
-            "detail": "Motion below 20 Hz, 50 Hz mains, artefacts above 150 Hz. Rectification and envelope."
-          },
-          {
-            "title": "EEG",
-            "detail": "Eye, muscle, electrode and mains artefacts. Butterworth, Chebyshev and elliptic filters compared."
-          }
-        ],
-        "bench": {
-          "labels": [
-            "High-pass 0.55 Hz",
-            "Notch 50 Hz",
-            "Low-pass 42 Hz"
-          ],
-          "captions": [
-            "Baseline drift removed.",
-            "Mains hum removed.",
-            "High-frequency noise removed."
-          ],
-          "idle": "Raw signal: drift, hum and noise. Switch the ECG filters on.",
-          "note": "Illustrative trace drawn by this app. Not patient data."
-        }
-      },
-      {
         "kind": "balance",
         "course": "Control Digital, 4th year",
         "title": "Controllers for a self-balancing vehicle",
@@ -334,7 +340,7 @@ window.STORY = {
   "desk": {
     "rail": "AI",
     "headline": "AI literacy, from training models to orchestrating agents.",
-    "summary": "Largely self-taught, and proven by building: generative deep learning on heartbeats, a multi-agent system that runs every night, and the evaluations that decide whether either can be trusted.",
+    "summary": "Largely self-taught, and proven by building: generative deep learning, a multi-agent system that runs every night, and the evaluations that decide whether either can be trusted.",
     "figures": [
       {
         "value": "9",
@@ -567,7 +573,7 @@ window.STORY = {
     "learned": [
       {
         "title": "Generative deep learning",
-        "detail": "A Wasserstein GAN with gradient penalty that synthesises heartbeats in the time-scale domain, and a classifier built by transfer learning on EfficientNet. TensorFlow, 83,150 windows of ECG."
+        "detail": "A Wasserstein GAN with gradient penalty that synthesises medical signals in the time-scale domain, and a classifier built by transfer learning on EfficientNet. TensorFlow, 83,150 training windows."
       },
       {
         "title": "Rigorous evaluation",

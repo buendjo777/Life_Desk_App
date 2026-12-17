@@ -51,7 +51,7 @@ enum Snapshots {
             func check(_ need: String, _ part: String, isClose: Bool = false) -> Answer.Check {
                 .init(need: need, fact: facts.first { $0.text.contains(part) }, isClose: isClose)
             }
-            let answer = Answer(checks: [check("ECG signal processing", "Cleaning real ECG"), check("MATLAB", "Controllers for"), check("German", "German"), check("English", "English"),
+            let answer = Answer(checks: [check("ECG signal processing", "Cleaning real EMG"), check("MATLAB", "Controllers for"), check("German", "German"), check("English", "English"),
                                          check("Start January 2027", "Internship", isClose: true), .init(need: "PLC programming", fact: nil)])
             for scheme in [ColorScheme.light, .dark] {
                 let reader = Reader(story: story, chapter: .next, isSnapshot: true)
@@ -104,7 +104,7 @@ enum Snapshots {
     }
 }
 
-/// What a chat or a feed shows when somebody shares the page: the name, the opening line and one heartbeat.
+/// What a chat or a feed shows when somebody shares the page: the name, the opening line and a signal being cleaned.
 struct ShareCard: View {
     let story: Story
 
@@ -118,12 +118,19 @@ struct ShareCard: View {
                 context.fill(all, with: .radialGradient(Gradient(colors: [colour, colour.opacity(0)]), center: CGPoint(x: w * 0.7, y: h * 1.2),
                                                         startRadius: 0, endRadius: h * radius))
             }
-            // The Thesis strip's made-up normal rhythm: still under the name, then beating to the far edge.
-            let floor = h * 0.83, start = w * 0.36, perSecond = w * 0.25
+            // The opening's wire: a noisy signal goes into a filter and comes out clean.
+            let floor = h * 0.8, filter = w * 0.5, out = filter + 100
             var line = Path()
             line.move(to: CGPoint(x: 0, y: floor))
-            for x in stride(from: start, through: w, by: 1) {
-                line.addLine(to: CGPoint(x: x, y: floor - Rhythm.normal.value(at: 0.43 + (x - start) / perSecond) * h * 0.25))
+            for x in stride(from: w * 0.08, through: filter - 40, by: 1.5) {
+                let share = (x - w * 0.08) / (filter - 40 - w * 0.08), rim = min(1, share * 14, (1 - share) * 14)
+                line.addLine(to: CGPoint(x: x, y: floor - rim * (sin(share * 3 * 2 * .pi) * 24 + BenchSignal.hiss(share * 3) * 34)))
+            }
+            line.addLine(to: CGPoint(x: filter, y: floor))
+            for (x, y) in [(filter, floor - 56), (out, floor), (filter, floor + 56), (filter, floor)] { line.addLine(to: CGPoint(x: x, y: y)) }
+            line.move(to: CGPoint(x: out, y: floor))
+            for x in stride(from: out + 30, through: w, by: 1) {
+                line.addLine(to: CGPoint(x: x, y: floor - sin((x - out - 30) / 150 * 2 * .pi) * 50))
             }
             context.stroke(line, with: .color(t.focus), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
         }

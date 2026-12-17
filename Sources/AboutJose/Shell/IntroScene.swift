@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 
 /// The launch sequence (`web/intro.html`, shared with the web copy) in a web view over the pager.
-/// The app hands it its words and the normal-rhythm scalogram as data; its shader loads from beside it, never from the network.
+/// The app hands it its words and the picture of a circuit board as data; its shader loads from beside it, never from the network.
 /// It asks where the title's first word stands (`aim`), so its own word can land there, and says when that word leaves (`reveal`)
 /// and when it is over (`done`); then StoryView removes it, so nothing keeps running.
 /// Any click, key or scroll inside it skips to the end.
@@ -21,7 +21,7 @@ struct IntroScene: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
         controller.add(context.coordinator, name: "intro")
-        let image = picture.flatMap { try? Data(contentsOf: Resources.thesis($0)) }.map { "data:image/jpeg;base64,\($0.base64EncodedString())" } ?? ""
+        let image = picture.flatMap { try? Data(contentsOf: Resources.picture($0)) }.map { "data:image/jpeg;base64,\($0.base64EncodedString())" } ?? ""
         let words = ["line": intro.line, "word": intro.word, "image": image]
         let json = (try? JSONSerialization.data(withJSONObject: words)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         controller.addUserScript(WKUserScript(source: "window.INTRO = \(json);", injectionTime: .atDocumentStart, forMainFrameOnly: true))

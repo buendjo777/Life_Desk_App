@@ -6,6 +6,8 @@ struct Story: Decodable {
     struct Intro: Decodable {
         let line: String
         let word: String
+        /// The picture it flies over, in `about/`.
+        let picture: String?
     }
 
     let name: String
@@ -340,6 +342,9 @@ enum Resources {
     static func thesis(_ file: String) -> URL {
         find(bundled: "thesis/\(file).jpg", repo: "about/thesis/\(file).jpg")
     }
+
+    /// The picture the launch sequence flies over.
+    static func picture(_ file: String) -> URL { find(bundled: "\(file).jpg", repo: "about/\(file).jpg") }
 
     /// The launch sequence, shared with the web copy. Its shader sits beside it in `vendor/`.
     static var intro: URL { find(bundled: "web/intro.html", repo: "web/intro.html") }

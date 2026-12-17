@@ -30,7 +30,7 @@ Writes `docs/`: one static page with the same six chapters, the same words (`abo
 **Live at https://buendjo777.github.io/Life_Desk_App/** (GitHub Pages, branch `main`, folder `/docs`, switched on 14 Nov 2026). To update it: change the words, run the script, commit and push to `main`. A test fails if `docs/` is older than the story.
 
 - **Shared links** show his name, the first line and a picture (`docs/share.jpg`). Without JavaScript the page shows the whole story as plain text. `scripts/web-words.py` writes both from `about/story.json`.
-- **The line:** one heartbeat runs through all six chapters and ends as the timeline. With Reduce Motion it is simply there, and the intro and the particles do not play.
+- **The line:** one wire runs through all six chapters and ends as the timeline. With Reduce Motion it is simply there, and the intro and the particles do not play.
 
 ### Visitor counter (off)
 Cloudflare Web Analytics: free, no card. To turn it on, Jose does this once:

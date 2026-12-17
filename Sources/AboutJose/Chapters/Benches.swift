@@ -96,9 +96,15 @@ enum BenchSignal {
     /// Slowed far down from 40 kHz so the cycles can be seen.
     private static let carrierRate = 15.0
 
-    /// An ECG with whatever each filter would remove still in it: 0 baseline drift, 1 mains hum, 2 high-frequency noise.
+    /// A made-up EMG: a muscle that tightens every second and a half.
+    static func muscle(at time: Double) -> Double {
+        let near = (time.truncatingRemainder(dividingBy: 1.5) - 0.75) / 0.24
+        return exp(-near * near) * (sin(time * 139) * 0.5 + sin(time * 211 + 1) * 0.35 + sin(time * 87 + 2) * 0.35)
+    }
+
+    /// That EMG with whatever each filter would remove still in it: 0 motion drift, 1 mains hum, 2 high-frequency noise.
     static func biosignal(filters: Set<Int>, at time: Double) -> Double {
-        var value = Rhythm.normal.value(at: time)
+        var value = muscle(at: time)
         if !filters.contains(0) { value += 0.38 * sin(2 * .pi * 0.31 * time) }
         if !filters.contains(1) { value += 0.09 * sin(2 * .pi * 50 * time) }
         if !filters.contains(2) { value += 0.07 * hiss(time) }
@@ -162,7 +168,7 @@ struct Bench: View {
             }
         case "biosignal":
             let on = live ? filters : [1, 2]
-            Scope(seconds: 3, baseline: 0.64, gain: 0.4, live: moving) { BenchSignal.biosignal(filters: on, at: $0) }
+            Scope(seconds: 3, baseline: 0.5, gain: 0.38, live: moving) { BenchSignal.biosignal(filters: on, at: $0) }
         default:
             BalanceView(model: balance, controller: live ? controller : true, selfPush: !live, live: moving)
         }

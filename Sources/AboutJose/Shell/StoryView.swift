@@ -48,7 +48,7 @@ struct StoryView: View {
             if reader.intro && !still {
                 ZStack {
                     if introDark { IntroScene.night }
-                    IntroScene(intro: reader.story.intro, picture: reader.story.thesis.transform.images.first,
+                    IntroScene(intro: reader.story.intro, picture: reader.story.intro.picture,
                                title: { firstWord(of: reader.story.name, in: reader.title, t.hero) }, reveal: revealAfterIntro, done: endIntro)
                 }
                 .transition(.opacity)

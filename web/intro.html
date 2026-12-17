@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Intro</title>
 <!-- The launch sequence, about five seconds, shared by the Mac app (a WKWebView over the pager) and the web copy (an iframe over the page).
-     0–2.8 s   a low, fast flight along ten seconds of a real normal-rhythm scalogram, as terrain
+     0–2.8 s   a low, fast flight over a circuit board (about/board.jpg, drawn by scripts/board.py), as terrain
      2.8–3.1 s the terrain drops flat into one coral line
      3.1–4.4 s the word rises out of the line in liquid metal (Paper Shaders), wild, then calm
      4.4–5 s   the line parts and takes the dark with it, up and down, so the story opens from the line; the word shrinks onto the first
@@ -44,7 +44,7 @@
 <body>
 <div class="half" id="upper"></div><div class="half" id="lower"></div>
 <canvas id="terrain" aria-hidden="true"></canvas>
-<div id="caption"><span id="count">0.0 s</span><span id="words"></span></div>
+<div id="caption"><span id="words"></span></div>
 <div id="line"></div>
 <div id="well"><div id="word"></div></div>
 <script>
@@ -77,7 +77,7 @@
   $("line").style.background = words.coral;
   document.body.style.setProperty("--coral", words.coral);
 
-  // ---------- The terrain: plain WebGL. Time runs away from the camera, stretched three times, so each beat is its own ridge.
+  // ---------- The terrain: plain WebGL. The board runs away from the camera; bright parts stand high.
   const canvas = $("terrain");
   const gl = canvas.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: true });
   if (!gl || !gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)) { finish(); return; }
@@ -103,7 +103,7 @@
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { finish(); return; }
   gl.useProgram(program);
-  const NX = 600, NY = 90, points = new Float32Array((NX + 1) * (NY + 1) * 2), order = new Uint16Array(NX * NY * 6);
+  const NX = 400, NY = 160, points = new Float32Array((NX + 1) * (NY + 1) * 2), order = new Uint16Array(NX * NY * 6);
   for (let j = 0, n = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { points[n++] = i / NX; points[n++] = j / NY; }
   for (let j = 0, n = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
     const p = j * (NX + 1) + i, q = p + NX + 1;
@@ -200,7 +200,6 @@
     const t = (now - start) / 1000;
     if (t < FLAT) {
       const progress = Math.pow(Math.min(t / FLY, 1), 1.7);
-      $("count").textContent = (10 * progress).toFixed(1) + " s";
       drawTerrain(progress, ease((t - FLY) / (FLAT - FLY)));
       if (t >= FLY && phase < 1) { phase = 1; $("line").classList.add("on"); $("caption").style.opacity = 0; }
     } else if (phase < 2) {
