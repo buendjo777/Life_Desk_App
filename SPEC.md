@@ -37,7 +37,7 @@ Phone: the web Desk (claude.ai) reads the same snapshot rows
 ```
 - **Two repos.** This one (`Life_Desk_App`): the app and `demo-vault/`, public later. `jose-brain`: the private vault, never published.
 - **Modes.** *Live* reads the vault path set in Settings (default `~/jose-brain`). *Demo* reads the bundled `demo-vault/` and pins the clock to `demo_today` from its `desk/settings.json`, so the demo always looks the same. Demo is the default until a live vault path is set and exists.
-- **Sync (Live).** On launch, every 15 minutes and on ⌘R: `/usr/bin/git -C <vault> pull --ff-only` with Jose's existing git credentials. On failure, a banner; never a silently stale view.
+- **Sync (Live).** On launch, every 15 minutes and on ⌘R: `/usr/bin/git -C <vault> pull --ff-only` with Jose's existing git credentials. In `agent/`, which only the nightly run writes, GitHub's copy wins and a local edit is kept in `.git/desk-set-aside/`; a clash in any other file stops the sync and the banner names it. On failure, a banner; never a silently stale view.
 
 ## Data contract
 Unknown fields are ignored. A missing or malformed file gives an empty state with a one-line hint, never a crash. Dates are ISO 8601: a date (`2026-11-12`) or a datetime with an offset (`2026-11-18T12:30:00Z`). Times display in `settings.timezone`.

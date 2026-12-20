@@ -42,7 +42,7 @@ struct DeskCommands: Commands {
             Button("Customise…") { store.showCustomise.toggle() }.keyboardShortcut("k", modifiers: .command)
             Divider()
             Button("Sync Now") {
-                store.sync()
+                store.sync(byHand: true)
                 store.importClasses(explicit: true)
             }
             .keyboardShortcut("r", modifiers: .command)

@@ -67,6 +67,8 @@ public struct IconButton: View {
     let progress: Progress
     let action: () -> Void
 
+    @State private var started = Date()
+
     public init(symbol: String, label: String, progress: Progress = .idle, action: @escaping () -> Void) {
         self.symbol = symbol
         self.label = label
@@ -77,13 +79,16 @@ public struct IconButton: View {
     public var body: some View {
         Button(action: action) {
             let turning = progress == .busy && motionOn && !reduceMotion
-            Image(systemName: progress == .done ? "checkmark" : symbol)
+            let icon = Image(systemName: progress == .done ? "checkmark" : symbol)
                 .contentTransition(.symbolEffect(.replace))
                 .font(.system(size: t.symbol, weight: .semibold))
                 .foregroundStyle(progress == .done ? t.good : t.panelText)
-                .rotationEffect(.degrees(turning ? 360 : 0))
-                .animation(turning ? .linear(duration: t.turn).repeatForever(autoreverses: false) : nil, value: turning)
                 .animation(reduceMotion ? nil : .easeOut(duration: t.motion), value: progress)
+            // The angle comes from the clock, not from a repeating animation: those kept turning after the work ended.
+            TimelineView(.animation(paused: !turning)) { frame in
+                icon.rotationEffect(.degrees(turning ? Self.angle(at: frame.date, since: started, turn: t.turn) : 0))
+            }
+                .onChange(of: turning, initial: true) { if turning { started = Date() } }
                 .frame(width: t.iconButton, height: t.iconButton)
                 .background(liquidActive ? .clear : t.control, in: Circle())
                 .overlay(Circle().strokeBorder(liquidActive ? .clear : t.panelBorder, lineWidth: t.hairline))
@@ -93,6 +98,11 @@ public struct IconButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .help(label)
+    }
+
+    /// Degrees turned after `since`, one full turn every `turn` seconds.
+    static func angle(at now: Date, since start: Date, turn: Double) -> Double {
+        max(0, now.timeIntervalSince(start)).truncatingRemainder(dividingBy: turn) / turn * 360
     }
 }
 

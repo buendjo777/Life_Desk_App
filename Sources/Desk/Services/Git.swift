@@ -15,6 +15,12 @@ struct Git: Sendable {
     struct Failure: Error, LocalizedError {
         let message: String
         var errorDescription: String? { message }
+
+        /// The Mac could not reach GitHub, as happens for a few seconds after it wakes: worth another try.
+        var isOffline: Bool {
+            ["could not resolve host", "unable to access", "failed to connect", "couldn't connect", "connection", "network is", "timed out"]
+                .contains { message.lowercased().contains($0) }
+        }
     }
 
     @discardableResult
@@ -82,6 +88,8 @@ actor VaultGit {
         // Checked before anything else: another tool's rebase is left alone even in a vault with no remote.
         try ensureFree()
         guard git.hasRemote else { return }
+        try git.run(["fetch"])
+        try makeRoom()
         do {
             // `--no-rebase`: with `pull.rebase` set, git refuses to pull while another tool has files staged,
             // even when there is nothing to pull. A fast-forward never touches those files.
@@ -97,15 +105,86 @@ actor VaultGit {
         if let reason = git.busyReason() { throw Git.Failure(message: reason) }
     }
 
+    /// The folder only the nightly run writes, so GitHub's copy is always the right one.
+    private static let nightly = "agent/"
+
+    /// Git refuses a pull that would overwrite a file edited on this Mac, and then every later pull fails too.
+    /// In `agent/` the edit is copied into `.git/desk-set-aside/` and gives way to the nightly run's file.
+    /// Any other file is someone's work: nothing is touched, and the banner names it.
+    private func makeRoom() throws {
+        func names(_ arguments: [String]) throws -> Set<String> { Set(try git.run(arguments).split(separator: "\0").map(String.init)) }
+        guard let base = try? git.run(["merge-base", "HEAD", "@{u}"]).trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+        let incoming = try names(["diff", "--name-only", "--no-renames", "-z", base, "@{u}"])
+        guard !incoming.isEmpty else { return }
+        let tracked = try names(["diff", "--name-only", "--no-renames", "-z", "HEAD"])
+        let new = try names(["ls-files", "--others", "--exclude-standard", "-z"])
+        let clashes = incoming.intersection(tracked.union(new)).sorted()
+
+        let others = clashes.filter { !$0.hasPrefix(Self.nightly) }
+        guard others.isEmpty else {
+            let list = others.prefix(3).joined(separator: ", ") + (others.count > 3 ? " and \(others.count - 3) more" : "")
+            throw Git.Failure(message: "Changed both on this Mac and on GitHub: \(list). Commit the changes on this Mac, then press ⌘R.")
+        }
+        guard !clashes.isEmpty else { return }
+        let files = FileManager.default
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let aside = git.root.appendingPathComponent(".git/desk-set-aside/\(stamp)-\(UUID().uuidString.prefix(4))")
+        for path in clashes {
+            let file = git.root.appendingPathComponent(path), copy = aside.appendingPathComponent(path)
+            if files.fileExists(atPath: file.path) {
+                try files.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try files.copyItem(at: file, to: copy)
+            }
+            if tracked.contains(path) {
+                // In the last commit: back to that version. Only staged: out of the index and off the disk.
+                if (try? git.run(["cat-file", "-e", "HEAD:\(path)"])) != nil {
+                    try git.run(["checkout", "HEAD", "--", path])
+                } else {
+                    try git.run(["rm", "-f", "--quiet", "--", path])
+                }
+            } else {
+                try files.removeItem(at: file)
+            }
+        }
+    }
+
+    /// The Mac's backup job also commits in `agent/`. If that commit could not be pushed before the next nightly
+    /// run, the two collide: GitHub's copy wins there too. Returns false when any other file is in conflict.
+    private func settleNightlyConflicts() -> Bool {
+        let marker = git.root.appendingPathComponent(".git/rebase-merge").path
+        // One turn per commit being replayed; the bound only guards against a rebase that does not move.
+        for _ in 0..<100 {
+            guard FileManager.default.fileExists(atPath: marker) else { return true }
+            guard let listed = try? git.run(["diff", "--name-only", "--diff-filter=U", "-z"]) else { return false }
+            let paths = listed.split(separator: "\0").map(String.init)
+            guard !paths.isEmpty, paths.allSatisfy({ $0.hasPrefix(Self.nightly) }) else { return false }
+            for path in paths {
+                // During a rebase "ours" is the branch being replayed onto: GitHub's.
+                if (try? git.run(["checkout", "--ours", "--", path])) != nil {
+                    guard (try? git.run(["add", "--", path])) != nil else { return false }
+                } else if (try? git.run(["rm", "-f", "--quiet", "--", path])) == nil {
+                    return false
+                }
+            }
+            // Stops again, with an error, at the next commit in conflict: the loop looks at that one.
+            _ = try? git.run(["-c", "core.editor=true", "rebase", "--continue"])
+        }
+        return false
+    }
+
     private func rebaseAndPush() throws {
         // Checked again right before: Desk only ever aborts a rebase it started itself.
         try ensureFree()
+        try git.run(["fetch"])
+        try makeRoom()
         do {
             try git.run(["pull", "--rebase", "--autostash"])
         } catch {
-            // Leave the vault as it was rather than half-way through a rebase.
-            _ = try? git.run(["rebase", "--abort"])
-            throw error
+            guard settleNightlyConflicts() else {
+                // Leave the vault as it was rather than half-way through a rebase.
+                _ = try? git.run(["rebase", "--abort"])
+                throw error
+            }
         }
         try git.run(["push"])
     }

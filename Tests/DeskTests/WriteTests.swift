@@ -369,6 +369,146 @@ final class WriteTests: XCTestCase {
         XCTAssertTrue(git.busyReason()?.contains("not on a branch") == true)
     }
 
+    /// A vault on this Mac and the nightly run's own clone, sharing one remote.
+    private func twoClones() throws -> (folder: URL, mac: Git, cloud: Git) {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("desk-clash-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("cloud/agent"), withIntermediateDirectories: true)
+        let at = { (name: String) in Git(root: folder.appendingPathComponent(name)) }
+        let cloud = at("cloud"), mac = at("mac")
+        func settle(_ git: Git) throws {
+            for (key, value) in [("user.name", "Desk Test"), ("user.email", "desk@example.invalid"), ("commit.gpgsign", "false"), ("pull.rebase", "true")] {
+                try git.run(["config", key, value])
+            }
+        }
+        try cloud.run(["init", "--initial-branch=main"])
+        try settle(cloud)
+        try put("old", "agent/snapshot.json", cloud)
+        try put("- [ ] a\n", "TASKS.md", cloud)
+        try put("note", "notes.md", cloud)
+        try cloud.run(["add", "-A"])
+        try cloud.run(["commit", "-m", "Seed"])
+        try cloud.run(["clone", "--bare", "-q", cloud.root.path, folder.appendingPathComponent("remote.git").path])
+        try cloud.run(["remote", "add", "origin", folder.appendingPathComponent("remote.git").path])
+        try cloud.run(["push", "-q", "-u", "origin", "main"])
+        try cloud.run(["clone", "-q", folder.appendingPathComponent("remote.git").path, mac.root.path])
+        try settle(mac)
+        return (folder, mac, cloud)
+    }
+
+    private func put(_ text: String, _ path: String, _ git: Git) throws {
+        try text.write(to: git.root.appendingPathComponent(path), atomically: true, encoding: .utf8)
+    }
+
+    private func read(_ path: String, _ git: Git) throws -> String {
+        try String(contentsOf: git.root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    private func nightlyRun(_ cloud: Git, also: [String: String] = [:]) throws {
+        for (path, text) in also.merging(["agent/snapshot.json": "nightly", "agent/new.json": "nightly"], uniquingKeysWith: { a, _ in a }) { try put(text, path, cloud) }
+        try cloud.run(["add", "-A"])
+        try cloud.run(["commit", "-m", "Desk run (nightly)"])
+        try cloud.run(["push", "-q"])
+    }
+
+    private func setAside(_ mac: Git) -> [String] {
+        (FileManager.default.enumerator(atPath: mac.root.appendingPathComponent(".git/desk-set-aside").path)?.allObjects as? [String] ?? []).filter { $0.hasSuffix(".json") }
+    }
+
+    /// 16 to 20 Dec 2026: an edit left in the nightly run's file made every sync fail. It now gives way, and a copy is kept.
+    func testAnEditInTheNightlyFolderDoesNotStopTheSync() async throws {
+        let (folder, mac, cloud) = try twoClones()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try nightlyRun(cloud)
+        try put("edited here", "agent/snapshot.json", mac)
+        try put("edited here too", "agent/new.json", mac)
+        try put("my own words", "notes.md", mac)
+        let vault = VaultGit(root: mac.root)
+        try await vault.pull()
+        XCTAssertEqual(try read("agent/snapshot.json", mac), "nightly")
+        XCTAssertEqual(try read("agent/new.json", mac), "nightly")
+        XCTAssertEqual(try read("notes.md", mac), "my own words", "a file nobody else changed is left alone")
+        XCTAssertEqual(setAside(mac).count, 2, "what gave way is kept")
+        XCTAssertEqual(try mac.run(["status", "--porcelain"]), " M notes.md\n")
+        // Nothing new on GitHub: an edit there is nobody's problem, so it stays.
+        try put("edited again", "agent/snapshot.json", mac)
+        try await vault.pull()
+        XCTAssertEqual(try read("agent/snapshot.json", mac), "edited again")
+    }
+
+    /// The same clash met by a tick: the tick is committed and pushed, with no conflict marks in the nightly file.
+    func testATickSyncsPastAnEditInTheNightlyFolder() async throws {
+        let (folder, mac, cloud) = try twoClones()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try nightlyRun(cloud)
+        try put("edited here", "agent/snapshot.json", mac)
+        try put("- [x] a\n", "TASKS.md", mac)
+        try await VaultGit(root: mac.root).commitAndSync(paths: ["TASKS.md"])
+        XCTAssertEqual(try read("agent/snapshot.json", mac), "nightly")
+        XCTAssertEqual(try mac.run(["rev-list", "--count", "@{u}..HEAD"]), "0\n")
+        XCTAssertEqual(try mac.run(["stash", "list"]), "")
+        try cloud.run(["pull", "-q"])
+        XCTAssertEqual(try read("TASKS.md", cloud), "- [x] a\n")
+    }
+
+    /// The Mac's backup committed the nightly file but could not push, then the nightly run wrote it again.
+    func testAnUnpushedCommitInTheNightlyFolderDoesNotStopTheSync() async throws {
+        let (folder, mac, cloud) = try twoClones()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try put("backup", "agent/snapshot.json", mac)
+        try mac.run(["commit", "-qam", "Desk: backup refresh (no Claude)"])
+        try put("- [x] a\n", "TASKS.md", mac)
+        try mac.run(["commit", "-qam", "Tick"])
+        try put("my own words", "notes.md", mac)
+        try nightlyRun(cloud)
+        try await VaultGit(root: mac.root).pull()
+        XCTAssertEqual(try read("agent/snapshot.json", mac), "nightly")
+        XCTAssertEqual(try read("TASKS.md", mac), "- [x] a\n")
+        XCTAssertEqual(try read("notes.md", mac), "my own words")
+        XCTAssertNil(mac.busyReason())
+        XCTAssertEqual(try mac.run(["rev-list", "--left-right", "--count", "@{u}...HEAD"]), "0\t0\n")
+    }
+
+    /// The same collision in one of Jose's files is put back as it was, not decided for him.
+    func testACommittedConflictInAnotherFileIsLeftAsItWas() async throws {
+        let (folder, mac, cloud) = try twoClones()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try put("mine", "notes.md", mac)
+        try mac.run(["commit", "-qam", "Mine"])
+        let head = try mac.run(["rev-parse", "HEAD"])
+        try nightlyRun(cloud, also: ["notes.md": "theirs"])
+        do {
+            try await VaultGit(root: mac.root).pull()
+            XCTFail("a conflict in Jose's file must be reported")
+        } catch {}
+        XCTAssertEqual(try mac.run(["rev-parse", "HEAD"]), head)
+        XCTAssertEqual(try read("notes.md", mac), "mine")
+        XCTAssertNil(mac.busyReason())
+    }
+
+    /// Outside `agent/` both sides may be someone's work: nothing is touched and the message names the file.
+    func testAClashInAnotherFileIsNamedAndLeftAlone() async throws {
+        let (folder, mac, cloud) = try twoClones()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try nightlyRun(cloud, also: ["notes.md": "changed elsewhere"])
+        try put("my own words", "notes.md", mac)
+        try put("edited here", "agent/snapshot.json", mac)
+        do {
+            try await VaultGit(root: mac.root).pull()
+            XCTFail("a pull over Jose's own words must not go through")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("notes.md"), error.localizedDescription)
+            XCTAssertFalse((error as? Git.Failure)?.isOffline ?? true)
+        }
+        XCTAssertEqual(try read("notes.md", mac), "my own words")
+        XCTAssertEqual(try read("agent/snapshot.json", mac), "edited here")
+        XCTAssertEqual(setAside(mac), [])
+    }
+
+    func testAMissingNetworkIsToldApart() {
+        XCTAssertTrue(Git.Failure(message: "git fetch: fatal: unable to access 'https://github.com/a/b.git/': Could not resolve host: github.com").isOffline)
+        XCTAssertFalse(Git.Failure(message: "git pull: fatal: Not possible to fast-forward, aborting.").isOffline)
+    }
+
     func testWhatsAppLinkKeepsAsciiDigitsOnly() throws {
         let link = try XCTUnwrap(Links.whatsApp(phone: "+34 ٦٠٠ 600-000 ½ 001", text: "hola"))
         XCTAssertEqual(link.absoluteString.components(separatedBy: "?")[0], "https://wa.me/34600000001")

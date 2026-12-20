@@ -53,6 +53,8 @@ final class Store {
     @ObservationIgnored private var zoneObserver: NSObjectProtocol?
     /// How long Desk waits after the last change before it commits and pushes.
     static let syncPause: Duration = .seconds(2)
+    /// How long a sync waits for the network, twice, before the banner says it failed.
+    static let offlinePauses: [Duration] = [.seconds(5), .seconds(15)]
     /// Why the live calendar is empty, if it is.
     private(set) var calendarHint: String?
 
@@ -143,6 +145,7 @@ final class Store {
         banner = nil
         lastSync = nil
         busy = 0
+        syncing = false
         pending = nil
         pendingText = [:]
         pendingCount = [:]
@@ -671,9 +674,19 @@ final class Store {
         }
         // Changes waiting for the pause go first, so the pull never meets an uncommitted tick.
         if !dirty.isEmpty { flushSync() }
-        syncedByHand = byHand && git != nil
+        syncedByHand = (byHand || syncing && syncedByHand) && git != nil
+        // One is already running: a second click does not queue another.
+        guard !syncing else { return }
         syncing = git != nil
-        enqueue(failure: "Sync failed, so this view may be stale") { try await $0.pull() }
+        enqueue(failure: "Sync failed, so this view may be stale") { git in
+            // The Mac has just woken up and the network is not there yet: wait a little before saying anything.
+            for pause in Self.offlinePauses {
+                do { return try await git.pull() } catch let problem as Git.Failure where problem.isOffline {
+                    try? await Task.sleep(for: pause)
+                }
+            }
+            try await git.pull()
+        }
         refreshCalendar()
     }
 

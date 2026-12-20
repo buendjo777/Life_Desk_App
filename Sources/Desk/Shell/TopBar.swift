@@ -156,7 +156,7 @@ struct RailTop: View {
             Spacer(minLength: 0)
             IconButton(symbol: "arrow.triangle.2.circlepath", label: "Sync now",
                        progress: store.syncing ? .busy : synced ? .done : .idle) { store.sync(byHand: true) }
-            IconButton(symbol: "play.fill", label: "Run now") { Links.open(Links.web(store.data.settings.links.runNow)) }
+            runNow
             IconButton(symbol: "slider.horizontal.3", label: "Customise") { store.showCustomise.toggle() }
         }
         .frame(width: t.railWidth, height: t.searchHeight)
@@ -167,6 +167,16 @@ struct RailTop: View {
             try? await Task.sleep(for: .seconds(t.doneStays))
             synced = false
         }
+    }
+}
+
+extension RailTop {
+    /// Opens the morning run's page, where it can be started. Without a link it is grey and says what is missing.
+    private var runNow: some View {
+        let page = Links.web(store.data.settings.links.runNow)
+        return IconButton(symbol: "play.fill", label: page == nil ? "Run now needs a link: “run_now” in desk/settings.json" : "Open the morning run to start it") { Links.open(page) }
+            .disabled(page == nil)
+            .opacity(page == nil ? t.pastOpacity : 1)
     }
 }
 
@@ -181,7 +191,7 @@ struct BannerView: View {
             Image(systemName: "exclamationmark.triangle.fill").font(.system(size: t.symbol))
             Text(verbatim: message).style(\.smallStrong).lineLimit(2)
             Spacer()
-            Button("Retry") { store.sync() }.buttonStyle(.deskSecondary)
+            Button("Retry") { store.sync(byHand: true) }.buttonStyle(.deskSecondary)
             Button("Dismiss") { store.banner = nil }.buttonStyle(.deskSecondary)
         }
         .foregroundStyle(t.panelText)
