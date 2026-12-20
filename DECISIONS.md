@@ -178,3 +178,4 @@ Choices made where SPEC.md and DESIGN.md are silent or disagree. Each one is the
 | 172 | 20 Dec | Run now is grey and says what is missing when `run_now` is empty. Clicks during a sync do not queue more syncs, and ⌘R and Retry also end in a tick. | The button did nothing at all without a link, and gave no reason. |
 | 173 | 20 Dec | A working button turns by the clock (`TimelineView`), paused when idle. | The repeating animation kept turning after a sync ended, so the button always looked stuck. |
 | 174 | 20 Dec | With no phone on file, the tutoring buttons open WhatsApp with the message typed in and WhatsApp asks which chat. | The button was hidden with no reason given, so there seemed to be no messages at all. |
+| 175 | 20 Dec | The tutoring buttons open the WhatsApp app itself (`whatsapp://send`); wa.me is left for a Mac without it. | Jose: "dont have it open a link, just have it open the actual app". |

@@ -141,7 +141,7 @@ The Today mockup is V1 and a little dense, and Jose will keep changing the look.
 ## Hand-offs
 - **Open in Claude**: `https://claude.ai/new?q={urlencoded seed}`. The seed is Jose's own work order and never contains third-party text: it names the item and where it lives. No seed for anything about money, health or credentials.
 - **Open in Gmail**: `https://mail.google.com/mail/u/0/#all/<thread id>` (check it opens the right thread).
-- **Send on WhatsApp**: `https://wa.me/<digits only, international>?text=<urlencoded>`. With no phone on file, `https://wa.me/?text=<urlencoded>`: WhatsApp asks which chat. Nothing is sent until Jose presses send.
+- **Send on WhatsApp**: opens the WhatsApp app with `whatsapp://send?phone=<digits>&text=<urlencoded>`. A Mac without the app gets `https://wa.me/<digits only, international>?text=<urlencoded>`. With no phone on file, `https://wa.me/?text=<urlencoded>`: WhatsApp asks which chat. Nothing is sent until Jose presses send.
 - **Open in Obsidian**: `obsidian://open?vault=<vault folder name>&file=<path>`.
 - **Run now**: opens `links.run_now` in the browser.
 
@@ -185,7 +185,7 @@ The Today mockup is V1 and a little dense, and Jose will keep changing the look.
 - Make network calls beyond `git` and opening links.
 - Store or ask for any token or password.
 - Render email-derived text as Markdown or HTML.
-- Read, scrape or automate WhatsApp beyond opening a wa.me link.
+- Read, scrape or automate WhatsApp beyond opening the app (or a wa.me link) with a message typed in.
 - Put attendees, notes, links or locations from email into a calendar event.
 - Write to `agent/`, or write to disk in Demo mode.
 - Commit real personal data to this repo.

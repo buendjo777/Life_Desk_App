@@ -514,6 +514,21 @@ final class WriteTests: XCTestCase {
         XCTAssertEqual(link.absoluteString.components(separatedBy: "?")[0], "https://wa.me/34600000001")
         XCTAssertNil(Links.whatsApp(phone: "٦٠٠", text: "hola"))
     }
+
+    /// The buttons open the WhatsApp app, with the very same message.
+    func testWhatsAppOpensTheAppWithTheSameMessage() throws {
+        let text = "Hi! 1+1 = 2 & más\n\nPayment: 50 €"
+        func items(_ url: URL) -> [String: String] {
+            Dictionary(uniqueKeysWithValues: (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+        }
+        let known = try XCTUnwrap(Links.whatsAppApp(try XCTUnwrap(Links.whatsApp(phone: "+34 600 000 001", text: text))))
+        XCTAssertTrue(known.absoluteString.hasPrefix("whatsapp://send?"), known.absoluteString)
+        XCTAssertFalse(known.absoluteString.contains("+"), "a plus sign would arrive as a space")
+        XCTAssertEqual(items(known), ["phone": "34600000001", "text": text])
+        let unknown = try XCTUnwrap(Links.whatsAppApp(try XCTUnwrap(Links.whatsApp(text: text))))
+        XCTAssertEqual(items(unknown), ["text": text])
+        XCTAssertNil(Links.whatsAppApp(try XCTUnwrap(URL(string: "https://example.com/?text=a"))))
+    }
 }
 
 @MainActor
