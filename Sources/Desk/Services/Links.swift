@@ -26,6 +26,13 @@ enum Links {
         return encodingPlus(components)
     }
 
+    /// `https://wa.me/?text=<message>`: no number, so WhatsApp asks which chat to open with the message typed in.
+    static func whatsApp(text: String) -> URL? {
+        var components = URLComponents(string: "https://wa.me/")
+        components?.queryItems = [URLQueryItem(name: "text", value: text)]
+        return encodingPlus(components)
+    }
+
     /// `URLComponents` leaves "+" as it is, and the receiving page reads it as a space.
     private static func encodingPlus(_ components: URLComponents?) -> URL? {
         guard var components else { return nil }

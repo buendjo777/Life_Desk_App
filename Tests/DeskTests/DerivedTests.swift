@@ -474,7 +474,14 @@ final class DerivedTests: XCTestCase {
         let link = try XCTUnwrap(d.whatsAppLink(for: payment, reminder: true))
         XCTAssertEqual(link.host, "wa.me")
         XCTAssertTrue(link.path.dropFirst().allSatisfy(\.isNumber))
-        XCTAssertNil(d.whatsAppLink(for: Payment(month: "2026-10", initials: "ZZ", lessons: 1, hours: 1, amount: 1), reminder: true))
+        // Nobody on file: WhatsApp still opens with the message, and asks for the chat.
+        let stranger = Payment(month: "2026-10", initials: "ZZ", lessons: 1, hours: 1, amount: 1)
+        for reminder in [true, false] {
+            let open = try XCTUnwrap(d.whatsAppLink(for: stranger, reminder: reminder))
+            XCTAssertTrue(open.absoluteString.hasPrefix("https://wa.me/?text="), open.absoluteString)
+            let text = try XCTUnwrap(d.tutoringMessage(for: stranger, reminder: reminder))
+            XCTAssertFalse(text.contains("{") || text.contains(" !") || text.contains(" ,"), text)
+        }
     }
 
     @MainActor

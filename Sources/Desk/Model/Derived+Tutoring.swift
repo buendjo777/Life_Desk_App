@@ -140,13 +140,18 @@ extension Derived {
 
     func student(_ initials: String) -> Student? { data.tutoring.students.first { $0.initials == initials } }
 
-    /// The monthly message or the reminder, with its placeholders filled in. `nil` without a contact.
+    /// The monthly message or the reminder, with its placeholders filled in. `nil` without a template.
+    /// With no parent's name on file the greeting is just "Hi!".
     func tutoringMessage(for payment: Payment, reminder: Bool) -> String? {
-        guard let contact = data.tutoring.contacts[payment.initials] else { return nil }
-        let template = reminder ? data.tutoring.reminderTemplate : data.tutoring.template
+        let contact = data.tutoring.contacts[payment.initials]
+        var template = reminder ? data.tutoring.reminderTemplate : data.tutoring.template
         guard !template.isEmpty else { return nil }
+        let parent = contact?.parent.trimmingCharacters(in: .whitespaces) ?? ""
+        if parent.isEmpty { template = template.replacingOccurrences(of: " {parent}", with: "") }
+        let known = contact?.student.trimmingCharacters(in: .whitespaces) ?? ""
+        let name = known.isEmpty ? String(studentName(payment.initials).prefix { $0 != " " }) : known
         let values = [
-            "{parent}": contact.parent, "{student}": contact.student,
+            "{parent}": parent, "{student}": name,
             "{month}": monthName(payment.month, pattern: "LLLL", locale: data.settings.tutoringLocale),
             "{lessons}": String(payment.lessons), "{hours}": Parse.number(payment.hours),
             "{amount}": Parse.number(payment.amount), "{method}": student(payment.initials)?.paysBy ?? "",
@@ -154,11 +159,19 @@ extension Derived {
         return values.reduce(template) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
     }
 
-    /// The wa.me link for that message. Nothing is sent until Jose presses send in WhatsApp.
+    /// The wa.me link for that message: to the parent's chat, or, with no phone on file, to WhatsApp's own list of
+    /// chats. Nothing is sent until Jose presses send in WhatsApp.
     func whatsAppLink(for payment: Payment, reminder: Bool) -> URL? {
-        guard let contact = data.tutoring.contacts[payment.initials],
-              let text = tutoringMessage(for: payment, reminder: reminder) else { return nil }
-        return Links.whatsApp(phone: contact.phone, text: text)
+        guard let text = tutoringMessage(for: payment, reminder: reminder) else { return nil }
+        return Links.whatsApp(phone: data.tutoring.contacts[payment.initials]?.phone ?? "", text: text) ?? Links.whatsApp(text: text)
+    }
+
+    /// Said on the button: where the click leads.
+    func whatsAppHelp(for payment: Payment) -> String {
+        let phone = data.tutoring.contacts[payment.initials]?.phone ?? ""
+        return Links.whatsApp(phone: phone, text: "") == nil
+            ? "Opens WhatsApp with the message typed in: pick the chat. Nothing is sent until you press send."
+            : "Opens the parent's chat with the message typed in. Nothing is sent until you press send."
     }
 
     /// A lesson in the week rail: logged in the Classes note, or on the tutoring calendar.

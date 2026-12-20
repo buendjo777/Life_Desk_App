@@ -153,9 +153,9 @@ struct WaitingPayments: View {
                 InvoiceCard(payment: payment, detail: "Sent \(payment.sent.map(d.cal.shortDay) ?? "—") · \(Derived.plural(days, "day")) ago") {
                     if let link = d.whatsAppLink(for: payment, reminder: true) {
                         Button("Send reminder") { Links.open(link) }.buttonStyle(.deskPrimary)
-                            .help("Opens WhatsApp with the reminder. Nothing is sent until you press send.")
+                            .help(d.whatsAppHelp(for: payment))
                     } else {
-                        Text(verbatim: "No contact in tutoring/contacts.json").style(\.small, \.inkMuted)
+                        Text(verbatim: "No message in tutoring/template-reminder.md").style(\.small, \.inkMuted)
                     }
                     Button("Mark paid") { store.markPaid(payment) }.buttonStyle(.deskSecondary)
                 }
@@ -182,7 +182,9 @@ struct MonthEnd: View {
                 InvoiceCard(payment: payment, detail: "\(Derived.plural(payment.lessons, "lesson")) · \(Derived.hoursText(payment.hours))") {
                     if let link = d.whatsAppLink(for: payment, reminder: false) {
                         Button("Send on WhatsApp") { Links.open(link) }.buttonStyle(.deskPrimary)
-                            .help("Opens WhatsApp with the monthly message. Nothing is sent until you press send.")
+                            .help(d.whatsAppHelp(for: payment))
+                    } else {
+                        Text(verbatim: "No message in tutoring/template.md").style(\.small, \.inkMuted)
                     }
                     Button("Mark sent") { store.markSent(payment) }.buttonStyle(.deskSecondary)
                 }
