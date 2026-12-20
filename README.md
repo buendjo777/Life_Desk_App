@@ -18,7 +18,7 @@ These are mine; they are written down in [SPEC.md](SPEC.md) and [DESIGN.md](DESI
 - **No server, no credentials.** The app holds no tokens. Its only network use is `git` on the vault and opening links.
 - **Untrusted text stays text.** Anything that came from email is drawn as plain text: no Markdown, no links.
 - **One writer per file.** The agents own their files, I own mine, and the app writes only mine.
-- **WhatsApp is never read.** Desk only opens a prefilled message that I send myself.
+- **WhatsApp is never read.** Desk writes the message; I copy it and send it myself.
 - **Zero cost.** Free tools, ad-hoc signature, no developer account.
 - **Built to iterate.** Every colour, size and spacing value lives in one file, and each tab is a list of sections I can reorder or hide.
 

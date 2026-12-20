@@ -114,8 +114,8 @@ Every countdown closes at the deadline's exact time, not at midnight, and follow
 6. **Tutoring.**
    - This month: lessons, hours and amount per student from the Classes note (`lessons.csv`), with the student's name; without it, from the tutoring calendar (event titles are initials; amount = hours × rate).
    - A donut of this year: received (paid invoices for this year's months) against still to come (owed, plus this month so far). Cards: this month so far, owed, hours.
-   - **Waiting for payment**: sent, unpaid rows, each with **Send reminder** (wa.me with `template-reminder.md`).
-   - **Month end**: for a finished month not yet sent, **Send on WhatsApp** per student (wa.me with `template.md`), then Mark sent.
+   - **Waiting for payment**: sent, unpaid rows, each with **Write reminder** (from `template-reminder.md`).
+   - **Month end**: for a finished month not yet sent, **Write message** per student (from `template.md`), then Mark sent.
    - The payments table, archive included, with status chips (Not sent · Sent · Paid) and Mark paid.
    - This week's lessons: the ones logged in the Classes note (`lesson-dates.csv`), then the calendar's still to come. The inspector shows the last note and the student's history.
 7. **History.** From `tutoring/lessons.csv`: earned this year, last year, all time and in the best month; euros per month for the last 24 months; each year (lessons, hours, students, change on the year before); each student's total, former students included, with their name.
@@ -141,7 +141,7 @@ The Today mockup is V1 and a little dense, and Jose will keep changing the look.
 ## Hand-offs
 - **Open in Claude**: `https://claude.ai/new?q={urlencoded seed}`. The seed is Jose's own work order and never contains third-party text: it names the item and where it lives. No seed for anything about money, health or credentials.
 - **Open in Gmail**: `https://mail.google.com/mail/u/0/#all/<thread id>` (check it opens the right thread).
-- **Send on WhatsApp**: opens the WhatsApp app with `whatsapp://send?phone=<digits>&text=<urlencoded>`. A Mac without the app gets `https://wa.me/<digits only, international>?text=<urlencoded>`. With no phone on file, `https://wa.me/?text=<urlencoded>`: WhatsApp asks which chat. Nothing is sent until Jose presses send.
+- **Messages to parents**: the side panel shows the message in a box to edit, with **Copy**. Copy also turns the edits into the template for the next messages: figures and names go back to placeholders, a sentence that only fits this message (a date, another figure, a person) is left out, and a message in another language becomes that student's own template in `tutoring/messages/`. Nothing is sent by Desk.
 - **Open in Obsidian**: `obsidian://open?vault=<vault folder name>&file=<path>`.
 - **Run now**: opens `links.run_now` in the browser.
 
@@ -185,7 +185,7 @@ The Today mockup is V1 and a little dense, and Jose will keep changing the look.
 - Make network calls beyond `git` and opening links.
 - Store or ask for any token or password.
 - Render email-derived text as Markdown or HTML.
-- Read, scrape or automate WhatsApp beyond opening the app (or a wa.me link) with a message typed in.
+- Read, scrape, open or automate WhatsApp. Desk writes a message to copy.
 - Put attendees, notes, links or locations from email into a calendar event.
 - Write to `agent/`, or write to disk in Demo mode.
 - Commit real personal data to this repo.

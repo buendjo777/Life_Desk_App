@@ -140,39 +140,49 @@ extension Derived {
 
     func student(_ initials: String) -> Student? { data.tutoring.students.first { $0.initials == initials } }
 
-    /// The monthly message or the reminder, with its placeholders filled in. `nil` without a template.
-    /// With no parent's name on file the greeting is just "Hi!".
-    func tutoringMessage(for payment: Payment, reminder: Bool) -> String? {
+    /// The template a student's message starts from: their own, kept when it is in another language, or the shared one.
+    func messageTemplate(_ initials: String, reminder: Bool) -> (path: String, text: String) {
+        let own = VaultData.messageFile(initials, reminder: reminder)
+        if let text = data.tutoring.ownTemplates[own] { return (own, text) }
+        return reminder ? (VaultData.reminderTemplateFile, data.tutoring.reminderTemplate) : (VaultData.templateFile, data.tutoring.template)
+    }
+
+    func messageValues(for payment: Payment, language: String? = nil) -> MessageTemplate.Values {
         let contact = data.tutoring.contacts[payment.initials]
-        var template = reminder ? data.tutoring.reminderTemplate : data.tutoring.template
-        guard !template.isEmpty else { return nil }
-        let parent = contact?.parent.trimmingCharacters(in: .whitespaces) ?? ""
-        if parent.isEmpty { template = template.replacingOccurrences(of: " {parent}", with: "") }
         let known = contact?.student.trimmingCharacters(in: .whitespaces) ?? ""
-        let name = known.isEmpty ? String(studentName(payment.initials).prefix { $0 != " " }) : known
-        let values = [
-            "{parent}": parent, "{student}": name,
-            "{month}": monthName(payment.month, pattern: "LLLL", locale: data.settings.tutoringLocale),
-            "{lessons}": String(payment.lessons), "{hours}": Parse.number(payment.hours),
-            "{amount}": Parse.number(payment.amount), "{method}": student(payment.initials)?.paysBy ?? "",
-        ]
-        return values.reduce(template) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
+        let locales = [language ?? data.settings.tutoringLocale, data.settings.tutoringLocale, "en_GB", "es_ES", "fr_FR"]
+        return .init(parent: contact?.parent.trimmingCharacters(in: .whitespaces) ?? "",
+                     student: known.isEmpty ? String(studentName(payment.initials).prefix { $0 != " " }) : known,
+                     months: locales.map { monthName(payment.month, pattern: "LLLL", locale: $0) },
+                     lessons: payment.lessons, hours: payment.hours, amount: payment.amount, method: student(payment.initials)?.paysBy ?? "")
     }
 
-    /// The wa.me link for that message: to the parent's chat, or, with no phone on file, to WhatsApp's own list of
-    /// chats. Nothing is sent until Jose presses send in WhatsApp.
-    func whatsAppLink(for payment: Payment, reminder: Bool) -> URL? {
-        guard let text = tutoringMessage(for: payment, reminder: reminder) else { return nil }
-        return Links.whatsApp(phone: data.tutoring.contacts[payment.initials]?.phone ?? "", text: text) ?? Links.whatsApp(text: text)
+    /// The monthly message or the reminder, filled in. `nil` without a template.
+    func tutoringMessage(for payment: Payment, reminder: Bool) -> String? {
+        let template = messageTemplate(payment.initials, reminder: reminder)
+        guard !template.text.isEmpty else { return nil }
+        return MessageTemplate.fill(template.text, messageValues(for: payment, language: ownLanguage(template)))
     }
 
-    /// Said on the button: where the click leads.
-    func whatsAppHelp(for payment: Payment) -> String {
-        let phone = data.tutoring.contacts[payment.initials]?.phone ?? ""
-        return Links.whatsApp(phone: phone, text: "") == nil
-            ? "Opens WhatsApp with the message typed in: pick the chat. Nothing is sent until you press send."
-            : "Opens the parent's chat with the message typed in. Nothing is sent until you press send."
+    /// A student's own template writes the month in its own language.
+    private func ownLanguage(_ template: (path: String, text: String)) -> String? {
+        data.tutoring.ownTemplates[template.path] == nil ? nil : MessageTemplate.language(template.text)
     }
+
+    /// What Jose's edits to a message teach: the file to write, its new text, and what stayed out of it.
+    func learned(from edited: String, payment: Payment, reminder: Bool) -> (path: String, learned: MessageTemplate.Learned) {
+        let template = messageTemplate(payment.initials, reminder: reminder)
+        let values = messageValues(for: payment, language: ownLanguage(template))
+        let others = data.tutoring.contacts.filter { $0.key != payment.initials }.map(\.value.student).filter { $0.count > 2 && $0 != values.student }
+        let (before, after) = (MessageTemplate.language(template.text), MessageTemplate.language(edited))
+        // Another language: this student's own template from now on, and nobody else's.
+        let fresh = template.text.isEmpty || (before != nil && after != nil && before != after)
+        return (fresh ? VaultData.messageFile(payment.initials, reminder: reminder) : template.path,
+                MessageTemplate.learn(edited, from: template.text, values, others: others, fresh: fresh))
+    }
+
+    /// An invoice by its id ("2026-11-AB"), recorded or still to come.
+    func payment(_ id: String) -> Payment? { (allPayments + monthEnd).first { $0.id == id } }
 
     /// A lesson in the week rail: logged in the Classes note, or on the tutoring calendar.
     struct WeekLesson: Identifiable {

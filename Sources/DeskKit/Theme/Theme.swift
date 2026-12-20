@@ -271,6 +271,8 @@ public struct Theme {
     // Feedback: one turn of a working button, how long a "done" stays, and how small the inspector starts.
     public let turn = 0.9
     public let doneStays = 1.6
+    /// The box a message to a parent is edited in, in the side panel.
+    public let messageBox: CGFloat = 340
     public let growFrom: CGFloat = 0.08
     public let growResponse = 0.34
     public let growDamping = 0.88

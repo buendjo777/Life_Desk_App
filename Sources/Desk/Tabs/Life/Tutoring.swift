@@ -138,7 +138,7 @@ private struct InvoiceCard<Actions: View>: View {
     }
 }
 
-/// Waiting for payment: sent, unpaid rows, each with Send reminder.
+/// Waiting for payment: sent, unpaid rows, each with Write reminder.
 struct WaitingPayments: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -151,12 +151,7 @@ struct WaitingPayments: View {
             ForEach(d.waitingForPayment) { payment in
                 let days = payment.sent.map { d.cal.days(from: $0, to: d.today) } ?? 0
                 InvoiceCard(payment: payment, detail: "Sent \(payment.sent.map(d.cal.shortDay) ?? "—") · \(Derived.plural(days, "day")) ago") {
-                    if let link = d.whatsAppLink(for: payment, reminder: true) {
-                        Button("Send reminder") { Links.openWhatsApp(link) }.buttonStyle(.deskPrimary)
-                            .help(d.whatsAppHelp(for: payment))
-                    } else {
-                        Text(verbatim: "No message in tutoring/template-reminder.md").style(\.small, \.inkMuted)
-                    }
+                    Button("Write reminder") { store.open(.message(payment.id, reminder: true)) }.buttonStyle(.deskPrimary)
                     Button("Mark paid") { store.markPaid(payment) }.buttonStyle(.deskSecondary)
                 }
             }
@@ -165,7 +160,7 @@ struct WaitingPayments: View {
     }
 }
 
-/// Month end: a finished month not yet sent. Send on WhatsApp, then Mark sent.
+/// Month end: a finished month not yet sent. Write message, then Mark sent.
 struct MonthEnd: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -180,12 +175,7 @@ struct MonthEnd: View {
             }
             ForEach(d.monthEnd) { payment in
                 InvoiceCard(payment: payment, detail: "\(Derived.plural(payment.lessons, "lesson")) · \(Derived.hoursText(payment.hours))") {
-                    if let link = d.whatsAppLink(for: payment, reminder: false) {
-                        Button("Send on WhatsApp") { Links.openWhatsApp(link) }.buttonStyle(.deskPrimary)
-                            .help(d.whatsAppHelp(for: payment))
-                    } else {
-                        Text(verbatim: "No message in tutoring/template.md").style(\.small, \.inkMuted)
-                    }
+                    Button("Write message") { store.open(.message(payment.id, reminder: false)) }.buttonStyle(.deskPrimary)
                     Button("Mark sent") { store.markSent(payment) }.buttonStyle(.deskSecondary)
                 }
             }
@@ -317,5 +307,71 @@ struct StudentInspector: View {
             EmptyState(line: "No lesson notes yet.", hint: VaultData.notesFile(student.initials))
         }
         LinkButton(title: "Open notes in Obsidian", url: Links.obsidian(vault: store.vaultName, file: VaultData.notesFile(student.initials)), primary: true)
+    }
+}
+
+/// The message to a parent, in the side panel: a box to edit, and Copy. Copy also keeps the wording for next time.
+struct MessageInspector: View {
+    @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
+    let payment: Payment
+    let reminder: Bool
+    @State private var text = ""
+    @State private var copied = false
+    /// After the first Copy: the sentences that stay out of the template.
+    @State private var leftOut: [String]?
+    @FocusState private var typing: Bool
+
+    private var item: DeskItem { .message(payment.id, reminder: reminder) }
+
+    var body: some View {
+        let d = store.d
+        InspectorTitle(text: "\(d.studentName(payment.initials)) · \(d.monthName(payment.month))")
+        box(d.tutoringMessage(for: payment, reminder: reminder) ?? "")
+        HStack(spacing: t.sp8) {
+            Button(copied ? "Copied" : "Copy") { copy() }
+                .buttonStyle(.deskPrimary)
+                .disabled(text.isEmpty && !store.isSnapshot)
+            if payment.status == .notSent {
+                Button("Mark sent") { store.markSent(payment) }.buttonStyle(.deskSecondary)
+            }
+        }
+        if let leftOut, !leftOut.isEmpty {
+            Text(verbatim: "Only in this message: " + leftOut.map { "“\($0)”" }.joined(separator: " "))
+                .style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
+        }
+        Text(verbatim: "Copy also saves your wording for the next messages.").style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private func box(_ draft: String) -> some View {
+        Group {
+            if store.isSnapshot {
+                // A text editor cannot be drawn offscreen.
+                Text(verbatim: draft).style(\.body, \.ink).frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                TextEditor(text: $text)
+                    .font(t.body.font)
+                    .foregroundStyle(t.ink)
+                    .scrollContentBackground(.hidden)
+                    .focused($typing)
+                    .accessibilityLabel("Message")
+                    .onAppear { text = store.messageText[item] ?? draft }
+                    .onChange(of: text) { store.messageText[item] = text == draft ? nil : text }
+            }
+        }
+        .padding(t.sp12)
+        .frame(height: t.messageBox, alignment: .topLeading)
+        .background(t.surface, in: RoundedRectangle(cornerRadius: t.radiusRow))
+        .overlay(RoundedRectangle(cornerRadius: t.radiusRow).strokeBorder(typing ? t.focus : t.line, lineWidth: t.hairline))
+    }
+
+    private func copy() {
+        Links.copy(text)
+        leftOut = store.learnMessage(text, payment: payment, reminder: reminder)
+        copied = true
+        Task {
+            try? await Task.sleep(for: .seconds(t.doneStays))
+            copied = false
+        }
     }
 }

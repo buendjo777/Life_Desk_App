@@ -60,6 +60,7 @@ struct Inspector: View {
         case .target: "Internship"
         case .person: "Contact"
         case .student: "Student"
+        case .message(_, let reminder): reminder ? "Reminder" : "Message"
         }
     }
 
@@ -106,6 +107,13 @@ struct Inspector: View {
                 StudentInspector(student: student)
             } else {
                 EmptyState(line: "This student is not in tutoring/students.md.")
+            }
+        case .message(let id, let reminder):
+            if let payment = store.d.payment(id) {
+                // A new message is a new box: its text must not carry over.
+                MessageInspector(payment: payment, reminder: reminder).id(item)
+            } else {
+                EmptyState(line: "This invoice is no longer there.")
             }
         case .check:
             EmptyState(line: "Press Space to tick the highlighted item.")

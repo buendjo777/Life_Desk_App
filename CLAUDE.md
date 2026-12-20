@@ -18,7 +18,7 @@
 ## Never
 - Store or ask for tokens or passwords. No network calls beyond `git` and opening links.
 - Render email-derived text as Markdown or HTML: use `Text(verbatim:)`.
-- Read, scrape or automate WhatsApp beyond opening the app (or a wa.me link) with a message typed in.
+- Read, scrape, open or automate WhatsApp. Desk writes a message to copy.
 - Put attendees, notes, links or locations from email into a calendar event.
 - Write to `agent/` in any vault, or to disk in Demo mode.
 - Commit real personal data. `demo-vault/` is invented data only.

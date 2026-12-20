@@ -20,6 +20,8 @@ enum DeskItem: Hashable {
     case target(String)
     case person(String)
     case student(String)
+    /// The message about an invoice, by the invoice's id.
+    case message(String, reminder: Bool)
 }
 
 /// The app's single source of truth: the mode, the parsed vault, the clock and the selection.
@@ -92,6 +94,8 @@ final class Store {
     @ObservationIgnored private var overlay: [String: String] = [:]
     /// Events added from proposals in Demo mode (memory only).
     @ObservationIgnored private var addedEvents: [CalEvent] = []
+    /// Messages to parents as Jose left them, so closing the panel loses nothing. In memory only.
+    @ObservationIgnored var messageText: [DeskItem: String] = [:]
     /// The last proposal decided in this session, for Undo.
     private(set) var lastDecided: String?
 
@@ -548,6 +552,16 @@ final class Store {
             contacts[initials] = contact
             return Parse.contactsJSON(contacts)
         }
+    }
+
+    /// After Copy: what Jose changed becomes the template for the next messages, and a name he greeted is kept as
+    /// that student's parent. Returns the sentences left out because they only fit this message.
+    func learnMessage(_ edited: String, payment: Payment, reminder: Bool) -> [String] {
+        guard !edited.isEmpty, edited != d.tutoringMessage(for: payment, reminder: reminder) else { return [] }
+        let (path, learned) = d.learned(from: edited, payment: payment, reminder: reminder)
+        if learned.template != reader.text(path)?.trimmingCharacters(in: .whitespacesAndNewlines) { edit(path) { _ in learned.template + "\n" } }
+        if let parent = learned.parent { updateContact(payment.initials, parent: parent) }
+        return learned.leftOut
     }
 
     /// Sets a student's level, subject or payment method in `students.md`.

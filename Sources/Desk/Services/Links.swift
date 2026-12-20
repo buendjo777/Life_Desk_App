@@ -17,41 +17,6 @@ enum Links {
         return encodingPlus(components)
     }
 
-    /// `https://wa.me/<digits>?text=<message>`. Nothing is sent until Jose presses send in WhatsApp.
-    static func whatsApp(phone: String, text: String) -> URL? {
-        let digits = phone.filter { $0.isASCII && $0.isNumber }
-        guard !digits.isEmpty else { return nil }
-        var components = URLComponents(string: "https://wa.me/\(digits)")
-        components?.queryItems = [URLQueryItem(name: "text", value: text)]
-        return encodingPlus(components)
-    }
-
-    /// `https://wa.me/?text=<message>`: no number, so WhatsApp asks which chat to open with the message typed in.
-    static func whatsApp(text: String) -> URL? {
-        var components = URLComponents(string: "https://wa.me/")
-        components?.queryItems = [URLQueryItem(name: "text", value: text)]
-        return encodingPlus(components)
-    }
-
-    /// The same message for the WhatsApp app itself, with no browser in between:
-    /// `whatsapp://send?phone=<digits>&text=<message>`, without the phone when the link has none.
-    static func whatsAppApp(_ link: URL) -> URL? {
-        guard link.host == "wa.me", let web = URLComponents(url: link, resolvingAgainstBaseURL: false) else { return nil }
-        let digits = String(web.path.drop { $0 == "/" })
-        let text = (web.percentEncodedQueryItems ?? []).filter { $0.name == "text" }
-        var app = URLComponents()
-        app.scheme = "whatsapp"
-        app.host = "send"
-        app.percentEncodedQueryItems = (digits.isEmpty ? [] : [URLQueryItem(name: "phone", value: digits)]) + text
-        return app.url
-    }
-
-    /// Opens the WhatsApp app. Only a Mac without it gets the wa.me page in the browser.
-    @MainActor
-    static func openWhatsApp(_ link: URL) {
-        if let app = whatsAppApp(link), NSWorkspace.shared.urlForApplication(toOpen: app) != nil { open(app) } else { open(link) }
-    }
-
     /// `URLComponents` leaves "+" as it is, and the receiving page reads it as a space.
     private static func encodingPlus(_ components: URLComponents?) -> URL? {
         guard var components else { return nil }
@@ -90,6 +55,13 @@ enum Links {
     static func web(_ string: String?) -> URL? {
         guard let string, let url = URL(string: string), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
         return url
+    }
+
+    /// Puts text on the clipboard, for Jose to paste himself.
+    @MainActor
+    static func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
     }
 
     @MainActor

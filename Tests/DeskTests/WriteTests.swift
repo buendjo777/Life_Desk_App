@@ -6,12 +6,13 @@ final class WriteTests: XCTestCase {
     func testOnlyJosesFilesAreWritable() {
         let study = "study/strength-of-materials.md"
         for path in ["TASKS.md", "desk/decisions.jsonl", "tutoring/payments.csv", study, "uni/alpine-bme.md", "internships/board.json",
-                     "tutoring/contacts.json", "tutoring/students.md", "finance/categories.json", "finance/budgets.json"] {
+                     "tutoring/contacts.json", "tutoring/students.md", "finance/categories.json", "finance/budgets.json",
+                     "tutoring/template.md", "tutoring/template-reminder.md", "tutoring/messages/AB.md"] {
             XCTAssertTrue(VaultWriter.isWritable(path, studyFile: study), path)
         }
         for path in ["agent/snapshot.json", "agent/drafts/x.md", "nini/desk.md", "projects/desk.md", "uni/../agent/snapshot.json",
                      "/etc/hosts", "desk/settings.json", "tutoring/lessons.csv", "uni/a/b.md", "contacts/people.json",
-                     "finance/transactions.jsonl", "finance/accounts.json"] {
+                     "finance/transactions.jsonl", "finance/accounts.json", "tutoring/messages/../import.json", "tutoring/messages/a/b.md"] {
             XCTAssertFalse(VaultWriter.isWritable(path, studyFile: study), path)
         }
         XCTAssertFalse(VaultWriter.isWritable("agent/snapshot.json", studyFile: "agent/snapshot.json"))
@@ -227,10 +228,8 @@ final class WriteTests: XCTestCase {
     }
 
     func testLinksEncodePlusAndRefuseSensitiveSeeds() throws {
-        let link = try XCTUnwrap(Links.whatsApp(phone: "+34 600 000 001", text: "1+1 = 2 & más"))
-        XCTAssertEqual(link.absoluteString.components(separatedBy: "?")[0], "https://wa.me/34600000001")
+        let link = try XCTUnwrap(Links.claude(seed: "1+1 = 2 & más"))
         XCTAssertTrue(link.absoluteString.contains("1%2B1"))
-        XCTAssertFalse(link.query?.contains("+") == true)
         XCTAssertNil(Links.claude(seed: "Help me with my task “Pay the invoice” from TASKS.md"))
         XCTAssertNil(Links.claude(seed: "Reset my password"))
         XCTAssertNotNil(Links.claude(seed: "Help me move my project forward: projects/desk.md in my vault."))
@@ -507,27 +506,6 @@ final class WriteTests: XCTestCase {
     func testAMissingNetworkIsToldApart() {
         XCTAssertTrue(Git.Failure(message: "git fetch: fatal: unable to access 'https://github.com/a/b.git/': Could not resolve host: github.com").isOffline)
         XCTAssertFalse(Git.Failure(message: "git pull: fatal: Not possible to fast-forward, aborting.").isOffline)
-    }
-
-    func testWhatsAppLinkKeepsAsciiDigitsOnly() throws {
-        let link = try XCTUnwrap(Links.whatsApp(phone: "+34 ٦٠٠ 600-000 ½ 001", text: "hola"))
-        XCTAssertEqual(link.absoluteString.components(separatedBy: "?")[0], "https://wa.me/34600000001")
-        XCTAssertNil(Links.whatsApp(phone: "٦٠٠", text: "hola"))
-    }
-
-    /// The buttons open the WhatsApp app, with the very same message.
-    func testWhatsAppOpensTheAppWithTheSameMessage() throws {
-        let text = "Hi! 1+1 = 2 & más\n\nPayment: 50 €"
-        func items(_ url: URL) -> [String: String] {
-            Dictionary(uniqueKeysWithValues: (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
-        }
-        let known = try XCTUnwrap(Links.whatsAppApp(try XCTUnwrap(Links.whatsApp(phone: "+34 600 000 001", text: text))))
-        XCTAssertTrue(known.absoluteString.hasPrefix("whatsapp://send?"), known.absoluteString)
-        XCTAssertFalse(known.absoluteString.contains("+"), "a plus sign would arrive as a space")
-        XCTAssertEqual(items(known), ["phone": "34600000001", "text": text])
-        let unknown = try XCTUnwrap(Links.whatsAppApp(try XCTUnwrap(Links.whatsApp(text: text))))
-        XCTAssertEqual(items(unknown), ["text": text])
-        XCTAssertNil(Links.whatsAppApp(try XCTUnwrap(URL(string: "https://example.com/?text=a"))))
     }
 }
 

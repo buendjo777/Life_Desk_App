@@ -122,7 +122,7 @@ struct ArchitectureDiagram: View {
                 }
                 HStack(spacing: t.sp8) {
                     Image(systemName: "arrow.uturn.left").font(.system(size: t.symbolSmall, weight: .bold)).foregroundStyle(t.inkMuted)
-                    Text(verbatim: "The agent reads decisions.jsonl on its next run, so it never re-proposes. The Mac calendar reaches Desk through EventKit; WhatsApp is never read, only opened with a prefilled message.")
+                    Text(verbatim: "The agent reads decisions.jsonl on its next run, so it never re-proposes. The Mac calendar reaches Desk through EventKit; WhatsApp is never read: Desk writes a message and I copy it.")
                         .style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
                 }
             }

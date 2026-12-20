@@ -461,4 +461,6 @@ struct Tutoring {
     var notes: [String: [LessonNote]] = [:]
     var template = ""
     var reminderTemplate = ""
+    /// Students with a template of their own, by its path.
+    var ownTemplates: [String: String] = [:]
 }

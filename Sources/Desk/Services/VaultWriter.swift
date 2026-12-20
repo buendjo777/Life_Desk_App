@@ -7,14 +7,16 @@ enum VaultWriter {
     static let financeFolder = "finance/"
 
     /// Jose's own files: ticks in `TASKS.md`, the study file and `uni/*.md`; clicks in
-    /// `desk/decisions.jsonl`; `tutoring/payments.csv`; Finance's categories and budgets. Nothing else, in either mode.
+    /// `desk/decisions.jsonl`; `tutoring/payments.csv` and the message templates; Finance's categories and budgets. Nothing else, in either mode.
     static func isWritable(_ path: String, studyFile: String?) -> Bool {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         // A plain relative path: no "", "." or ".." parts, so it cannot be spelled around the checks below.
         guard !isProtected(path), !parts.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }) else { return false }
         if [VaultData.tasksFile, VaultData.decisionsFile, VaultData.paymentsFile, VaultData.boardFile, VaultData.contactsBoardFile,
-            VaultData.studentsFile, VaultData.tutoringContactsFile, VaultData.categoriesFile, VaultData.budgetsFile].contains(path) { return true }
+            VaultData.studentsFile, VaultData.tutoringContactsFile, VaultData.categoriesFile, VaultData.budgetsFile,
+            VaultData.templateFile, VaultData.reminderTemplateFile].contains(path) { return true }
         if let studyFile, path == studyFile, path.hasSuffix(".md") { return true }
+        if parts.count == 3, path.hasPrefix(VaultData.messagesFolder + "/"), path.hasSuffix(".md") { return true }
         return parts.count == 2 && parts[0] == "uni" && path.hasSuffix(".md")
     }
 

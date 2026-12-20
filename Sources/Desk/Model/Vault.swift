@@ -91,6 +91,9 @@ struct VaultData {
     static let budgetsFile = "finance/budgets.json"
     static let templateFile = "tutoring/template.md"
     static let reminderTemplateFile = "tutoring/template-reminder.md"
+    static let messagesFolder = "tutoring/messages"
+    /// A student's own template, used when Jose writes to that family in another language.
+    static func messageFile(_ initials: String, reminder: Bool) -> String { "\(messagesFolder)/\(initials)\(reminder ? "-reminder" : "").md" }
     /// The demo vault's optional numbers for the Portfolio tab.
     static let portfolioFile = "desk/portfolio.json"
 
@@ -192,6 +195,10 @@ extension VaultData {
         }
         data.tutoring.template = reader.text(templateFile)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         data.tutoring.reminderTemplate = reader.text(reminderTemplateFile)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        for path in reader.list(messagesFolder, ext: "md") {
+            let text = reader.text(path)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !text.isEmpty { data.tutoring.ownTemplates[path] = text }
+        }
         return data
     }
 
