@@ -18,3 +18,4 @@ design/inspiration/
 
 # Obsidian settings (created when demo-vault is opened as a vault)
 .obsidian/
+__pycache__/
