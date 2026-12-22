@@ -83,4 +83,40 @@ final class ClickTests: XCTestCase {
         XCTAssertEqual(store.d.toConfirm.map(\.id), ["confirm-tick-pulsewave"])
         XCTAssertEqual(try Data(contentsOf: file), before, "Demo mode must never write to disk")
     }
+
+    /// The slim rail opens under the pointer, so an icon has to stay where the pointer found it.
+    func testSidebarIconsStayPutInTheSlimRail() {
+        let store = Store()
+        store.prefs.slimSidebar = true
+        let window = makeWindow(store)
+        defer { window.close() }
+        click(window, x: 44, y: 268)
+        XCTAssertEqual(store.tab, .projects)
+    }
+
+    private func fields(in view: NSView?) -> [NSTextField] {
+        guard let view else { return [] }
+        return (view as? NSTextField).map { [$0] } ?? view.subviews.flatMap(fields)
+    }
+
+    /// A name typed for one student and not confirmed is saved to that student, never to the next one opened.
+    func testAHalfTypedFieldStaysWithItsStudent() throws {
+        let store = Store()
+        store.tab = .tutoring
+        let window = makeWindow(store)
+        defer { window.close() }
+        store.open(.student("AB"), by: nil)
+        settle()
+        let parent = try XCTUnwrap(fields(in: window.contentView).first { $0.stringValue == "Marta" }, "the Parent field")
+        XCTAssertTrue(window.makeFirstResponder(parent))
+        settle()
+        let editor = try XCTUnwrap(window.firstResponder as? NSTextView)
+        editor.selectAll(nil)
+        editor.insertText("Marta Ruiz", replacementRange: editor.selectedRange())
+        settle()
+        store.open(.student("CD"), by: nil)
+        settle()
+        XCTAssertEqual(store.data.tutoring.contacts["AB"]?.parent, "Marta Ruiz")
+        XCTAssertEqual(store.data.tutoring.contacts["CD"]?.parent, "Javier")
+    }
 }

@@ -26,6 +26,9 @@ struct RootView: View {
             }
         }
         .deskAnimation(store.showCustomise)
+        // Under the Welcome screen the desk cannot be used, so the keyboard and VoiceOver skip it too.
+        .disabled(store.showWelcome)
+        .accessibilityHidden(store.showWelcome)
         .overlay {
             if store.showWelcome { WelcomeView().transition(.opacity) }
         }
@@ -66,6 +69,12 @@ struct RootView: View {
         .focusEffectDisabled()
         .focused($keysFocused)
         .onAppear { keysFocused = true }
+        .onChange(of: store.keysReturned) {
+            // A field let go of the keyboard. Unless another one took it, the page's own keys work again.
+            DispatchQueue.main.async {
+                if !(NSApp.keyWindow?.firstResponder is NSTextView) { keysFocused = true }
+            }
+        }
         .onKeyPress(.escape) {
             if store.showCustomise {
                 store.showCustomise = false
@@ -80,8 +89,8 @@ struct RootView: View {
             return .handled
         }
         .onKeyPress(.return) {
-            guard store.selection != nil else { return .ignored }
-            store.inspectorOpen = true
+            guard let item = store.selection else { return .ignored }
+            store.open(item)
             return .handled
         }
     }

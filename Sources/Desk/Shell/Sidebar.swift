@@ -5,6 +5,8 @@ import SwiftUI
 struct Sidebar: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
+    @Environment(\.motionOn) private var motionOn
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hovering = false
 
     var body: some View {
@@ -22,6 +24,7 @@ struct Sidebar: View {
                         Text(verbatim: group.rawValue)
                             .style(\.label, \.panelMuted)
                             .padding(.leading, t.sp12)
+                            .oneLine()
                             .padding(.top, t.sp20 + t.sp2)
                             .padding(.bottom, t.sp6)
                             .opacity(open ? 1 : 0)
@@ -44,7 +47,7 @@ struct Sidebar: View {
         .clipShape(shape)
         .shadow(color: .black.opacity(slim && open ? t.shadowOpacity : 0), radius: t.shadowRadius, y: t.shadowY)
         .onHover { hovering = $0 }
-        .animation(.spring(response: t.liftResponse, dampingFraction: t.sidebarDamping), value: open)
+        .animation(motionOn && !reduceMotion ? .spring(response: t.liftResponse, dampingFraction: t.sidebarDamping) : nil, value: open)
         .overlay(RoundedRectangle(cornerRadius: t.radiusCard).strokeBorder(t.panelBorder, lineWidth: t.hairline))
     }
 
@@ -62,16 +65,25 @@ struct Sidebar: View {
         HStack(spacing: t.sp10) {
             Text(verbatim: "Desk").style(\.brand, \.panelText)
             Text(verbatim: store.mode.label)
-                .style(\.caption, \.caution)
+                .style(\.caption, \.panelCaution)
                 .padding(.horizontal, t.sp8)
                 .padding(.vertical, t.sp4)
-                .background(t.caution.opacity(t.tintOpacity / 2), in: Capsule())
+                .background(t.panelCaution.opacity(t.tintOpacity / 2), in: Capsule())
         }
         .padding(.leading, t.sp10)
+        .oneLine()
         .padding(.top, t.sp20 + t.sp2)
         .padding(.bottom, t.sp2)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: "Desk, \(store.mode.rawValue) mode"))
+    }
+}
+
+private extension View {
+    /// One line at its own width that takes none of the rail's. The slim rail hides it: wrapped it would push the icons
+    /// down, and at full width it would push them aside.
+    func oneLine() -> some View {
+        lineLimit(1).fixedSize().frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     }
 }
 

@@ -80,6 +80,10 @@ public struct Theme {
     public var deep: Color { pick(c.deep, c.field[2]) }
     public var deepDeep: Color { pick(c.deep.shaded(deepShade), c.field[1]) }
     public var alert: Color { signal(c.alert) }
+    /// Behind white text (the banner), in both modes: the dark mode's own red is too light for that.
+    public var alertFill: Color { Color(hex: c.alert.1) }
+    /// Caution on the sidebar, which is dark in both modes.
+    public var panelCaution: Color { Color(hex: c.caution.0) }
     /// The sidebar and the round buttons get a hairline border.
     public var panelBorder: Color { isDark ? line : .clear }
     /// The window's traffic lights, drawn only in offscreen snapshots.
@@ -299,6 +303,8 @@ public struct Theme {
     public var navCell: CGFloat { sidebarSlim - 2 * sidebarPadding }
     public let navBar: CGFloat = 3
     public let searchHeight: CGFloat = 46
+    /// The search field never gets narrower than this; its scopes fold into a menu first.
+    public let searchField: CGFloat = 150
     public let iconButton: CGFloat = 44
     public let statusChip: CGFloat = 36
     public let badge: CGFloat = 34

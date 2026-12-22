@@ -19,7 +19,7 @@ struct TabPicker: View {
                             .font(.system(size: t.symbol, weight: .medium))
                             .frame(width: t.navIcon)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(verbatim: tab.title).style(\.rowTitle).lineLimit(1).minimumScaleFactor(t.tightScale)
+                            Text(verbatim: tab.title).style(\.rowTitle).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                             if detailed {
                                 Text(verbatim: tab.blurb).style(\.small).opacity(t.captionOpacity).lineLimit(2)
                                     .fixedSize(horizontal: false, vertical: true)
