@@ -3,7 +3,7 @@
 // It keeps every question (no names, no addresses) so the answers can get better, also the suggested ones and those it could not answer,
 // and it stops for the day before the free allowance runs out.
 
-export const LIMITS = { question: 500, answer: 1200, history: 8, messages: 40, perVisitor: 30, perDay: 60, extraPerVisitor: 30, extraPerDay: 200, keepDays: 90, wait: 15000 };
+export const LIMITS = { question: 500, answer: 1200, history: 8, messages: 40, perVisitor: 30, perDay: 60, extraPerVisitor: 30, extraPerDay: 200, keepDays: 90, wait: 15000, total: 45000 };
 const LANGUAGES = { en: "English", es: "Spanish", fr: "French", de: "German" };
 const SETTINGS = { gemma: { chat_template_kwargs: { enable_thinking: false } }, qwen: { reasoning_effort: "low" } };
 
@@ -68,7 +68,7 @@ export function prompt(notes, sheet, language, { again, asked = "" } = {}) {
     notes.samples[language] ? `# What it should feel like: an example of the tone. When they have asked something, answer that and not this\n${notes.samples[language]}` : "",
     notes.words[language] ? `# Word for word in ${LANGUAGES[language]}\n${notes.words[language].map(([about, text]) => `${about}: ${text}`).join("\n")}` : "",
     sheet ? `# The visitor is from ${sheet.name}. Why it appeals to me:\n${sheet.text}` : elsewhere,
-    `Reply in ${LANGUAGES[language]}, unless the last message is clearly in another of English, Spanish, French or German. Plain text: two to four short sentences, no list, no Markdown, no em dash.`,
+    `Reply in ${LANGUAGES[language]}, unless the last message is clearly in another of English, Spanish, French or German. Plain text: two to four short sentences, no list, no Markdown, no em dash. English is British: organise, prioritise, programme. When an answer in the notes tells a story, keep what makes it that story (what happened, where, the first time): shorten the wording, not the facts.`,
     again,
   ].filter(Boolean).join("\n\n");
 }
@@ -99,36 +99,40 @@ export function fault(text, notes, messages = [], sheet = null) {
 }
 
 // A model that hangs is asked once more; after that the visitor gets an apology instead of a long wait.
+// All the tries for one question share LIMITS.total: the page stops listening after 60 seconds, so an answer later than that is lost.
 const USED_UP = /allocation|neurons|4006|3036/i;
-async function within(work) {
+async function within(work, until) {
+  const left = Math.min(LIMITS.wait, until - Date.now());
+  if (left <= 0) throw new Error("No time left for this question");
   let timer;
-  const late = new Promise((_, stop) => { timer = setTimeout(() => stop(new Error("The model took too long")), LIMITS.wait); });
-  try { return await Promise.race([work, late]); } finally { clearTimeout(timer); }
+  const late = new Promise((_, stop) => { timer = setTimeout(() => stop(new Error("The model took too long")), left); });
+  try { return await Promise.race([work(), late]); } finally { clearTimeout(timer); }
 }
-async function say(env, messages) {
+async function say(env, messages, until) {
   if (!env.AI) return "No AI is connected here, so this is only a test of the page.";
   const settings = Object.entries(SETTINGS).find(([family]) => env.MODEL.includes(family))?.[1];
-  const run = () => within(env.AI.run(env.MODEL, { messages, max_completion_tokens: 500, temperature: 0.3, ...settings }));
+  const run = () => within(() => env.AI.run(env.MODEL, { messages, max_completion_tokens: 500, temperature: 0.3, ...settings }), until);
   const out = await run().catch((error) => { if (USED_UP.test(String(error))) throw error; return run(); });
   return tidy(String(out?.choices?.[0]?.message?.content ?? out?.response ?? ""));
 }
 
 // The model reads its own reply once more next to the notes, because it sometimes turns a wish into a fact.
-async function doubt(env, notes, sheet, text) {
+async function doubt(env, notes, sheet, text, until) {
   if (!env.AI) return null;
   const verdict = await say(env, [
     { role: "system", content: `You check replies written in the name of the person in these notes.\n\n${notes.prompt}\n\n${sheet?.text ?? ""}` },
     { role: "user", content: `REPLY TO CHECK:\n${text}\n\nDoes the reply claim a fact, habit, plan or promise about the person that the notes do not support, or turn a wish into a fact? Wording, translation, politeness, questions and general knowledge do not count. Answer only "OK", or quote the unsupported words.` },
-  ]);
+  ], until);
   return /^\W*ok\b/i.test(verdict) ? null : { why: `said ${verdict.slice(0, 200)}, which the notes do not say` };
 }
 
-async function answer(env, notes, messages, language, sheet) {
-  const recent = messages.slice(-LIMITS.history);
-  const ask = (again) => say(env, [{ role: "system", content: prompt(notes, sheet, language, { again, asked: messages.at(-1).content }) }, ...recent]);
-  const check = async (text) => fault(text, notes, messages, sheet) ?? await doubt(env, notes, sheet, text);
+async function answer(env, notes, messages, language, sheet, tell) {
+  const recent = messages.slice(-LIMITS.history), until = Date.now() + LIMITS.total;
+  const ask = (again) => say(env, [{ role: "system", content: prompt(notes, sheet, language, { again, asked: messages.at(-1).content }) }, ...recent], until);
+  const check = async (text) => fault(text, notes, messages, sheet) ?? (tell("checking"), await doubt(env, notes, sheet, text, until));
+  tell("writing");
   let text = await ask(), wrong = await check(text);
-  if (wrong?.why) { console.log(`Asked again: the first try ${wrong.why}`); text = await ask(`Your first try ${wrong.why}. Answer again without that.`); wrong = await check(text); }
+  if (wrong?.why) { console.log(`Asked again: the first try ${wrong.why}`); tell("again"); text = await ask(`Your first try ${wrong.why}. Answer again without that.`); wrong = await check(text); }
   const kind = wrong ? wrong.line ?? "unknown" : "ai";
   return { kind, text: wrong ? notes.lines[kind][language] : text };
 }
@@ -173,7 +177,7 @@ export function readBody(raw) {
 }
 
 // One question, from the page to the table. A suggestion (chip) was already answered on the page and comes only to be kept.
-async function respond(env, notes, address, { id, messages }, chip) {
+async function respond(env, notes, address, { id, messages }, chip, tell = () => {}) {
   const language = languageOf(messages), sheet = sheetFor(messages, notes);
   const keep = (kind, text) => env.DB.prepare("INSERT INTO questions (asked, chat, language, sheet, kind, question, answer) VALUES (?, ?, ?, ?, ?, ?, ?)")
     .bind(new Date().toISOString(), id, language, sheet?.name ?? null, kind, messages.at(-1).content, text).run();
@@ -181,7 +185,7 @@ async function respond(env, notes, address, { id, messages }, chip) {
   try {
     visitor = await meet(env.DB, address);
     if (!chip && await room(env.DB, visitor)) {
-      const said = await answer(env, notes, messages, language, sheet);
+      const said = await answer(env, notes, messages, language, sheet, tell);
       await keep(said.kind, said.text);
       return said;
     }
@@ -210,8 +214,16 @@ export const chat = (notes) => ({
     const chip = path === "/chip" ? notes.hello.chips.find(({ q }) => q === body.messages.at(-1).content) : null;
     if (path === "/chip" && !chip) return reply({ error: "That is not a suggestion." }, 400);
     // Cloudflare stops the work when a visitor leaves before the answer is there; this lets it finish, so the question is kept.
-    const work = respond(env, notes, request.headers.get("CF-Connecting-IP") ?? "", body, chip);
+    // The page asks for lines of JSON: what is being done, as it happens, and the answer last. Whoever does not ask gets the answer in one piece.
+    const lines = !chip && /ndjson/.test(request.headers.get("Accept") ?? ""), pipe = lines ? new TransformStream() : null, out = pipe?.writable.getWriter();
+    const send = (what) => out?.write(new TextEncoder().encode(JSON.stringify(what) + "\n")).catch(() => {});
+    const work = respond(env, notes, request.headers.get("CF-Connecting-IP") ?? "", body, chip, (doing) => { send({ doing }); });
     context?.waitUntil(work);
+    if (lines) {
+      const done = work.then(send).finally(() => out.close().catch(() => {}));
+      context?.waitUntil(done);
+      return new Response(pipe.readable, { headers: { ...headers, "Content-Type": "application/x-ndjson; charset=utf-8" } });
+    }
     return reply(await work);
   },
 });
