@@ -14,7 +14,8 @@ struct TargetCountCard: View {
     }
 }
 
-/// The targets table: Apply now · All targets, or only the status picked on a card. Long lists grow 30 rows at a time.
+/// The targets table: the active openings (to apply to, applied, interviewing), all targets, or only the status picked beside the gauge.
+/// Long lists grow 30 rows at a time.
 struct TargetsTable: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -23,7 +24,7 @@ struct TargetsTable: View {
 
     var body: some View {
         let d = store.d
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             if d.data.targets == nil {
                 SectionHeader(title: "Targets")
                 EmptyState(line: "The internship board has not moved into the vault yet.", hint: "It appears here once \(VaultData.boardFile) exists.")
@@ -38,13 +39,12 @@ struct TargetsTable: View {
                         Button("Show all") { store.targetFilter = nil }.buttonStyle(.deskSecondary)
                     } else {
                         CountedTabs(items: [
-                            .init(id: false, title: "Apply now", count: d.applyNow.filter { $0.status != .rejected && !d.lapsed($0) }.count),
+                            .init(id: false, title: "Active", count: d.applyNow.filter { $0.status != .rejected && !d.lapsed($0) }.count),
                             .init(id: true, title: "All targets", count: d.allTargets.count),
                         ], selection: $all)
                     }
                     LinkButton(title: "Open board", url: Links.web(d.data.settings.links.internshipBoard))
                 }
-                .padding(.bottom, t.sp2)
                 .onChange(of: filter) { extra = 0 }
                 .onChange(of: all) { extra = 0 }
                 if rows.isEmpty { EmptyState(line: "No targets in this list.") }
@@ -71,30 +71,28 @@ struct TargetRow: View {
         let place = [target.city, target.country].compactMap { $0 }.joined(separator: ", ")
         ListRow(leading: .initials(initials(of: target.company), target.status.accent), title: target.company,
                 subtitle: [target.role, place.isEmpty ? nil : place].compactMap { $0 }.joined(separator: ", "),
-                selected: store.selection == .target(target.id), action: { store.open(.target(target.id)) }) { selected in
+                selected: store.selection == .target(target.id), faded: d.lapsed(target), action: { store.open(.target(target.id)) }) { selected in
             if let next = target.next {
-                Text(verbatim: next).style(\.small, selected ? \.onAccent : \.inkMuted).lineLimit(1)
+                Text(verbatim: next).style(\.small, selected ? \.onSelection : \.inkMuted).lineLimit(1)
                     .frame(maxWidth: t.railWidth - t.sp32, alignment: .trailing)
             }
-            if let priority = target.priority {
-                Chip(text: "Priority \(priority)", accent: priority == "A" ? .info : .neutral, onAccent: selected)
-            }
-            if let graduate = target.graduateOk {
-                Chip(text: graduate ? "Graduate OK" : "Needs convenio", accent: graduate ? .good : .neutral, onAccent: selected)
-            }
-            if let days = d.daysLeft(target.deadline) {
-                Chip(text: days < 0 ? "Closed" : "\(days) d", accent: days < 0 ? .alert : .caution, onAccent: selected)
+            if let priority = target.priority { Chip(text: "Priority \(priority)", onAccent: selected) }
+            // Only the exception is worth a word.
+            if target.graduateOk == false { Chip(text: "Needs convenio", onAccent: selected) }
+            if let days = d.daysLeft(target.deadline), target.status == .open {
+                Chip(text: days < 0 ? "Closed" : "\(days) d", accent: Derived.urgency(days), onAccent: selected)
             }
             if target.gone && target.status == .open { Chip(text: "Gone", accent: .alert, onAccent: selected) }
-            if target.shortlist != nil && target.status == .open && !target.gone { Chip(text: "This week", accent: .info, onAccent: selected) }
-            if d.isNew(target) { Chip(text: "New", accent: .info, onAccent: selected) }
-            TargetStatusMenu(target: target, onAccent: selected)
+            if target.shortlist != nil && target.status == .open && !target.gone { Chip(text: "This week", onAccent: selected) }
+            if d.isNew(target) { Chip(text: "New", onAccent: selected) }
+            // Said with the row and set in the details, as for contacts.
+            TargetStatusMenu(target: target, onAccent: selected).accessibilityHidden(true)
             if let url = Links.web(target.url) {
                 Button(target.list == .applyNow && target.status == .open ? "Apply" : "Open") { Links.open(url) }.buttonStyle(.deskSecondary)
                     .help(target.url ?? "")
             }
         }
-        .opacity(d.lapsed(target) && store.selection != .target(target.id) ? t.pastOpacity : 1)
+        .accessibilityValue(Text(verbatim: target.statusLabel ?? target.status.label))
     }
 }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One board column: a header with a count chip, then compact cards.
+/// The projects of one status. Ideas are many and short, so they stand side by side. The counts are in the sentence under the title.
 struct ProjectColumn: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -8,13 +8,16 @@ struct ProjectColumn: View {
 
     var body: some View {
         let projects = store.d.projects(status)
-        VStack(alignment: .leading, spacing: t.rowGap) {
-            SectionHeader(title: status.title, subtitle: String(projects.count))
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title: status.title)
             if projects.isEmpty {
                 EmptyState(line: "Nothing \(status == .idea ? "here" : status.rawValue).")
-            }
-            ForEach(projects) { project in
-                ProjectCard(project: project)
+            } else if status == .idea {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: t.programmeMin), spacing: t.gutter, alignment: .top)], spacing: 0) {
+                    ForEach(projects) { ProjectCard(project: $0) }
+                }
+            } else {
+                ForEach(projects) { ProjectCard(project: $0) }
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -55,12 +58,12 @@ struct ProjectCard: View {
             HStack(spacing: t.sp6) {
                 if let date = project.nextDate {
                     let past = d.isStale(project)
-                    Chip(text: past ? "Out of date" : d.cal.shortDay(date), accent: past ? .alert : project.status.accent, onAccent: selected)
+                    Chip(text: past ? "Out of date" : d.cal.weekdayDay(date), accent: past ? .alert : Derived.urgency(d.cal.days(from: d.today, to: date)), onAccent: selected)
                         .help(past ? "This next step was for \(d.cal.shortDay(date)). Write the new one in \(project.path)." : "")
                 }
                 Spacer(minLength: 0)
                 if progress.total > 0 {
-                    Text(verbatim: progress.text).style(\.micro, selected ? \.onSelection : \.inkMuted)
+                    Text(verbatim: "\(progress.done) of \(progress.total)").style(\.small, selected ? \.onSelection : \.inkMuted)
                 }
             }
             if progress.total > 0 {

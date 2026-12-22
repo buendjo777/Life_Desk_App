@@ -14,10 +14,9 @@ enum TargetStatus: String, CaseIterable, Hashable {
 
     var accent: Accent {
         switch self {
-        case .open: .caution
-        case .applied: .info
+        // A lamp only where there is news.
         case .interview, .offer: .good
-        case .rejected: .deep
+        case .open, .applied, .rejected: .neutral
         }
     }
 
@@ -61,7 +60,6 @@ enum TargetList: String, CaseIterable, Hashable {
     case target
 
     var label: String { self == .applyNow ? "Apply now" : "Target" }
-    var accent: Accent { self == .applyNow ? .focus : .neutral }
 }
 
 /// A contact's status, in Desk's words. The board has its own (`boardWord`).

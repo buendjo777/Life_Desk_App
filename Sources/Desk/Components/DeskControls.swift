@@ -82,19 +82,21 @@ struct Readout: View {
     let title: String
     var note: String?
     let value: [Figure.Part]
-    /// 0…1: this much of the hairline above is lit.
+    /// 0…1: this much of the line at the foot is lit.
     var share: Double?
     var selected = false
+    var lit = false
+    var faded = false
     var action: (() -> Void)?
 
     var body: some View {
-        ListRow(leading: .plain, title: title, subtitle: note, selected: selected, action: action) { selected in
-            FigureText(parts: value).foregroundStyle(selected ? t.onSelection : t.ink)
+        ListRow(leading: .plain, title: title, subtitle: note, selected: selected, lit: lit, faded: faded, action: action) { selected in
+            FigureText(parts: value).foregroundStyle(selected ? t.onSelection : faded ? t.inkMuted : t.ink)
         }
-        .overlay(alignment: .top) {
+        .overlay(alignment: .bottom) {
             if let share {
                 GeometryReader { proxy in
-                    FilledIn(min(1, max(0, share))) { shown in Rectangle().fill(t.ink).frame(width: proxy.size.width * shown, height: t.stroke) }
+                    FilledIn(min(1, max(0, share))) { shown in Capsule().fill(t.ink).frame(width: proxy.size.width * shown, height: t.stroke) }
                 }
                 .frame(height: t.stroke)
             }
@@ -102,19 +104,18 @@ struct Readout: View {
     }
 }
 
-/// What comes next on the gauge's scale, nearest first. A row and its mark on the gauge light up together.
-struct SeasonList: View {
+/// The deadlines after the one the gauge counts down to. A row and its mark on the gauge light up together.
+struct LaterDeadlines: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     let tab: Tab
-    let title: String
 
     var body: some View {
         let d = store.d
-        let dates = d.seasonDates(tab).filter { !$0.done }
+        let dates = d.seasonDates(tab).filter { !$0.done }.dropFirst()
         VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(title: title)
-            if dates.isEmpty { EmptyState(line: "Nothing with a date ahead.") }
+            SectionHeader(title: "After that")
+            if dates.isEmpty { EmptyState(line: "Nothing else with a deadline.") }
             ForEach(dates.prefix(t.listRows - 1)) { item in
                 let days = d.cal.days(from: d.today, to: item.date)
                 ListRow(leading: .plain, title: item.title, subtitle: item.detail, selected: store.selection == item.opens, lit: store.pointed == item.id,
@@ -155,17 +156,21 @@ struct ColumnChart: View {
             SectionHeader(title: title) {
                 Text(verbatim: lit?.spoken ?? caption).style(\.small, lit == nil ? \.inkMuted : \.ink).lineLimit(1)
             }
-            HStack(alignment: .bottom, spacing: 0) {
+            let best = columns.map(\.share).max() ?? 0
+            HStack(alignment: .bottom, spacing: t.sp4) {
                 ForEach(columns) { column in
                     let bright = column.current || column.id == pointed
                     VStack(spacing: t.sp4) {
-                        Text(verbatim: column.value).style(\.micro, bright ? \.ink : \.inkMuted).lineLimit(1).minimumScaleFactor(t.tightScale)
+                        value(column, bright: bright, always: bright || column.share == best)
                         RoundedRectangle(cornerRadius: t.radiusSmall / 2)
                             .fill(column.current ? t.focus : t.ink.opacity(bright ? 1 : t.dimInk))
                             .frame(maxWidth: t.columnMax)
                             .frame(height: column.share > 0 ? max(t.sp2, column.share * t.chartHeight) : t.hairline)
                         Text(verbatim: column.name).style(\.micro, bright ? \.ink : \.inkMuted)
-                        if columns.contains(where: { $0.under != nil }) { Text(verbatim: column.under ?? " ").style(\.micro, \.inkMuted).fixedSize() }
+                        if columns.contains(where: { $0.under != nil }) {
+                            // The year may be wider than its column.
+                            Text(verbatim: " ").style(\.micro).overlay { Text(verbatim: column.under ?? "").style(\.micro, \.inkMuted).fixedSize() }
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
@@ -176,9 +181,21 @@ struct ColumnChart: View {
                     .accessibilityLabel(Text(verbatim: column.spoken))
                 }
             }
-            .padding(.horizontal, -t.sp6)
         }
         .deskAnimation(pointed)
+    }
+
+    /// The amount over a column. Where the columns are too narrow for all of them, only the best one and this one have it.
+    @ViewBuilder private func value(_ column: Column, bright: Bool, always: Bool) -> some View {
+        let text = Text(verbatim: column.value).style(\.micro, bright ? \.ink : \.inkMuted)
+        if always {
+            Text(verbatim: " ").style(\.micro).overlay { text.fixedSize() }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                text.fixedSize()
+                Text(verbatim: " ").style(\.micro)
+            }
+        }
     }
 }
 

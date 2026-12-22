@@ -1,60 +1,46 @@
 import SwiftUI
 
-/// The programmes, as many to a row as fit.
-struct UniGrid: View {
+/// The programmes, the nearest deadline first: how much of each checklist is done (the line at the foot) and the days left.
+/// A row and its mark on the gauge light up together.
+struct ProgrammeList: View {
     @Environment(Store.self) private var store
-    @Environment(\.theme) private var t
 
     var body: some View {
         let cards = store.d.uniCards
-        if cards.isEmpty {
-            EmptyState(line: "No programmes yet.", hint: "Add one file per programme in uni/.")
+        VStack(alignment: .leading, spacing: 0) {
+            if cards.isEmpty {
+                EmptyState(line: "No programmes yet.", hint: "Add one file per programme in uni/.")
+            }
+            ForEach(cards) { card in
+                Readout(title: card.school, note: [card.degree, "\(card.progress.done) of \(card.progress.total) steps"].filter { !$0.isEmpty }.joined(separator: ", "),
+                        value: left(card), share: card.progress.fraction, selected: store.selection == .uni(card.id), lit: store.pointed == card.id,
+                        faded: card.isClosed || card.isSubmitted) { store.open(.uni(card.id)) }
+                    .onHover { store.point(card.id, $0) }
+            }
         }
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: t.programmeMin), spacing: t.gutter)], spacing: t.sp12) {
-            ForEach(cards) { UniCardView(path: $0.id) }
-        }
+    }
+
+    private func left(_ card: Derived.UniCard) -> [Figure.Part] {
+        if card.isSubmitted { return [.init(text: "Submitted", unit: true)] }
+        guard let days = card.daysLeft else { return [.init(text: "No date", unit: true)] }
+        return days < 0 ? [.init(text: "Closed", unit: true)] : [.init(text: String(days)), .init(text: days == 1 ? "day" : "days", unit: true)]
     }
 }
 
-/// One programme: how much of its checklist is done, and what comes next. Its deadline is on the gauge and beside it.
-struct UniCardView: View {
+/// What each open programme needs next. A tick does it, and the step after it takes its place.
+struct ProgrammeSteps: View {
     @Environment(Store.self) private var store
-    @Environment(\.theme) private var t
-    @State private var hovering = false
-    let path: String
 
     var body: some View {
-        if let card = store.d.uniCards.first(where: { $0.id == path }) {
-            let selected = store.selection == .uni(path)
-            let strong = selected && store.inspectorOpen
-            let ink: KeyPath<Theme, Color> = strong ? \.onSelection : \.ink, muted: KeyPath<Theme, Color> = strong ? \.onSelection : \.inkMuted
-            VStack(alignment: .leading, spacing: t.sp12) {
-                HStack(alignment: .top, spacing: t.sp12) {
-                    VStack(alignment: .leading, spacing: t.sp2) {
-                        Text(verbatim: card.school).style(\.rowTitle, ink).lineLimit(1)
-                        Text(verbatim: card.degree).style(\.small, muted).lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                    FigureText(parts: [.init(text: String(card.progress.done)), .init(text: "of \(card.progress.total)", unit: true)])
-                        .foregroundStyle(t[keyPath: ink]).fixedSize()
-                }
-                ProgressBar(value: card.progress.fraction, onCard: strong)
-                Text(verbatim: card.next.map { "\(card.status). Next: \($0)" } ?? card.status).style(\.small, muted).lineLimit(1)
+        let steps = store.d.uniCards.filter { !$0.isClosed && !$0.isSubmitted }.compactMap { card in card.programme.items.first { !$0.done }.map { (card, $0) } }
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title: "Next steps")
+            if steps.isEmpty { EmptyState(line: "Nothing left to prepare.") }
+            ForEach(steps, id: \.0.id) { card, check in
+                ListRow(leading: .tick(done: false, toggle: { store.toggleCheck(path: card.programme.path, line: check.line) }), title: check.title, subtitle: card.school,
+                        lit: store.pointed == card.id, action: { store.open(.uni(card.id)) })
+                    .onHover { store.point(card.id, $0) }
             }
-            .foregroundStyle(t[keyPath: ink])
-            .padding(.vertical, t.sp12)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .background { RowPlate(selected: strong, hovering: selected || hovering || store.pointed == path) }
-            .opacity(card.isClosed && !selected ? t.pastOpacity : 1)
-            .contentShape(Rectangle())
-            .onHover {
-                hovering = $0
-                store.point(path, $0)
-            }
-            .onTapGesture { store.open(.uni(path)) }
-            .accessibilityElement(children: .combine)
-            .accessibilityAction { store.open(.uni(path)) }
-            .accessibilityAddTraits(.isButton)
         }
     }
 }
@@ -99,7 +85,7 @@ struct ContactsBoard: View {
 
     var body: some View {
         let d = store.d
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             if let people = d.data.people {
                 let rows = status.map(d.people) ?? d.sortedPeople
                 let shown = expanded ? rows.count : min(rows.count, t.listRows - 2)
@@ -108,18 +94,19 @@ struct ContactsBoard: View {
                         + PersonStatus.allCases.map { .init(id: PersonStatus?.some($0), title: $0.label, count: d.people(status: $0).count) },
                         selection: $status)
                 }
-                .padding(.bottom, t.sp2)
                 if rows.isEmpty { EmptyState(line: "Nobody with this status.", hint: d.data.hint(VaultData.contactsBoardFile)) }
                 ForEach(rows.prefix(shown)) { person in
                     ListRow(leading: .initials(initials(of: person.name), .info), title: person.name,
                             subtitle: [person.role, person.programme].compactMap { $0 }.joined(separator: ", "),
                             selected: store.selection == .person(person.id), action: { store.open(.person(person.id)) }) { selected in
                         if let next = person.next {
-                            Text(verbatim: next).style(\.small, selected ? \.onAccent : \.inkMuted).lineLimit(1)
+                            Text(verbatim: next).style(\.small, selected ? \.onSelection : \.inkMuted).lineLimit(1)
                                 .frame(maxWidth: t.railWidth, alignment: .trailing)
                         }
-                        PersonStatusMenu(person: person, onAccent: selected)
+                        // VoiceOver hears the status with the row and sets it in the details: a menu inside would make the row a menu.
+                        PersonStatusMenu(person: person, onAccent: selected).accessibilityHidden(true)
                     }
+                    .accessibilityValue(Text(verbatim: person.statusLabel ?? person.status.label))
                 }
                 if rows.count > shown {
                     MoreLine(phrases: [.init(text: "+ "), .init(text: String(rows.count - shown), strong: true), .init(text: " more")]) { expanded = true }

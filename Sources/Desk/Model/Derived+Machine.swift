@@ -142,14 +142,16 @@ extension Derived {
         runHistory.flatMap { run in (run.failures ?? []).map { (run, $0) } }
     }
 
+    /// "Wed 11 Nov, 06:30 to 06:34".
+    func runTimes(_ run: Run) -> String {
+        cal.format(run.startedAt.date, "EEE d MMM, HH:mm") + (run.finishedAt.map { " to \(cal.time($0.date))" } ?? "")
+    }
+
     var systemSummary: [Phrase] {
         guard !data.runs.isEmpty else { return [] }
-        let ok = data.runs.filter(\.isOK).count
         return [
-            Phrase(text: "\(ok) of \(data.runs.count) runs succeeded", strong: true),
-            Phrase(text: " since \(cal.shortDay(data.runs[0].startedAt.date)). "),
-            Phrase(text: runStatus.level == .green ? "" : runSentence + " "),
-            Phrase(text: "Scheduled daily at \(data.settings.scheduledRunLocal)."),
+            Phrase(text: runStatus.level == .green ? "" : runSentence + " ", strong: true),
+            Phrase(text: "The agents run every night at \(data.settings.scheduledRunLocal)."),
         ]
     }
 }

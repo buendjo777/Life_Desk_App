@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The balance, what came in this month, and a usual month. What was spent is on the gauge.
+/// The balance and what came in this month. What was spent, and a usual month, are on the gauge.
 struct FinanceStat: View {
-    enum Kind: String { case balance, received, usual }
+    enum Kind: String { case balance, received }
     @Environment(Store.self) private var store
     let kind: Kind
 
@@ -15,8 +15,6 @@ struct FinanceStat: View {
                     value: balances.first.map(Derived.moneyParts) ?? [.init(text: "—")])
         case .received:
             Readout(title: "Received", note: "In \(d.monthName(d.currentMonth, pattern: "LLLL")) so far", value: Derived.moneyParts(d.money(d.moneyThisMonth.received)))
-        case .usual:
-            Readout(title: "Usual month", note: "Average spent", value: d.usualSpending.map { Derived.moneyParts(d.money($0.rounded())) } ?? [.init(text: "—")])
         }
     }
 }

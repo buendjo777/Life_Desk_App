@@ -9,7 +9,7 @@ struct LatestRunCard: View {
         let d = store.d
         VStack(alignment: .leading, spacing: 0) {
             if let run = d.lastRun {
-                Readout(title: "Latest run", note: "\(d.cal.format(run.startedAt.date, "EEE d MMM, HH:mm")), \(run.mode ?? "run")", value: [.init(text: run.isOK ? "OK" : Derived.label(run.status))])
+                Readout(title: "Latest run", note: d.runTimes(run) + (run.mode.map { ", \($0)" } ?? ""), value: [.init(text: run.isOK ? "OK" : Derived.label(run.status))])
                 Readout(title: "Duration", value: [.init(text: Derived.runDuration(run))])
                 Readout(title: "Messages scanned", note: Derived.plural(run.drafts ?? 0, "draft") + " written", value: [.init(text: String(run.messagesScanned ?? 0))])
                 // Agent-written text: verbatim.
@@ -29,9 +29,7 @@ struct ModelsCard: View {
     var body: some View {
         let d = store.d
         VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(title: "Models", subtitle: "Latest run") {
-                Button("Portfolio") { store.show(.portfolio) }.buttonStyle(.deskSecondary)
-            }
+            SectionHeader(title: "Models", subtitle: "Latest run")
             if d.modelsUsed.isEmpty { EmptyState(line: "No agents listed.") }
             ForEach(d.modelsUsed) { use in
                 ListRow(leading: .plain, title: use.model, subtitle: use.agents.joined(separator: ", ")) { _ in
@@ -42,7 +40,7 @@ struct ModelsCard: View {
     }
 }
 
-/// The run history table with status chips.
+/// Every run, the latest first. Only a problem has a colour or a word of its own.
 struct RunHistory: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -57,13 +55,13 @@ struct RunHistory: View {
             if runs.isEmpty { EmptyState(line: "No runs recorded yet.", hint: d.data.hint(VaultData.runsFile)) }
             ForEach(runs.prefix(shown)) { run in
                 let failures = run.failures ?? []
-                ListRow(leading: .symbol(run.isOK ? (failures.isEmpty ? "checkmark" : "exclamationmark") : "xmark", run.isOK ? (failures.isEmpty ? .good : .caution) : .alert),
+                ListRow(leading: .symbol(run.isOK ? (failures.isEmpty ? "checkmark" : "exclamationmark") : "xmark", run.isOK ? .neutral : .alert),
                         title: "\(d.cal.format(run.startedAt.date, "EEE d MMM, HH:mm")), \(Derived.runDuration(run))",
                         // Failure lines and usage notes are agent-written: ListRow draws them verbatim.
                         subtitle: failures.isEmpty ? [Derived.modelsText(run), run.usageNote].compactMap { $0 }.joined(separator: ", ") : failures.joined(separator: ", ")) { _ in
                     Text(verbatim: "\(run.messagesScanned ?? 0) scanned, \(Derived.plural(run.drafts ?? 0, "draft"))").style(\.small, \.inkMuted)
-                    if run.mode == "manual" { Chip(text: "Manual", accent: .caution) }
-                    Chip(text: run.isOK ? "OK" : Derived.label(run.status), accent: run.isOK ? .good : .alert)
+                    if run.mode == "manual" { Chip(text: "Manual") }
+                    if !run.isOK || !failures.isEmpty { Chip(text: run.isOK ? "Recovered" : Derived.label(run.status), accent: run.isOK ? .caution : .alert) }
                 }
             }
             if runs.count > shown {
@@ -71,5 +69,16 @@ struct RunHistory: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// The way to the page that shows Desk to someone else.
+struct PortfolioLink: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        ListRow(leading: .plain, title: "Portfolio page", subtitle: "What this app is, for someone else to read. Invented data only.", action: { store.show(.portfolio) }) { _ in
+            Button("Open") { store.show(.portfolio) }.buttonStyle(.deskSecondary)
+        }
     }
 }

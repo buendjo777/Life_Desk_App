@@ -45,7 +45,7 @@ enum TabLayout {
         switch tab {
         case .today: [
             DeskSection("today.deadlines", "Deadlines", slot: .lead) { DeadlinesCard() },
-            DeskSection(gauge: "today.today", "The day"),
+            DeskSection(gauge: "today.gauge", "The day"),
             DeskSection("today.timeline", "Timeline", slot: .side) { DayTimeline() },
             DeskSection(SectionID.todayList, "Today's list", width: 386) { TodayList() },
             DeskSection("today.emails", "Important emails", width: 386) { EmailList() },
@@ -58,7 +58,7 @@ enum TabLayout {
         ]
         case .studying: [
             DeskSection("study.parts", "Parts of the plan", slot: .lead) { WhileStudying { StudyParts() } },
-            DeskSection(gauge: "study.hero", "Days to the exam"),
+            DeskSection(gauge: "study.gauge", "Days to the exam"),
             DeskSection("study.target", "Today's target", slot: .side) { WhileStudying { StudyTargetCard() } },
             DeskSection("study.done", "Finished exam") { FinishedExam() },
             DeskSection("study.lists", "Lists") { WhileStudying { StudyLists() } },
@@ -69,28 +69,29 @@ enum TabLayout {
             DeskSection("study.papers", "Past papers", width: 394) { WhileStudying { PaperList() } },
         ]
         case .projects: [
+            projectSection(.active, slot: .lead),
             DeskSection(gauge: "projects.gauge", "Dates ahead"),
-            DeskSection("projects.next", "Next steps", slot: .side) { SeasonList(tab: .projects, title: "Next steps") },
-        ] + ProjectStatus.allCases.map { status in
-            DeskSection("projects.\(status.rawValue)", status.title, width: 197) { ProjectColumn(status: status) }
-        }
+            projectSection(.waiting, slot: .side),
+            projectSection(.frozen, slot: .side),
+            projectSection(.idea, slot: .main),
+        ]
         case .internships: [
             DeskSection(gauge: "internships.gauge", "Dates ahead"),
-            DeskSection("internships.next", "Next deadlines", slot: .side) { SeasonList(tab: .internships, title: "Next deadlines") },
+            DeskSection("internships.next", "Later deadlines", slot: .side) { LaterDeadlines(tab: .internships) },
         ] + Derived.targetStatuses.map { status in
             DeskSection("internships.\(status.rawValue)", status.label, slot: .lead) { TargetCountCard(status: status) }
         } + [DeskSection("internships.targets", "Targets") { TargetsTable() }]
         case .uni: [
-            DeskSection(gauge: "uni.runway", "Dates ahead"),
-            DeskSection("uni.next", "Next deadlines", slot: .side) { SeasonList(tab: .uni, title: "Next deadlines") },
-            DeskSection("uni.programmes", "Programmes") { UniGrid() },
+            DeskSection("uni.programmes", "Programmes", slot: .lead) { ProgrammeList() },
+            DeskSection(gauge: "uni.gauge", "Dates ahead"),
+            DeskSection("uni.steps", "Next steps", slot: .side) { ProgrammeSteps() },
             DeskSection("uni.contacts", "Contacts") { ContactsBoard() },
         ]
         case .tutoring: [
             DeskSection("tutoring.thisMonth", "This month so far", slot: .lead) { MoneyCard(kind: .month) },
             DeskSection("tutoring.owed", "Owed", slot: .lead) { MoneyCard(kind: .owed) },
             DeskSection("tutoring.donut", "This year", slot: .lead) { MoneyCard(kind: .year) },
-            DeskSection(gauge: "tutoring.hours", "Hours this month"),
+            DeskSection(gauge: "tutoring.gauge", "Hours this month"),
             DeskSection("tutoring.week", "This week's lessons", slot: .side) { WeekLessons() },
             DeskSection("tutoring.waiting", "Waiting for payment", width: 394) { WaitingPayments() },
             DeskSection("tutoring.monthEnd", "Month end", width: 394) { MonthEnd() },
@@ -100,7 +101,7 @@ enum TabLayout {
         case .history: [
             DeskSection("history.allTime", "All time", slot: .lead) { HistoryStat(kind: .allTime) },
             DeskSection("history.best", "Best month", slot: .lead) { HistoryStat(kind: .best) },
-            DeskSection(gauge: "history.thisYear", "Earned this year"),
+            DeskSection(gauge: "history.gauge", "Earned this year"),
             DeskSection("history.years", "By year", slot: .side) { YearTotals() },
             DeskSection("history.months", "Monthly earnings") { EarningsBars() },
             DeskSection("history.students", "By student") { StudentTotals() },
@@ -108,8 +109,7 @@ enum TabLayout {
         case .finance: [
             DeskSection("finance.balance", "Balance", slot: .lead) { FinanceStat(kind: .balance) },
             DeskSection("finance.received", "Received this month", slot: .lead) { FinanceStat(kind: .received) },
-            DeskSection("finance.usual", "Usual month", slot: .lead) { FinanceStat(kind: .usual) },
-            DeskSection(gauge: "finance.spent", "Spent this month"),
+            DeskSection(gauge: "finance.gauge", "Spent this month"),
             DeskSection("finance.categories", "By category", slot: .side) { CategoryCard() },
             DeskSection("finance.insights", "Insights") { InsightGrid() },
             DeskSection("finance.budgets", "Budgets", width: 394) { Budgets() },
@@ -124,15 +124,16 @@ enum TabLayout {
             DeskSection("health.sessions", "Sessions", slot: .lead) { HealthStat(kind: .sessions) },
             DeskSection("health.distance", "Distance", slot: .lead) { HealthStat(kind: .distance) },
             DeskSection("health.streak", "Streak", slot: .lead) { StreakGrid() },
-            DeskSection(gauge: "health.time", "Time this week"),
+            DeskSection(gauge: "health.gauge", "Time this week"),
             DeskSection("health.activities", "Activities", slot: .side) { ActivityList() },
             DeskSection("health.weeks", "12-week bars") { WeekBarsCard() },
         ]
         case .system: [
             DeskSection("system.latest", "Latest run", slot: .lead) { LatestRunCard() },
-            DeskSection(gauge: "system.strip", "The last 14 nights"),
+            DeskSection(gauge: "system.gauge", "The last 14 nights"),
             DeskSection("system.models", "Models", slot: .side) { ModelsCard() },
             DeskSection("system.history", "Run history") { RunHistory() },
+            DeskSection("system.portfolio", "Portfolio page") { PortfolioLink() },
         ]
         case .portfolio: [
             DeskSection("portfolio.intro", "What it does", width: 500) { PortfolioIntro() },
@@ -142,6 +143,10 @@ enum TabLayout {
             DeskSection("portfolio.costs", "Cost and failures", width: 468) { PortfolioCosts() },
         ]
         }
+    }
+
+    @MainActor private static func projectSection(_ status: ProjectStatus, slot: DeskSection.Slot) -> DeskSection {
+        DeskSection("projects.\(status.rawValue)", status.title, slot: slot) { ProjectColumn(status: status) }
     }
 
     /// The tab's sections for one slot, in the saved order, without the hidden ones.
@@ -164,7 +169,6 @@ enum TabLayout {
         DeskSection.Slot.allCases.flatMap { slot in sections.filter { $0.slot == slot } }
     }
 
-    /// Packs sections into rows: a section starts a new row when it no longer fits.
     /// Packs design widths left to right into rows no wider than `capacity`: the indices of each row.
     static func rows(_ widths: [CGFloat], capacity: CGFloat = rowWidth) -> [[Int]] {
         var rows: [[Int]] = []
@@ -212,7 +216,8 @@ struct SectionRows: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let total = proposal.width ?? TabLayout.rowWidth
-        let rowHeights = heights(total, subviews: subviews)
+        // A section with nothing to show takes no gap either.
+        let rowHeights = heights(total, subviews: subviews).filter { $0 > 0 }
         return CGSize(width: total, height: rowHeights.reduce(0, +) + rowSpacing * CGFloat(max(0, rowHeights.count - 1)))
     }
 
@@ -225,7 +230,7 @@ struct SectionRows: Layout {
                 subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: width, height: height))
                 x += width + spacing
             }
-            y += height + rowSpacing
+            if height > 0 { y += height + rowSpacing }
         }
     }
 }

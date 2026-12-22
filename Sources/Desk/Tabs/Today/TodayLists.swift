@@ -85,6 +85,11 @@ struct FocusRow: View {
     }
 }
 
+extension Derived {
+    /// A date gets a warning lamp in its last week, a red one once it has passed.
+    static func urgency(_ daysLeft: Int) -> Accent { daysLeft < 0 ? .alert : daysLeft <= 7 ? .caution : .neutral }
+}
+
 /// A `TASKS.md` row with a tick.
 struct TaskRow: View {
     @Environment(Store.self) private var store
