@@ -13,7 +13,8 @@ extension Derived {
         var phrases: [Phrase] = []
         for (index, status) in ProjectStatus.allCases.enumerated() {
             if index > 0 { phrases.append(Phrase(text: ", ")) }
-            phrases.append(Phrase(text: "\(projects(status).count) \(status == .idea ? "ideas" : status.rawValue)", strong: status == .active))
+            let count = projects(status).count
+            phrases.append(Phrase(text: status == .idea ? Self.plural(count, "idea") : "\(count) \(status.rawValue)", strong: status == .active))
         }
         phrases.append(Phrase(text: ". "))
         let stale = data.projects.filter(isStale).count
@@ -55,9 +56,13 @@ extension Derived {
     /// Openings to apply to first, this week's ten on top, then nearest deadline first; then interviews and applications; closed ones last,
     /// and after them openings whose deadline passed or whose posting is gone. Ties keep the board's own order.
     var applyNow: [Target] {
-        (data.targets ?? []).filter { $0.list == .applyNow }.sorted {
-            (lapsed($0) ? 1 : 0, $0.status.sortRank, $0.shortlist ?? .max, $0.deadline?.date ?? .distantFuture, $0.order ?? 0, $0.company)
-                < (lapsed($1) ? 1 : 0, $1.status.sortRank, $1.shortlist ?? .max, $1.deadline?.date ?? .distantFuture, $1.order ?? 0, $1.company)
+        once {
+            // Lapsed needs date maths, so it is asked once per opening, not at every comparison.
+            (data.targets ?? []).filter { $0.list == .applyNow }.map { (lapsed($0) ? 1 : 0, $0) }.sorted { a, b in
+                (a.0, a.1.status.sortRank, a.1.shortlist ?? .max, a.1.deadline?.date ?? .distantFuture, a.1.order ?? 0, a.1.company)
+                    < (b.0, b.1.status.sortRank, b.1.shortlist ?? .max, b.1.deadline?.date ?? .distantFuture, b.1.order ?? 0, b.1.company)
+            }
+            .map(\.1)
         }
     }
 
@@ -70,13 +75,17 @@ extension Derived {
 
     /// The board's targets (companies and labs), priority A first, then by place; without the board, every target.
     var allTargets: [Target] {
-        let targets = (data.targets ?? []).filter { $0.list != .applyNow }
-        guard !targets.isEmpty, targets.contains(where: { $0.priority != nil }) else { return sortedTargets(data.targets ?? []) }
-        return targets.sorted { ($0.priority ?? "Z", $0.order ?? 0, $0.company) < ($1.priority ?? "Z", $1.order ?? 0, $1.company) }
+        once {
+            let targets = (data.targets ?? []).filter { $0.list != .applyNow }
+            guard !targets.isEmpty, targets.contains(where: { $0.priority != nil }) else { return sortedTargets(data.targets ?? []) }
+            return targets.sorted { ($0.priority ?? "Z", $0.order ?? 0, $0.company) < ($1.priority ?? "Z", $1.order ?? 0, $1.company) }
+        }
     }
 
     private func sortedTargets(_ targets: [Target]) -> [Target] {
-        targets.sorted { (lapsed($0) ? 1 : 0, $0.deadline?.date ?? .distantFuture, $0.company) < (lapsed($1) ? 1 : 0, $1.deadline?.date ?? .distantFuture, $1.company) }
+        targets.map { (lapsed($0) ? 1 : 0, $0) }
+            .sorted { ($0.0, $0.1.deadline?.date ?? .distantFuture, $0.1.company) < ($1.0, $1.1.deadline?.date ?? .distantFuture, $1.1.company) }
+            .map(\.1)
     }
 
     func daysLeft(_ stamp: Stamp?) -> Int? { stamp.map { countdown(to: closing($0)) } }
@@ -86,8 +95,9 @@ extension Derived {
 
     var internshipsSummary: [Phrase] {
         guard let targets = data.targets else { return [] }
-        let live = applyNow.filter { $0.status != .rejected && !lapsed($0) }.count
-        var phrases = [Phrase(text: "\(live) openings to apply to", strong: true),
+        // Still to do: what was applied to, or reached an interview, has its own card.
+        let live = applyNow.filter { $0.status == .open && !lapsed($0) }.count
+        var phrases = [Phrase(text: "\(Self.plural(live, "opening")) to apply to", strong: true),
                        Phrase(text: ", across \(Self.plural(allTargets.count, "target")). ")]
         if let next = sortedTargets(targets.filter { $0.status == .open && (daysLeft($0.deadline) ?? -1) >= 0 }).first, let days = daysLeft(next.deadline) {
             phrases.append(Phrase(text: "Nearest open deadline: \(next.company) in \(Self.plural(days, "day"))."))
@@ -156,18 +166,20 @@ extension Derived {
     }
 
     var uniCards: [UniCard] {
-        data.unis.map { programme in
-            let deadline = (data.masterDeadline(for: programme) ?? data.rows.first { $0.id == programme.deadlineRow }?.when).map(closing)
-            let parts = programme.title.components(separatedBy: " · ")
-            let progress = Self.progress(programme.items)
-            return UniCard(
-                programme: programme, school: parts[0], degree: parts.dropFirst().joined(separator: " · "),
-                deadline: deadline, daysLeft: deadline.map(countdown), progress: progress,
-                status: programme.isSubmitted ? "Submitted" : progress.done == 0 ? "Not started" : "In progress",
-                next: programme.items.first { !$0.done }?.title
-            )
+        once {
+            data.unis.map { programme in
+                let deadline = (data.masterDeadline(for: programme) ?? data.rows.first { $0.id == programme.deadlineRow }?.when).map(closing)
+                let parts = programme.title.components(separatedBy: " · ")
+                let progress = Self.progress(programme.items)
+                return UniCard(
+                    programme: programme, school: parts[0], degree: parts.dropFirst().joined(separator: " · "),
+                    deadline: deadline, daysLeft: deadline.map(countdown), progress: progress,
+                    status: programme.isSubmitted ? "Submitted" : progress.done == 0 ? "Not started" : "In progress",
+                    next: programme.items.first { !$0.done }?.title
+                )
+            }
+            .sorted { ($0.isClosed ? 1 : 0, $0.deadline ?? .distantFuture) < ($1.isClosed ? 1 : 0, $1.deadline ?? .distantFuture) }
         }
-        .sorted { ($0.isClosed ? 1 : 0, $0.deadline ?? .distantFuture) < ($1.isClosed ? 1 : 0, $1.deadline ?? .distantFuture) }
     }
 
     /// The runway spans at least 90 days and always reaches the last programme deadline.
@@ -190,7 +202,7 @@ extension Derived {
 
     var uniSummary: [Phrase] {
         let cards = uniCards
-        var phrases = [Phrase(text: "\(cards.count) programmes", strong: true),
+        var phrases = [Phrase(text: Self.plural(cards.count, "programme"), strong: true),
                        Phrase(text: ", \(cards.filter(\.isSubmitted).count) submitted. ")]
         if let first = cards.first(where: { ($0.daysLeft ?? -1) >= 0 && !$0.isSubmitted }), let days = first.daysLeft {
             phrases += [Phrase(text: "\(Self.plural(days, "day")) to \(first.school)", strong: true),

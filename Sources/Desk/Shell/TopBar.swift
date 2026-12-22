@@ -94,10 +94,10 @@ struct SearchResults: View {
                     HStack(spacing: t.sp10) {
                         VStack(alignment: .leading, spacing: t.sp2) {
                             Text(verbatim: hit.title).style(\.rowTitle, \.ink).lineLimit(1)
-                            Text(verbatim: hit.subtitle).style(\.small, \.inkMuted).lineLimit(1)
+                            if !hit.subtitle.isEmpty { Text(verbatim: hit.subtitle).style(\.small, \.inkMuted).lineLimit(1) }
                         }
                         Spacer()
-                        Chip(text: hit.scope.rawValue)
+                        Chip(text: hit.kind)
                     }
                     .padding(.horizontal, t.sp12)
                     .padding(.vertical, t.sp8)

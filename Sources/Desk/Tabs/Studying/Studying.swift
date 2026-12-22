@@ -59,7 +59,7 @@ struct StudyHero: View {
                                 Text(verbatim: days == 1 ? "day" : "days").style(\.cardTitle)
                             }
                             if let date = d.examDate {
-                                Text(verbatim: d.cal.format(date, "EEE d MMM · HH:mm")).style(\.caption).opacity(t.captionOpacity)
+                                Text(verbatim: d.examText(date, day: "EEE d MMM", separator: " · ")).style(\.caption).opacity(t.captionOpacity)
                             }
                         }
                     }
@@ -442,7 +442,7 @@ struct PaperList: View {
                 }
             }
             if papers.count > shown {
-                MoreLine(phrases: [.init(text: "+ "), .init(text: String(papers.count - shown), strong: true), .init(text: " more papers")]) { expanded = true }
+                MoreLine(phrases: [.init(text: "+ "), .init(text: String(papers.count - shown), strong: true), .init(text: papers.count - shown == 1 ? " more paper" : " more papers")]) { expanded = true }
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)

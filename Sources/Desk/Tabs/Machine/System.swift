@@ -119,7 +119,7 @@ struct RunHistory: View {
                 }
             }
             if runs.count > shown {
-                MoreLine(phrases: [.init(text: "+ "), .init(text: String(runs.count - shown), strong: true), .init(text: " earlier runs")]) { expanded = true }
+                MoreLine(phrases: [.init(text: "+ "), .init(text: String(runs.count - shown), strong: true), .init(text: runs.count - shown == 1 ? " earlier run" : " earlier runs")]) { expanded = true }
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)

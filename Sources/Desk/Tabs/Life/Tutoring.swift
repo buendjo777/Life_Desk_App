@@ -149,8 +149,7 @@ struct WaitingPayments: View {
             SectionHeader(title: "Waiting for payment")
             if d.waitingForPayment.isEmpty { EmptyState(line: "Nobody owes anything.") }
             ForEach(d.waitingForPayment) { payment in
-                let days = payment.sent.map { d.cal.days(from: $0, to: d.today) } ?? 0
-                InvoiceCard(payment: payment, detail: "Sent \(payment.sent.map(d.cal.shortDay) ?? "—") · \(Derived.plural(days, "day")) ago") {
+                InvoiceCard(payment: payment, detail: payment.sent.map { "Sent \(d.cal.shortDay($0)) · \(d.ago($0))" } ?? "Sent") {
                     Button("Write reminder") { store.open(.message(payment.id, reminder: true)) }.buttonStyle(.deskPrimary)
                     Button("Mark paid") { store.markPaid(payment) }.buttonStyle(.deskSecondary)
                 }

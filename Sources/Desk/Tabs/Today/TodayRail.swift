@@ -120,13 +120,15 @@ struct ConfirmCard: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Next proposal")
-                } else if store.lastDecided != nil {
+                }
+                if store.lastDecided != nil {
                     Button {
                         store.reopenLast()
                     } label: {
-                        Text(verbatim: "Undo").style(\.chip, \.inkMuted)
+                        Text(verbatim: "Undo").style(\.chip, \.ink)
                     }
                     .buttonStyle(.plain)
+                    .help("Take the last click back")
                 }
             }
             if pending.isEmpty {
@@ -216,8 +218,9 @@ struct DayTimeline: View {
         let d = store.d
         let day = store.selectedDay ?? d.today
         let isToday = d.cal.isSameDay(day, d.today)
-        let events = d.events(on: day).filter { filter == nil || $0.calendar == filter }
-        let nowIndex = isToday ? events.firstIndex { $0.end > d.now } ?? events.count : nil
+        let all = d.events(on: day)
+        let events = all.filter { filter == nil || $0.calendar == filter }
+        let nowIndex = isToday ? d.nowIndex(in: events) : nil
         VStack(alignment: .leading, spacing: t.sp6 + t.hairline) {
             HStack(alignment: .firstTextBaseline, spacing: t.sp10) {
                 Text(verbatim: d.cal.weekdayDay(day)).style(\.cardTitle, \.ink)
@@ -225,12 +228,14 @@ struct DayTimeline: View {
                 Spacer()
                 filterButton(d.calendars(on: day))
             }
-            if events.isEmpty {
+            if events.isEmpty, let filter, !all.isEmpty {
+                EmptyState(line: "Nothing from \(filter) this day.", hint: "\(Derived.plural(all.count, "event")) in other calendars.")
+            } else if events.isEmpty {
                 EmptyState(line: "Nothing in the calendar.", hint: store.mode == .demo ? d.data.hint(VaultData.eventsFile) : store.calendarHint)
             }
             ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
                 if index == nowIndex { NowLine(time: d.cal.time(d.now)) }
-                EventRow(event: event, past: isToday && event.end <= d.now)
+                EventRow(event: event, day: day, past: isToday && event.end <= d.now)
             }
             if nowIndex == events.count, !events.isEmpty { NowLine(time: d.cal.time(d.now)) }
         }
@@ -267,13 +272,15 @@ struct EventRow: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     let event: CalEvent
+    /// The day on screen: an event may have begun before it.
+    let day: Date
     var past = false
 
     var body: some View {
         let d = store.d
         let style = d.eventStyle(event)
         HStack(alignment: .top, spacing: t.sp8) {
-            Text(verbatim: event.allDay ? "All day" : d.cal.time(event.start))
+            Text(verbatim: d.startText(event, on: day))
                 .style(\.micro, \.inkMuted)
                 .frame(width: t.timeColumn, alignment: .leading)
                 .padding(.top, t.sp8)

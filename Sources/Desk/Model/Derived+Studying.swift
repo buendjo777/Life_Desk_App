@@ -7,7 +7,14 @@ extension Derived {
     var examDate: Date? { study?.date ?? deadlines.first(where: \.isExam)?.date }
     var examDaysLeft: Int? { examDate.map { cal.days(from: today, to: $0) } }
     /// The exam has started or passed: Studying folds it into one card, "Expecting results", until a new exam is set.
-    var examDone: Bool { examDate.map { $0 <= now } ?? false }
+    /// A date without a time is over at the end of that day, not at its first minute.
+    var examDone: Bool { examDate.map { (hasHour($0) ? $0 : cal.add(days: 1, to: $0)) <= now } ?? false }
+    private func hasHour(_ date: Date) -> Bool { cal.startOfDay(date) != date }
+
+    /// "Fri 27 Nov, 11:00", or the day alone when the study file gives no hour.
+    func examText(_ date: Date, day: String = "EEEE d MMMM", separator: String = ", ") -> String {
+        cal.format(date, day) + (hasHour(date) ? separator + cal.time(date) : "")
+    }
 
     struct Progress: Hashable {
         let done: Int
@@ -144,23 +151,23 @@ extension Derived {
     }
 
     /// Today's share: in each group, its open items ÷ the days left, rounded up, so every group ends on time.
-    /// Ticks made today count against today's share: tick one and the share shrinks by one,
+    /// Ticks made today count against their own group's share: tick one and it shrinks by one,
     /// down to "done for today".
     func todaysShare(_ list: StudyList) -> [Check] {
-        let days = max(1, daysLeft(list) ?? 1)
-        var share = list.groups.map { group -> [Check] in
-            let open = group.items.filter { !$0.done }
-            return Array(open.prefix(Self.quota(open.count, days: days)))
+        zip(list.groups, groupPace(list)).flatMap { group, pace in
+            group.items.filter { !$0.done }.prefix(max(0, pace.quota - pace.done))
         }
-        if let start = dayStart, start.key == Self.paceKey(list) {
-            let left = max(0, Self.quota(start.open, days: days) - (start.open - list.open.count))
-            // Trim the longest group first, so every group keeps a turn.
-            while share.map(\.count).reduce(0, +) > left, let longest = share.indices.max(by: { share[$0].count < share[$1].count }) {
-                share[longest].removeLast()
-            }
-        }
-        return share.flatMap { $0 }
     }
+
+    /// Group by group: the items today asks for, from what was open this morning, and how many went since.
+    private func groupPace(_ list: StudyList) -> [(quota: Int, done: Int)] {
+        let days = max(1, daysLeft(list) ?? 1)
+        let open = Self.openPerGroup(list)
+        let start = dayStart.flatMap { $0.key == Self.paceKey(list) && $0.groups.count == open.count ? $0.groups : nil } ?? open
+        return zip(start, open).map { (Self.quota($0, days: days), max(0, $0 - $1)) }
+    }
+
+    static func openPerGroup(_ list: StudyList) -> [Int] { list.groups.map { $0.items.filter { !$0.done }.count } }
 
     /// `open` items spread over `days`, rounded up.
     static func quota(_ open: Int, days: Int) -> Int {
@@ -177,16 +184,18 @@ extension Derived {
 
     /// What sets today's pace right now: the list in play, else the past papers.
     var paceNow: Pace {
-        activeList.map { Pace(key: Self.paceKey($0), open: $0.open.count) }
-            ?? Pace(key: Self.papersPace, open: open(forPace: Self.papersPace))
+        activeList.map { Pace(key: Self.paceKey($0), groups: Self.openPerGroup($0)) }
+            ?? Pace(key: Self.papersPace, groups: open(forPace: Self.papersPace))
     }
 
-    func open(forPace key: String) -> Int {
-        if key == Self.papersPace { return study?.papers.filter { !$0.done }.count ?? 0 }
-        return study?.lists.first { Self.paceKey($0) == key }?.open.count ?? 0
+    /// What is open now for a pace, group by group; empty when its list is gone.
+    func open(forPace key: String) -> [Int] {
+        if key == Self.papersPace { return [study?.papers.filter { !$0.done }.count ?? 0] }
+        return study?.lists.first { Self.paceKey($0) == key }.map(Self.openPerGroup) ?? []
     }
 
     private var paceStart: Pace { dayStart ?? paceNow }
+    private var paceList: StudyList? { study?.lists.first { Self.paceKey($0) == paceStart.key } }
 
     /// Study items today asks for: a list's share, or the papers the plan was short of this morning.
     var studyQuota: Int {
@@ -195,11 +204,14 @@ extension Derived {
             let doneAtStart = (study?.papers.count ?? 0) - start.open
             return max(0, plannedPapers(by: today) - doneAtStart)
         }
-        guard let list = study?.lists.first(where: { Self.paceKey($0) == start.key }) else { return 0 }
-        return Self.quota(start.open, days: max(1, daysLeft(list) ?? 1))
+        return paceList.map { groupPace($0).map(\.quota).reduce(0, +) } ?? 0
     }
 
-    var studyDoneToday: Int { max(0, paceStart.open - open(forPace: paceStart.key)) }
+    /// Of those, the ones done. Extra items in one group do not stand in for another group's share.
+    var studyDoneToday: Int {
+        if let list = paceList { return groupPace(list).map { min($0.quota, $0.done) }.reduce(0, +) }
+        return max(0, paceStart.open - open(forPace: paceStart.key).reduce(0, +))
+    }
 
     private var tasksDueToday: [TaskItem] { data.tasks.filter { $0.due.map { cal.isSameDay($0, today) } == true } }
 
@@ -257,18 +269,30 @@ extension Derived {
             )
         }
         // Papers kept in a list are worked through in that list's order, not a separate daily share.
-        let papers = papersInList ? StudyTarget(headline: "", detail: "") : paperTarget(study)
+        let papers = papersInList ? nil : paperTarget(study)
         // Past its due day, a list comes first, in file order; today's papers follow it.
-        guard let late = overdueLists.first, let next = late.open.first else { return papers }
+        guard let late = overdueLists.first, let next = late.open.first else { return papers ?? listTarget(study) }
         let group = late.groups.first { $0.items.contains(next) }?.title ?? late.title
         let latePaperCount = papersInList ? 0 : latePapers.count
-        let then = papersInList ? "" : latePaperCount > 0 ? " Then \(Self.plural(latePaperCount, "late paper")) and today's \(todaysPapers.count)."
-            : papers.checks.isEmpty ? " Then the past papers." : " Then \(Self.plural(papers.checks.count, "paper")) today."
+        let checks = papers?.checks ?? []
+        let today = todaysPapers.isEmpty ? "" : " and today's \(todaysPapers.count)"
+        let then = papersInList ? "" : latePaperCount > 0 ? " Then \(Self.plural(latePaperCount, "late paper"))\(today)."
+            : checks.isEmpty ? " Then the past papers." : " Then \(Self.plural(checks.count, "paper")) today."
         return StudyTarget(
-            headline: "\(late.open.count + latePaperCount) overdue",
+            headline: "\(overdueLists.map(\.open.count).reduce(0, +) + latePaperCount) overdue",
             detail: "Next: \(group)." + then,
-            checks: Array(late.open.prefix(Self.overdueShown)) + papers.checks.prefix(2)
+            checks: Array(late.open.prefix(Self.overdueShown)) + checks.prefix(2)
         )
+    }
+
+    /// The papers sit in a list and no list is due: the next items of the first open list, or nothing left.
+    private func listTarget(_ study: StudyFile) -> StudyTarget {
+        guard let list = openLists.first else {
+            return StudyTarget(headline: "All done", detail: "Every list is ticked. Review the weakest topics.",
+                               items: Array(study.theory.filter { !$0.done }.prefix(3).map { "Theory · \($0.title)" }))
+        }
+        return StudyTarget(headline: "\(list.open.count) to go", detail: "\(list.title), with no due day.",
+                           checks: Array(list.open.prefix(Self.overdueShown)))
     }
 
     /// How many overdue items the target card shows at once.
@@ -297,6 +321,11 @@ extension Derived {
         if openPapers.isEmpty {
             return StudyTarget(headline: "All papers done", detail: "Review the weakest topics.", items: Array(openTopics.prefix(3)))
         }
+        if study.planPerDay <= 0 || study.planStart == nil {
+            return StudyTarget(headline: "\(Self.plural(openPapers.count, "paper")) to go",
+                               detail: "The study file sets no papers a day (plan_start and plan_per_day).",
+                               items: openPapers.prefix(1).map { "Next: \($0.title)" })
+        }
         // Late papers first, then today's, ticked straight from the card (and from Today); on plan, the next one is a hint.
         if due.isEmpty {
             return StudyTarget(headline: "On plan", detail: "\(study.planPerDay) a day keeps the plan.",
@@ -304,7 +333,8 @@ extension Derived {
         }
         return StudyTarget(
             headline: late.isEmpty ? "\(Self.plural(due.count, "paper")) today" : "\(Self.plural(late.count, "paper")) late",
-            detail: late.isEmpty ? "\(study.planPerDay) a day keeps the plan." : "Then today's \(todaysPapers.count).",
+            detail: late.isEmpty ? "\(study.planPerDay) a day keeps the plan."
+                : todaysPapers.isEmpty ? "The plan has no papers for today." : "Then today's \(todaysPapers.count).",
             checks: due.prefix(Self.overdueShown).map { Check(title: $0.title, done: $0.done, line: $0.line) }
         )
     }
@@ -319,7 +349,7 @@ extension Derived {
         var phrases: [Phrase] = []
         if let days = examDaysLeft, let date = examDate {
             phrases += [Phrase(text: "\(Self.plural(days, "day")) to the exam", strong: true),
-                        Phrase(text: " on \(cal.format(date, "EEEE d MMMM, HH:mm")). ")]
+                        Phrase(text: " on \(examText(date)). ")]
         }
         if let list = openLists.first {
             phrases += [Phrase(text: "\(list.title): \(list.items.count - list.open.count) of \(list.items.count) done", strong: true),

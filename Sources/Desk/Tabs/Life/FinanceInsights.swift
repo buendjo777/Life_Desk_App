@@ -89,8 +89,7 @@ struct CategoryCard: View {
 
     @ViewBuilder private func categoryRow(_ row: Derived.CategorySpend, top: Double, d: Derived) -> some View {
         let color = t.hue(row.category.hue)
-        let usualPart = period == .year ? row.usual * 12 : period == .thisMonth ? row.expected(pace: d.monthPace) : row.usual
-        let change = usualPart >= 1 ? row.spent / usualPart - 1 : nil
+        let change = d.change(row, period)
         VStack(spacing: t.sp4) {
             Button {
                 open = open == row.category ? nil : row.category
@@ -104,7 +103,9 @@ struct CategoryCard: View {
                         Chip(text: change >= 1 ? "\(Parse.number(((change + 1) * 10).rounded() / 10))×" : (change > 0 ? "+" : "−") + "\(Int(abs(change * 100).rounded()))%", accent: change > 0.15 ? .alert : change < -0.15 ? .good : .neutral)
                             .frame(width: t.financeChange, alignment: .trailing)
                     } else {
-                        Text(verbatim: "usual").style(\.small, \.inkMuted).frame(width: t.financeChange, alignment: .trailing)
+                        // Nothing to compare with: new this month, or the bank history is still too short to say.
+                        Text(verbatim: change != nil ? "usual" : d.fullMonths.isEmpty ? "" : "new")
+                            .style(\.small, \.inkMuted).frame(width: t.financeChange, alignment: .trailing)
                     }
                 }
                 .contentShape(Rectangle())

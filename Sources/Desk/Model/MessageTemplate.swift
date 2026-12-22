@@ -55,7 +55,7 @@ enum MessageTemplate {
         var values = v
         // The method may hold a full stop, so it goes back first: sentences are split after it.
         if !v.method.isEmpty { values.method = "{method}" }
-        let text = v.method.count > 1 ? replace(typed, word: v.method, with: "{method}") : typed
+        let text = v.method.count > 1 ? replace(typed, word: v.method, with: "{method}", anyCase: true) : typed
 
         let old = fresh ? [] : sentences(template)
         let written = old.map { fill($0.text, values).trimmingCharacters(in: .whitespaces) }
@@ -197,7 +197,8 @@ enum MessageTemplate {
         var text = text
         for parent in parents { text = replace(text, word: parent, with: "{parent}") }
         text = replace(text, word: v.student, with: "{student}")
-        for month in v.months { text = replace(text, word: month, with: "{month}") }
+        // "noviembre" may open a sentence with a capital.
+        for month in v.months.flatMap({ [$0, $0.prefix(1).uppercased() + $0.dropFirst()] }) { text = replace(text, word: month, with: "{month}") }
         let number = "(\\d+(?:[.,]\\d+)?)"
         // "50 €/h" is a rate, not the total.
         text = figure(text, "\(number)(?=\\s*(?:€|euros?\\b|EUR\\b)(?!\\s*(?:/|per\\b|an\\b|por\\b|la\\b)))", v.amount, "{amount}")
@@ -211,8 +212,9 @@ enum MessageTemplate {
         return text
     }
 
-    private static func replace(_ text: String, word: String, with placeholder: String) -> String {
-        guard !word.isEmpty, let regex = try? NSRegularExpression(pattern: "(?<![\\p{L}\\d{])\(NSRegularExpression.escapedPattern(for: word))(?![\\p{L}\\d}])") else { return text }
+    private static func replace(_ text: String, word: String, with placeholder: String, anyCase: Bool = false) -> String {
+        guard !word.isEmpty, let regex = try? NSRegularExpression(pattern: "(?<![\\p{L}\\d{])\(NSRegularExpression.escapedPattern(for: word))(?![\\p{L}\\d}])",
+                                                                  options: anyCase ? .caseInsensitive : []) else { return text }
         return regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: NSRegularExpression.escapedTemplate(for: placeholder))
     }
 
@@ -236,12 +238,19 @@ enum MessageTemplate {
         "examen", "exámenes", "perdón", "perdona", "enhorabuena",
         "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
         "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo",
+        "sohn", "tochter", "heute", "gestern", "woche", "wochenende", "weihnachten", "ostern", "ferien", "geburtstag", "prüfung", "prüfungen", "klausur",
+        "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag",
+        "fils", "fille", "demain", "hier", "semaine", "noël", "pâques", "vacances", "anniversaire", "examens",
+        "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche",
     ]
-    /// Spelled with their capital where English has one: "may" is also a verb.
-    private static let monthWords: Set<String> = [
-        "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
-        "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-    ]
+    /// Spelled with their capital where English and German have one: "may" is also a verb.
+    private static let monthWords: Set<String> = {
+        let written = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
+                       "Januar", "Februar", "März", "Mai", "Juni", "Juli", "Oktober", "Dezember"]
+        let small = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+                     "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+        return Set(written + small + small.map(\.capitalized))
+    }()
 
     /// Only true of this student or this month, so it must not reach anyone else's message.
     private static func isPersonal(_ text: String, others: [String]) -> Bool {

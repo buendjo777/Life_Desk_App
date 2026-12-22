@@ -106,11 +106,15 @@ extension Derived {
 
     /// One cell per day for the last 14 days. A day is failed when any of its runs failed or aborted.
     var runStrip: [RunDay] {
-        (0..<Self.runStripDays).reversed().map { back in
-            let date = cal.add(days: -back, to: today)
-            let runs = data.runs.filter { cal.isSameDay($0.startedAt.date, date) }
-            let state: RunDay.State = runs.isEmpty ? .none : runs.allSatisfy(\.isOK) ? .ok : .failed
-            return RunDay(date: date, state: state, runs: runs.count, manual: runs.contains { $0.mode == "manual" })
+        once {
+            let first = cal.add(days: 1 - Self.runStripDays, to: today)
+            let byDay = Dictionary(grouping: data.runs.filter { $0.startedAt.date >= first }) { cal.startOfDay($0.startedAt.date) }
+            return (0..<Self.runStripDays).map { offset in
+                let date = cal.add(days: offset, to: first)
+                let runs = byDay[date] ?? []
+                let state: RunDay.State = runs.isEmpty ? .none : runs.allSatisfy(\.isOK) ? .ok : .failed
+                return RunDay(date: date, state: state, runs: runs.count, manual: runs.contains { $0.mode == "manual" })
+            }
         }
     }
 

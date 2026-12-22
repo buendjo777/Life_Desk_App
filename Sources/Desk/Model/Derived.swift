@@ -6,12 +6,31 @@ struct Derived {
     let data: VaultData
     let now: Date
     /// What was open in the study plan when today began (kept by the Store). `nil`: today starts now.
-    var dayStart: Pace?
+    let dayStart: Pace?
+    private let memo = Memo()
 
-    /// The part of the study plan that sets today's pace, and how much of it is open.
+    init(data: VaultData, now: Date, dayStart: Pace? = nil) {
+        self.data = data
+        self.now = now
+        self.dayStart = dayStart
+    }
+
+    /// The part of the study plan that sets today's pace, and how much of it is open, group by group.
     struct Pace: Equatable {
         var key: String
-        var open: Int
+        var groups: [Int]
+        var open: Int { groups.reduce(0, +) }
+    }
+
+    private final class Memo { var values: [String: Any] = [:] }
+
+    /// For values that scan or sort a whole file: worked out the first time a view asks, then kept. It is safe because
+    /// nothing a `Derived` is built from ever changes; every edit and every minute make a new one.
+    func once<Value>(_ key: String = #function, _ make: () -> Value) -> Value {
+        if let known = memo.values[key] as? Value { return known }
+        let value = make()
+        memo.values[key] = value
+        return value
     }
 
     var cal: DeskCalendar { data.cal }
@@ -30,11 +49,13 @@ struct Derived {
 
     /// The last click per row id. A row is decided unless its last click is `reopen`.
     var lastDecision: [String: Decision.Action] {
-        var last: [String: Decision.Action] = [:]
-        for decision in data.decisions.sorted(by: { $0.at.date < $1.at.date }) {
-            last[decision.row] = Decision.Action(rawValue: decision.action)
+        once {
+            var last: [String: Decision.Action] = [:]
+            for decision in data.decisions.sorted(by: { $0.at.date < $1.at.date }) {
+                last[decision.row] = Decision.Action(rawValue: decision.action)
+            }
+            return last
         }
-        return last
     }
 
     func isDecided(_ rowID: String) -> Bool {
@@ -97,17 +118,29 @@ struct Derived {
 
     /// Upcoming deadlines, nearest first. Programme dates come from the master doc when a `uni/` file links them.
     var deadlines: [Deadline] {
-        data.rows(.deadline).compactMap { row -> Deadline? in
-            let uni = data.unis.first { $0.deadlineRow == row.id }
-            guard let stamp = uni.flatMap(data.masterDeadline) ?? row.when else { return nil }
-            let date = closing(stamp)
-            let isExam = row.source?.hasPrefix("study/") == true
-            let first = row.title.split(separator: " ").first.map(String.init) ?? row.title
-            return Deadline(id: row.id, title: row.title, short: isExam ? "Exam" : first, date: date,
-                            daysLeft: countdown(to: date), isExam: isExam)
+        once {
+            data.rows(.deadline).compactMap { row -> Deadline? in
+                let uni = data.unis.first { $0.deadlineRow == row.id }
+                guard let stamp = uni.flatMap(data.masterDeadline) ?? row.when else { return nil }
+                let date = closing(stamp)
+                let isExam = row.source?.hasPrefix("study/") == true
+                let first = row.title.split(separator: " ").first.map(String.init) ?? row.title
+                return Deadline(id: row.id, title: row.title, short: isExam ? "Exam" : first, date: date,
+                                daysLeft: countdown(to: date), isExam: isExam)
+            }
+            .filter { $0.daysLeft >= 0 }
+            .sorted { $0.date < $1.date }
         }
-        .filter { $0.daysLeft >= 0 }
-        .sorted { $0.date < $1.date }
+    }
+
+    /// The deadline a Focus row is about: its short name stands in the title as a word ("ETH", never the "eth" in "something").
+    func deadline(for row: SnapshotRow) -> Deadline? {
+        func words(_ text: String) -> Set<String> { Set(text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)) }
+        let title = words(row.title)
+        return deadlines.first { deadline in
+            let name = words(deadline.short)
+            return !deadline.isExam && !name.isEmpty && name.isSubset(of: title)
+        }
     }
 
     // MARK: Email, drafts, waiting
@@ -186,8 +219,23 @@ struct Derived {
 
     // MARK: Calendar
 
+    /// Everything that touches `day`, all-day events first: a three-day trip is there on all three days.
     func events(on day: Date) -> [CalEvent] {
-        data.events.filter { cal.isSameDay($0.start, day) }.sorted { $0.start < $1.start }
+        let start = cal.startOfDay(day), end = cal.add(days: 1, to: start)
+        return data.events.filter { $0.start < end && ($0.end > start || $0.start >= start) }
+            .sorted { ($0.allDay ? 0 : 1, $0.start) < ($1.allDay ? 0 : 1, $1.start) }
+    }
+
+    /// The timeline's time column on `day`: the start, or midnight for an event that began the day before.
+    func startText(_ event: CalEvent, on day: Date) -> String {
+        let start = cal.startOfDay(day)
+        if event.allDay || (event.start <= start && event.end >= cal.add(days: 1, to: start)) { return "All day" }
+        return cal.time(max(event.start, start))
+    }
+
+    /// Where the "now" line goes among `events(on: today)`: before the first timed event that is not over.
+    func nowIndex(in events: [CalEvent]) -> Int {
+        events.firstIndex { !$0.allDay && $0.end > now } ?? events.count
     }
 
     func isTutoring(_ event: CalEvent) -> Bool { event.calendar == data.settings.tutoringCalendar }

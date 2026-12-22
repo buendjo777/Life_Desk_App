@@ -96,8 +96,18 @@ final class Store {
     @ObservationIgnored private var addedEvents: [CalEvent] = []
     /// Messages to parents as Jose left them, so closing the panel loses nothing. In memory only.
     @ObservationIgnored var messageText: [DeskItem: String] = [:]
-    /// The last proposal decided in this session, for Undo.
+    /// The last proposal decided in this session, for Undo, and what the click did besides recording it.
     private(set) var lastDecided: String?
+    @ObservationIgnored private var undo = Undo()
+    private struct Undo {
+        /// The calendar event Add made (Live).
+        var event: String?
+        /// The task Confirm ticked.
+        var task: String?
+    }
+    @ObservationIgnored private var demoDayStart: DayStart?
+    /// The vault the selection, the filters and Undo belong to.
+    @ObservationIgnored private var shownVault: String?
 
     init(prefs: Preferences? = nil, isSnapshot: Bool = false, demoVault: URL = DemoVault.url, calendar: CalendarSource? = nil) {
         self.prefs = prefs ?? Preferences(defaults: nil)
@@ -224,18 +234,23 @@ final class Store {
     /// Everything derived from the vault at `now`, with the day's starting point for the tide: the first look
     /// of the day records what is open; later looks count today's ticks against it.
     private func derive(_ data: VaultData, now: Date) -> Derived {
-        var derived = Derived(data: data, now: now)
-        let day = derived.cal.isoDay(now)
-        var start = prefs.dayStart
-        if start?.day != day {
-            start = DayStart(day: day, key: derived.paceNow.key, open: derived.paceNow.open)
-        } else if let known = start, derived.open(forPace: known.key) > known.open {
+        let fresh = Derived(data: data, now: now)
+        let day = fresh.cal.isoDay(now)
+        // Demo keeps its own: a visit there must not move the starting point of the day in the live vault.
+        var start = mode == .live ? prefs.dayStart : demoDayStart
+        let open = start.map { fresh.open(forPace: $0.key) } ?? []
+        if let known = start, known.day == day, known.groups.count == open.count {
             // Items were added during the day: the day's start grows with them.
-            start?.open = derived.open(forPace: known.key)
+            start?.groups = zip(known.groups, open).map(max)
+        } else {
+            start = DayStart(day: day, key: fresh.paceNow.key, groups: fresh.paceNow.groups)
         }
-        if start != prefs.dayStart { prefs.dayStart = start }
-        derived.dayStart = start.map { Derived.Pace(key: $0.key, open: $0.open) }
-        return derived
+        if mode == .live {
+            if start != prefs.dayStart { prefs.dayStart = start }
+        } else {
+            demoDayStart = start
+        }
+        return Derived(data: data, now: now, dayStart: start.map { Derived.Pace(key: $0.key, groups: $0.groups) })
     }
 
     /// Movement is on: not in snapshots, and not when switched off in Customise.
@@ -255,6 +270,23 @@ final class Store {
     }
 
     // MARK: Selection
+
+    /// Goes up when a text field lets go of the keyboard, so that Space, Return and Esc work on the page again.
+    private(set) var keysReturned = 0
+    func returnKeys() { keysReturned += 1 }
+
+    /// What the search finds, on the tabs that are shown.
+    var hits: [Derived.SearchHit] {
+        let tabs = visibleTabs
+        return d.search(query, scope: searchScope).filter { tabs.contains($0.tab) }
+    }
+
+    /// A search result: its tab, with the item open.
+    func go(to hit: Derived.SearchHit) {
+        query = ""
+        tab = hit.tab
+        open(hit.item)
+    }
 
     func open(_ item: DeskItem) { open(item, by: NSApp?.currentEvent) }
 
