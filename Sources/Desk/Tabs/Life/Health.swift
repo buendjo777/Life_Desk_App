@@ -1,27 +1,16 @@
 import SwiftUI
 
-/// The three Health stat cards: sessions, time and distance this week.
+/// Sessions and distance this week. The time is on the gauge.
 struct HealthStat: View {
-    enum Kind: String { case sessions, time, distance }
+    enum Kind: String { case sessions, distance }
     @Environment(Store.self) private var store
     let kind: Kind
 
     var body: some View {
         let d = store.d
         switch kind {
-        case .sessions:
-            StatCard(title: "Sessions", subtitle: "This week", accent: .good) {
-                Figure(String(d.weekActivities.count), caption: "W\(d.cal.weekNumber(d.now))")
-            }
-        case .time:
-            let (hours, minutes) = Derived.hoursMinutes(d.weekSeconds)
-            StatCard(title: "Time", subtitle: "This week", accent: .good) {
-                Figure(parts: [.init(text: String(hours)), .init(text: "h", unit: true), .init(text: String(format: " %02d", minutes))], caption: "Moving time")
-            }
-        case .distance:
-            StatCard(title: "Distance", subtitle: "This week", accent: .good) {
-                Figure(Derived.kilometres(d.weekMetres), unit: "km", caption: "Run, ride, swim")
-            }
+        case .sessions: Readout(title: "Sessions", note: "Week \(d.cal.weekNumber(d.now))", value: [.init(text: String(d.weekActivities.count))])
+        case .distance: Readout(title: "Distance", note: "Run, ride, swim", value: [.init(text: Derived.kilometres(d.weekMetres)), .init(text: "km", unit: true)])
         }
     }
 }
@@ -44,13 +33,13 @@ struct StreakGrid: View {
                     ForEach(days) { day in
                         VStack(spacing: t.sp4) {
                             RoundedRectangle(cornerRadius: t.radiusSmall + t.sp2)
-                                .fill(day.trained ? t.good : t.line)
+                                .fill(day.trained ? t.ink : t.inkFaint)
                                 .opacity(day.future ? t.pastOpacity : 1)
                                 .frame(maxWidth: t.streakCell)
                                 .frame(height: t.streakCell)
                                 .overlay {
                                     if day.trained {
-                                        Image(systemName: "checkmark").font(.system(size: t.symbolSmall, weight: .bold)).foregroundStyle(t.onAccent)
+                                        Image(systemName: "checkmark").font(.system(size: t.symbolSmall, weight: .bold)).foregroundStyle(t.onSelection)
                                     }
                                 }
                             Text(verbatim: day.letter).style(\.micro, day.isToday ? \.focus : \.inkMuted)
@@ -89,7 +78,7 @@ struct WeekBarsCard: View {
                             VStack(spacing: t.sp4) {
                                 Text(verbatim: String(format: "%.1f", Double(bar.seconds) / 3600)).style(\.micro, bar.isCurrent ? \.ink : \.inkMuted)
                                 RoundedRectangle(cornerRadius: t.radiusSmall)
-                                    .fill(bar.isCurrent ? t.goodDeep : t.good)
+                                    .fill(bar.isCurrent ? t.focus : t.ink.opacity(t.dimInk))
                                     .frame(height: max(t.sp2, CGFloat(bar.seconds) / CGFloat(top) * room))
                                 Text(verbatim: "W\(d.cal.weekNumber(bar.start))").style(\.micro, bar.isCurrent ? \.ink : \.inkMuted)
                             }
@@ -116,7 +105,7 @@ struct ActivityList: View {
         let d = store.d
         let rows = d.activityList
         let shown = expanded ? rows.count : min(rows.count, t.listRows - 1)
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Activities", subtitle: "Last \(Derived.healthWeeks) weeks")
             if rows.isEmpty { EmptyState(line: "No activities exported yet.", hint: d.data.hint(VaultData.stravaFile)) }
             ForEach(rows.prefix(shown)) { activity in

@@ -8,14 +8,8 @@ struct ProjectColumn: View {
 
     var body: some View {
         let projects = store.d.projects(status)
-        VStack(alignment: .leading, spacing: t.sp8) {
-            HStack(spacing: t.sp8) {
-                Text(verbatim: status.title).style(\.cardTitle, \.ink)
-                Chip(text: String(projects.count), accent: status.accent)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, t.sp4)
-            .padding(.bottom, t.sp4)
+        VStack(alignment: .leading, spacing: t.rowGap) {
+            SectionHeader(title: status.title, subtitle: String(projects.count))
             if projects.isEmpty {
                 EmptyState(line: "Nothing \(status == .idea ? "here" : status.rawValue).")
             }
@@ -30,7 +24,7 @@ struct ProjectColumn: View {
 extension ProjectStatus {
     var accent: Accent {
         switch self {
-        case .active: .focus
+        case .active: .deep
         case .waiting: .caution
         case .frozen: .info
         case .idea: .good
@@ -42,6 +36,7 @@ struct ProjectCard: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     let project: Project
+    @State private var hovering = false
 
     var body: some View {
         let d = store.d
@@ -49,10 +44,10 @@ struct ProjectCard: View {
         let progress = Derived.progress(project.items)
         VStack(alignment: .leading, spacing: t.sp6) {
             Text(verbatim: project.title)
-                .style(\.rowTitle, selected ? \.onAccent : \.ink)
+                .style(\.rowTitle, selected ? \.onSelection : \.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: project.next)
-                .style(\.small, selected ? \.onAccent : \.inkMuted)
+                .style(\.small, selected ? \.onSelection : \.inkMuted)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: t.sp4)
@@ -64,19 +59,22 @@ struct ProjectCard: View {
                 }
                 Spacer(minLength: 0)
                 if progress.total > 0 {
-                    Text(verbatim: progress.text).style(\.micro, selected ? \.onAccent : \.inkMuted)
+                    Text(verbatim: progress.text).style(\.micro, selected ? \.onSelection : \.inkMuted)
                 }
             }
             if progress.total > 0 {
                 ProgressBar(value: progress.fraction, accent: project.status.accent, onCard: selected)
             }
         }
-        .padding(t.sp12 + t.sp2)
+        .padding(.vertical, t.sp12)
         .frame(maxWidth: .infinity, minHeight: t.boardCardMin, alignment: .topLeading)
         .fixedSize(horizontal: false, vertical: true)
-        .background(selected ? t.selection : t.surface, in: RoundedRectangle(cornerRadius: t.radiusRow))
-        .overlay(RoundedRectangle(cornerRadius: t.radiusRow).strokeBorder(selected ? t.focus : .clear, lineWidth: t.hairline))
-        .contentShape(RoundedRectangle(cornerRadius: t.radiusRow))
+        .background { RowPlate(selected: selected, hovering: hovering || store.pointed == project.path) }
+        .contentShape(Rectangle())
+        .onHover {
+            hovering = $0
+            store.point(project.path, $0)
+        }
         .onTapGesture { store.open(.project(project.path)) }
         .accessibilityAction { store.open(.project(project.path)) }
         .deskAnimation(selected)

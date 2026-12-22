@@ -215,19 +215,17 @@ extension Derived {
 
     private var tasksDueToday: [TaskItem] { data.tasks.filter { $0.due.map { cal.isSameDay($0, today) } == true } }
 
-    /// Today's work done, 0…1: study items against today's quota, plus the tasks due today.
-    var dayTide: Double {
-        let total = studyQuota + tasksDueToday.count
-        guard total > 0 else { return 0 }
-        return min(1, Double(min(studyDoneToday, studyQuota) + tasksDueToday.filter(\.done).count) / Double(total))
+    /// Today's work: study items against today's share, plus the tasks due today.
+    var dayWork: Progress {
+        let tasks = tasksDueToday
+        return Progress(done: min(studyDoneToday, studyQuota) + tasks.filter(\.done).count, total: studyQuota + tasks.count)
     }
 
     /// "3 of 9 done today", or `nil` when today asks for nothing.
-    var dayTideText: String? {
-        let total = studyQuota + tasksDueToday.count
-        guard total > 0 else { return nil }
-        let done = min(studyDoneToday, studyQuota) + tasksDueToday.filter(\.done).count
-        return done >= total ? "Today's work is done." : "\(done) of \(total) done today"
+    var dayWorkText: String? {
+        let work = dayWork
+        guard work.total > 0 else { return nil }
+        return work.done >= work.total ? "Today's work is done" : "\(work.done) of \(work.total) done today"
     }
 
     /// A deadline within two days: the backdrop drifts faster.

@@ -11,7 +11,7 @@ struct TodayList: View {
 
     var body: some View {
         let d = store.d
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Today's list") {
                 CountedTabs(items: [
                     .init(id: ListTab.focus, title: "Focus", count: d.focus.count),
@@ -19,7 +19,6 @@ struct TodayList: View {
                     .init(id: ListTab.leftovers, title: "Leftovers", count: d.leftovers.count),
                 ], selection: $tab)
             }
-            .padding(.bottom, t.sp2)
             switch tab {
             case .focus: focusRows(d)
             case .due: taskRows(d.dueList, d, empty: "Nothing else is due today.")
@@ -115,7 +114,7 @@ struct EmailList: View {
         let d = store.d
         let rows = tag.map(d.emails) ?? d.emails
         let shown = expanded ? rows.count : min(rows.count, t.todayRows)
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Important emails") {
                 CountedTabs(items: [
                     .init(id: Derived.EmailTag?.none, title: "All", count: d.emails.count),
@@ -123,7 +122,6 @@ struct EmailList: View {
                     .init(id: Derived.EmailTag?.some(.deadline), title: "Deadline", count: d.emails(.deadline).count),
                 ], selection: $tag)
             }
-            .padding(.bottom, t.sp2)
             if rows.isEmpty {
                 EmptyState(line: "No important email in the last scan.", hint: d.data.hint(VaultData.snapshotFile))
             }
@@ -162,9 +160,9 @@ struct EmailRow: View {
                 } label: {
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: t.symbolSmall, weight: .bold))
-                        .foregroundStyle(selected ? t.onAccent : t.ink)
+                        .foregroundStyle(selected ? t.onSelection : t.ink)
                         .frame(width: t.sp24, height: t.sp24)
-                        .background(selected ? t.onAccent.opacity(t.onAccentWash) : t.tint(.info), in: Circle())
+                        .background(selected ? t.onSelection.opacity(t.onAccentWash) : t.raised, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .help("Open in Gmail")
@@ -181,7 +179,7 @@ struct EmailRow: View {
 extension Derived.EmailTag {
     var accent: Accent {
         switch self {
-        case .needsReply: .focus
+        case .needsReply: .deep
         case .deadline: .caution
         case .fyi: .neutral
         }
@@ -196,7 +194,7 @@ struct DraftList: View {
     var body: some View {
         let d = store.d
         if !d.examMode {
-            VStack(alignment: .leading, spacing: t.sp8) {
+            VStack(alignment: .leading, spacing: t.rowGap) {
                 SectionHeader(title: "Drafts", subtitle: "Nothing is sent automatically")
                 if d.draftRows.isEmpty {
                     EmptyState(line: "No drafts waiting for review.")
@@ -222,7 +220,7 @@ struct WaitingList: View {
     var body: some View {
         let d = store.d
         if !d.examMode {
-            VStack(alignment: .leading, spacing: t.sp8) {
+            VStack(alignment: .leading, spacing: t.rowGap) {
                 SectionHeader(title: "Waiting", subtitle: "On someone else")
                 if d.waiting.isEmpty {
                     EmptyState(line: "Not waiting on anyone.")

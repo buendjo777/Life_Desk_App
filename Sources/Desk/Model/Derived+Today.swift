@@ -9,24 +9,6 @@ extension Derived {
         return deadlines.filter { seen.insert("\($0.short)|\(cal.isoDay($0.date))").inserted }
     }
 
-    // MARK: Deadline runway
-
-    static let runwayDays = 90
-
-    struct RunwayPoint: Identifiable {
-        let id: String
-        /// 0…1 along the runway.
-        let fraction: Double
-        /// The three nearest deadlines are drawn solid.
-        let near: Bool
-    }
-
-    var runway: [RunwayPoint] {
-        deadlines.filter { $0.daysLeft <= Self.runwayDays }.enumerated().map { index, deadline in
-            RunwayPoint(id: deadline.id, fraction: Double(deadline.daysLeft) / Double(Self.runwayDays), near: index < 3)
-        }
-    }
-
     // MARK: Day strip, 07:00–22:00
 
     static let stripStart = 7.0
@@ -38,28 +20,22 @@ extension Derived {
         /// 0…1 along the strip.
         let start: Double
         let end: Double
-        let past: Bool
     }
 
     static func stripFraction(_ hours: Double) -> Double {
         min(1, max(0, (hours - stripStart) / (stripEnd - stripStart)))
     }
 
-    var stripBlocks: [StripBlock] {
-        let tomorrow = cal.add(days: 1, to: today)
-        return events(on: today).filter { !$0.allDay }.compactMap { event in
-            // An event may begin yesterday or end tomorrow: only today's part is drawn.
-            let start = event.start <= today ? 0 : Self.stripFraction(cal.hours(event.start))
-            let end = event.end >= tomorrow ? 1 : Self.stripFraction(cal.hours(event.end))
+    /// The timed events of a day as parts of the strip.
+    func stripBlocks(on day: Date) -> [StripBlock] {
+        let first = cal.startOfDay(day), last = cal.add(days: 1, to: first)
+        return events(on: day).filter { !$0.allDay }.compactMap { event in
+            // An event may begin the day before or end the day after: only this day's part is drawn.
+            let start = event.start <= first ? 0 : Self.stripFraction(cal.hours(event.start))
+            let end = event.end >= last ? 1 : Self.stripFraction(cal.hours(event.end))
             guard end > start else { return nil }
-            return StripBlock(id: event.id, start: start, end: end, past: event.end <= now)
+            return StripBlock(id: event.id, start: start, end: end)
         }
-    }
-
-    /// Where "now" sits on the strip; `nil` outside 07:00–22:00.
-    var nowFraction: Double? {
-        let hours = cal.hours(now)
-        return (Self.stripStart...Self.stripEnd).contains(hours) ? Self.stripFraction(hours) : nil
     }
 
     // MARK: Inbox

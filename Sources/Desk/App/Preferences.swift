@@ -42,10 +42,8 @@ final class Preferences {
     var density: Density { didSet { defaults?.set(density.rawValue, forKey: "density") } }
     var appearance: Appearance { didSet { defaults?.set(appearance.rawValue, forKey: "appearance") } }
     var palette: Palette { didSet { defaults?.set(palette.rawValue, forKey: "palette") } }
-    /// The living backdrop, hover lift, entrances and sparks. Reduce Motion switches them off as well.
+    /// The needle's swing, the light on the gauge and the sparks. Reduce Motion switches them off as well.
     var motion: Bool { didSet { defaults?.set(motion, forKey: "motion") } }
-    /// The sidebar shows icons only and opens under the pointer.
-    var slimSidebar: Bool { didSet { defaults?.set(slimSidebar, forKey: "slimSidebar") } }
     /// The Welcome screen has been answered. It is shown once, and only where no vault exists yet.
     var onboarded: Bool { didSet { defaults?.set(onboarded, forKey: "onboarded") } }
     /// Tabs switched off in Setup or Customise (their raw values). Today can never be here.
@@ -68,7 +66,6 @@ final class Preferences {
         palette = defaults?.string(forKey: "palette").flatMap(Palette.init) ?? .ember
         // Without stored preferences (tests, snapshots) nothing moves: clicks land where the layout says.
         motion = defaults.map { $0.object(forKey: "motion") as? Bool ?? true } ?? false
-        slimSidebar = defaults.map { $0.object(forKey: "slimSidebar") as? Bool ?? true } ?? false
         onboarded = defaults.map { $0.bool(forKey: "onboarded") } ?? true
         hiddenTabs = Set(defaults?.stringArray(forKey: "hiddenTabs") ?? [])
         wantsCalendar = defaults.map { $0.object(forKey: "wantsCalendar") as? Bool ?? true } ?? true

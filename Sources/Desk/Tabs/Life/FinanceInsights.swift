@@ -54,7 +54,8 @@ private struct ShareBar: View {
 
 // MARK: 1. Categories
 
-/// Where the money goes, by category, against a usual month. A row opens to show its places.
+/// Where the money goes, by category, against a usual month. A row opens to show its places; a row and its part
+/// of the gauge light up together.
 struct CategoryCard: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -64,95 +65,58 @@ struct CategoryCard: View {
     var body: some View {
         let d = store.d
         let rows = d.categorySpend(period)
-        let total = rows.map(\.spent).reduce(0, +)
         let top = max(rows.first?.spent ?? 1, 1)
-        SurfaceCard {
-            VStack(alignment: .leading, spacing: t.sp12) {
-                HStack {
-                    Text(verbatim: "By category").style(\.cardTitle, \.ink)
-                    Spacer()
-                    CountedTabs(items: Derived.SpendPeriod.allCases.map { .init(id: $0, title: $0.title) }, selection: $period)
-                }
-                if rows.isEmpty { EmptyState(line: "No spending in this period.") }
-                HStack(alignment: .top, spacing: t.sp20) {
-                    Donut(slices: rows.map { (t.hue($0.category.hue), $0.spent) }, caption: period.title, value: d.money(total.rounded()))
-                        .frame(width: t.chartHeight + t.sp24, height: t.chartHeight + t.sp24)
-                    VStack(spacing: t.sp4) {
-                        ForEach(rows) { row in
-                            categoryRow(row, top: top, d: d)
-                        }
-                    }
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title: "By category") {
+                CountedTabs(items: Derived.SpendPeriod.allCases.map { .init(id: $0, title: $0.title) }, selection: $period)
             }
+            if rows.isEmpty { EmptyState(line: "No spending in this period.") }
+            ForEach(rows) { row in categoryRow(row, top: top, d: d) }
         }
     }
 
     @ViewBuilder private func categoryRow(_ row: Derived.CategorySpend, top: Double, d: Derived) -> some View {
-        let color = t.hue(row.category.hue)
         let change = d.change(row, period)
-        VStack(spacing: t.sp4) {
+        let id = Derived.pointID(row.category)
+        VStack(spacing: 0) {
             Button {
                 open = open == row.category ? nil : row.category
             } label: {
                 HStack(spacing: t.sp10) {
-                    Badge(content: .symbol(row.category.symbol), small: true, hue: color)
-                    Text(verbatim: row.category.title).style(\.rowTitle, \.ink).frame(width: t.financeLabel, alignment: .leading)
-                    ShareBar(share: row.spent / top, color: color)
-                    Text(verbatim: d.money(row.spent.rounded())).style(\.bodyStrong, \.ink).frame(width: t.financeAmount, alignment: .trailing)
-                    if let change, abs(change) >= 0.05 {
-                        Chip(text: change >= 1 ? "\(Parse.number(((change + 1) * 10).rounded() / 10))×" : (change > 0 ? "+" : "−") + "\(Int(abs(change * 100).rounded()))%", accent: change > 0.15 ? .alert : change < -0.15 ? .good : .neutral)
-                            .frame(width: t.financeChange, alignment: .trailing)
-                    } else {
-                        // Nothing to compare with: new this month, or the bank history is still too short to say.
-                        Text(verbatim: change != nil ? "usual" : d.fullMonths.isEmpty ? "" : "new")
-                            .style(\.small, \.inkMuted).frame(width: t.financeChange, alignment: .trailing)
-                    }
+                    Badge(content: .symbol(row.category.symbol), small: true)
+                    Text(verbatim: row.category.title).style(\.rowTitle, \.ink).lineLimit(1).frame(width: t.financeLabel, alignment: .leading)
+                    ShareBar(share: row.spent / top, color: t.ink)
+                    FigureText(parts: Derived.moneyParts(d.money(row.spent.rounded())), style: \.rowFigure).foregroundStyle(t.ink).frame(width: t.financeAmount, alignment: .trailing)
+                    Text(verbatim: changeText(change, d)).style(\.small, (change ?? 0) > 0.15 ? \.alert : \.inkMuted).monospacedDigit()
+                        .frame(width: t.financeChange, alignment: .trailing)
                 }
+                .frame(height: t.sp32 + t.sp2)
+                .background { RowPlate(hovering: store.pointed == id) }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .onHover { store.point(id, $0) }
             .accessibilityLabel(Text(verbatim: "\(row.category.title): \(d.money(row.spent)). Show its places"))
             if open == row.category {
                 ForEach(d.places(in: row.category, period).prefix(5)) { place in
                     HStack {
                         Text(verbatim: place.key).style(\.small, \.ink).lineLimit(1)
                         Spacer()
-                        Text(verbatim: "\(Derived.plural(place.payments, "payment")) · \(d.money(place.spent))").style(\.small, \.inkMuted)
+                        Text(verbatim: "\(Derived.plural(place.payments, "payment")), \(d.money(place.spent))").style(\.small, \.inkMuted)
                     }
-                    .padding(.leading, t.sp32)
+                    .padding(.leading, t.badgeSmall + t.sp10)
+                    .padding(.vertical, t.sp4)
                 }
             }
         }
     }
-}
 
-/// A ring of coloured slices with a figure in the middle.
-private struct Donut: View {
-    @Environment(\.theme) private var t
-    let slices: [(Color, Double)]
-    let caption: String
-    let value: String
-
-    var body: some View {
-        let total = max(slices.map(\.1).reduce(0, +), 1)
-        ZStack {
-            Circle().stroke(t.line, lineWidth: t.sp20)
-            ForEach(Array(slices.enumerated()), id: \.offset) { index, slice in
-                let start = slices.prefix(index).map(\.1).reduce(0, +) / total
-                Circle()
-                    .trim(from: start, to: start + slice.1 / total)
-                    .stroke(slice.0, style: StrokeStyle(lineWidth: t.sp20, lineCap: .butt))
-                    .rotationEffect(.degrees(-90))
-            }
-            VStack(spacing: t.sp2) {
-                Text(verbatim: caption).style(\.small, \.inkMuted)
-                Text(verbatim: value).style(\.cardTitle, \.ink).lineLimit(1).minimumScaleFactor(t.tightScale)
-            }
-            .padding(t.sp24)
-        }
-        .padding(t.sp10)
-        .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: "\(caption): \(value)"))
+    /// Against a usual month: "+20%", "3×". Nothing to compare with: "new" this month, or blank while the history is too short.
+    private func changeText(_ change: Double?, _ d: Derived) -> String {
+        guard let change else { return d.fullMonths.isEmpty ? "" : "new" }
+        if abs(change) < 0.05 { return "usual" }
+        if change >= 1 { return "\(Parse.number(((change + 1) * 10).rounded() / 10))×" }
+        return (change > 0 ? "+" : "−") + "\(Int(abs(change * 100).rounded()))%"
     }
 }
 
@@ -165,7 +129,7 @@ struct InsightGrid: View {
 
     var body: some View {
         let items = store.d.insights
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Insights", subtitle: "What stands out") { EmptyView() }
             if items.isEmpty { EmptyState(line: "Not enough history yet.") }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: t.sp12), GridItem(.flexible())], spacing: t.sp12) {
@@ -197,7 +161,7 @@ struct FixedCosts: View {
     var body: some View {
         let d = store.d
         let items = d.fixedCosts
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Fixed costs", subtitle: "Every month") { EmptyView() }
             HStack(spacing: t.sp8) {
                 MiniFigure(label: "Each month", value: d.money(d.fixedTotal.rounded()))
@@ -230,7 +194,7 @@ struct Budgets: View {
     var body: some View {
         let d = store.d
         let pace = d.monthPace
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Budgets", subtitle: "Marker: today") { EmptyView() }
             if d.budgets.isEmpty { EmptyState(line: "No usual months yet.") }
             ForEach(d.budgets) { budget in
@@ -381,7 +345,7 @@ struct TripsCard: View {
         let year = d.tripsThisYear
         let next = trips.last { $0.upcoming }
         let shown = expanded ? trips : Array(trips.prefix(3))
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Trips", subtitle: "From your calendar") { EmptyView() }
             HStack(spacing: t.sp8) {
                 MiniFigure(label: "Trips this year", value: String(year.count))

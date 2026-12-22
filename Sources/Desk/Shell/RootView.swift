@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The three-part layout: floating sidebar, content column, right rail or inspector.
+/// The window: the bar, the page under it, and what floats over them (inspector, Customise, search, Welcome).
 struct RootView: View {
     @Environment(Store.self) private var store
     @Environment(\.colorScheme) private var scheme
@@ -10,22 +10,19 @@ struct RootView: View {
 
     var body: some View {
         let t = Theme(scheme: scheme, density: store.prefs.density, palette: store.prefs.palette,
-                      solid: reduceTransparency || contrast == .increased)
-        // The content keeps clear of the sidebar's resting width; a slim sidebar opens over it without moving it.
-        ZStack(alignment: .topLeading) {
-            TabHost()
-                .padding(.leading, (store.prefs.slimSidebar ? t.sidebarSlim : t.sidebarWidth) + t.sidebarInset + t.columnGap)
-                .padding(.trailing, t.columnGap)
-                .padding(.top, t.columnGap)
-            Sidebar().padding(t.sidebarInset)
-            if store.showCustomise {
-                CustomiseView()
-                    .padding(t.sidebarInset)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                      solid: reduceTransparency || contrast == .increased, look: .instrument)
+        VStack(spacing: 0) {
+            TopBar()
+            if let banner = store.banner {
+                BannerView(message: banner).padding(.horizontal, t.sp12).padding(.bottom, t.sp8)
             }
+            TabHost()
         }
-        .deskAnimation(store.showCustomise)
+        .overlay { SidePanels() }
+        .overlay {
+            if store.showSearch { SearchPanel().transition(.opacity) }
+        }
+        .deskAnimation(store.showSearch)
         // Under the Welcome screen the desk cannot be used, so the keyboard and VoiceOver skip it too.
         .disabled(store.showWelcome)
         .accessibilityHidden(store.showWelcome)
@@ -34,14 +31,8 @@ struct RootView: View {
         }
         .deskAnimation(store.showWelcome)
         .background { Backdrop() }
-        .background(t.canvas)
         .background {
-            if !store.isSnapshot {
-                WindowChrome(
-                    origin: CGPoint(x: t.sidebarInset + t.sidebarPadding, y: t.sidebarInset + t.sp16 + t.sp2),
-                    spacing: t.lightGap - t.sp2
-                )
-            }
+            if !store.isSnapshot { WindowChrome(start: t.barLights, height: t.barHeight, spacing: t.lightGap - t.sp2) }
         }
         .ignoresSafeArea()
         .environment(\.theme, t)
@@ -76,6 +67,11 @@ struct RootView: View {
             }
         }
         .onKeyPress(.escape) {
+            if store.showSearch {
+                store.query = ""
+                store.showSearch = false
+                return .handled
+            }
             if store.showCustomise {
                 store.showCustomise = false
                 return .handled
@@ -96,77 +92,30 @@ struct RootView: View {
     }
 }
 
-/// The top bar, then the selected tab's main column and rail, with the inspector sliding over the rail.
-struct TabHost: View {
+/// The inspector and Customise: they float over the page's right edge.
+private struct SidePanels: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let prefs = store.prefs.layouts[store.tab.rawValue]
-        let main = TabLayout.arranged(store.tab, .main, prefs: prefs).filter { store.d.shows($0.id) }
-        let rail = TabLayout.arranged(store.tab, .rail, prefs: prefs).filter { store.d.shows($0.id) }
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: t.columnGap) {
-                SearchBar()
-                RailTop()
-            }
-            .zIndex(1)
-            .overlay(alignment: .topLeading) {
-                if !store.query.isEmpty {
-                    SearchResults()
-                        .padding(.trailing, t.railWidth + t.columnGap)
-                        .offset(y: t.searchHeight + t.sp8)
+        GeometryReader { proxy in
+            ZStack(alignment: .topTrailing) {
+                Color.clear
+                if let item = store.inspector {
+                    Inspector(item: item)
+                        .frame(width: t.inspectorWidth)
+                        .transition(growing(in: proxy.frame(in: .global)))
+                }
+                if store.showCustomise {
+                    CustomiseView().transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
-            if let banner = store.banner {
-                BannerView(message: banner).padding(.top, t.sp12)
-            }
-            HStack(alignment: .top, spacing: t.columnGap) {
-                Scroller {
-                    VStack(alignment: .leading, spacing: t.sp20 + t.sp2) {
-                        TabHeader().entrance(0)
-                        if let empty = store.d.emptyState(for: store.tab) {
-                            EmptyState(line: empty.line, hint: empty.hint)
-                        } else {
-                            SectionFlow(sections: main)
-                        }
-                    }
-                    .padding(.top, t.sp8)
-                    .padding(.bottom, t.columnGap)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    // A new identity per tab: the sections make their entrance again.
-                    .id(store.tab)
-                }
-                if !rail.isEmpty {
-                    Scroller {
-                        VStack(alignment: .leading, spacing: t.sp12 + t.sp2) {
-                            ForEach(Array(rail.enumerated()), id: \.element.id) { index, section in
-                                section.view.entrance(index + 2)
-                            }
-                        }
-                        .id(store.tab)
-                        .padding(.bottom, t.columnGap)
-                    }
-                    .frame(width: t.railWidth)
-                }
-            }
-            .padding(.top, t.sp20 + t.sp2)
-            .overlay {
-                GeometryReader { proxy in
-                    if let item = store.inspector {
-                        Inspector(item: item)
-                            .frame(width: t.railWidth)
-                            .padding(.top, t.sp20 + t.sp2)
-                            .padding(.bottom, t.columnGap)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                            .transition(growing(in: proxy.frame(in: .global)))
-                    }
-                }
-            }
-            .animation(reduceMotion ? nil : .spring(response: t.growResponse, dampingFraction: t.growDamping), value: store.inspector)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.top, t.barHeight)
+        .padding([.trailing, .bottom], t.sp12)
+        .animation(reduceMotion ? nil : .spring(response: t.growResponse, dampingFraction: t.growDamping), value: store.inspector)
+        .deskAnimation(store.showCustomise)
     }
 
     /// The inspector grows out of the row that was clicked; opened from the keyboard, it slides in from the side.
@@ -180,30 +129,101 @@ struct TabHost: View {
     }
 }
 
-/// The greeting on Today; the tab title and a summary sentence elsewhere.
+/// The page's columns in a window of a given size: the gauge in the middle with an equal side on each hand,
+/// and under them the main column with the rail below the right side. A narrow page has two columns instead of three.
+struct PageGrid: Equatable {
+    let content: CGFloat
+    let gauge: CGFloat
+    let wide: Bool
+    /// The left of the gauge, and the rail (which is also the right of the gauge on a wide page).
+    let left: CGFloat
+    let rail: CGFloat
+
+    init(_ window: CGSize, _ t: Theme) {
+        content = min(t.pageMax, max(0, window.width - 2 * t.margin))
+        gauge = min(t.gaugeMax, max(t.gaugeMin, ((window.height + t.barHeight) * t.gaugeShare).rounded()))
+        wide = window.width >= t.narrowPage
+        let side = (content - gauge - 2 * t.gutter) / 2
+        left = max(0, wide ? side : content - gauge - t.gutter)
+        rail = max(0, wide ? side : ((content - t.gutter) * 0.42).rounded())
+    }
+}
+
+/// The page: the title and the gauge with a list on each hand, then the tab's other sections. It scrolls as one.
+struct TabHost: View {
+    @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
+    private static let top = "top"
+
+    var body: some View {
+        GeometryReader { window in
+            let grid = PageGrid(window.size, t)
+            ScrollViewReader { scroll in
+                Scroller {
+                    page(grid)
+                        .frame(width: grid.content, alignment: .leading)
+                        .padding(.top, t.sp20)
+                        .padding(.bottom, t.margin)
+                        .frame(maxWidth: .infinity)
+                        .id(Self.top)
+                }
+                // The page goes under the bar with a soft edge.
+                .mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: t.sp12); Color.black } }
+                .onChange(of: store.tab) { scroll.scrollTo(Self.top, anchor: .top) }
+            }
+        }
+    }
+
+    private func sections(_ slot: DeskSection.Slot) -> [DeskSection] {
+        TabLayout.arranged(store.tab, slot, prefs: store.prefs.layouts[store.tab.rawValue]).filter { store.d.shows($0.id) }
+    }
+
+    private func page(_ grid: PageGrid) -> some View {
+        let empty = store.d.emptyState(for: store.tab)
+        let reading = empty == nil && !sections(.gauge).isEmpty ? store.d.reading(for: store.tab, day: store.selectedDay) : nil
+        let side = empty == nil ? sections(.side) : [], rail = empty == nil ? sections(.rail) : []
+        // Without a third column, what stood on the right of the gauge leads the rail.
+        let right = grid.wide ? rail : side + rail
+        return VStack(alignment: .leading, spacing: t.sectionGap) {
+            HStack(alignment: .top, spacing: t.gutter) {
+                VStack(alignment: .leading, spacing: t.sp20) {
+                    TabHeader()
+                    if empty == nil { column(sections(.lead), spacing: 0) }
+                }
+                .frame(width: reading == nil ? nil : grid.left, alignment: .topLeading)
+                .frame(maxWidth: reading == nil ? .infinity : nil, alignment: .topLeading)
+                if let reading { GaugeView(reading: reading, size: grid.gauge) }
+                if grid.wide, !side.isEmpty { column(side, spacing: t.sectionGap).frame(width: grid.rail) }
+            }
+            if let empty {
+                EmptyState(line: empty.line, hint: empty.hint)
+            } else {
+                HStack(alignment: .top, spacing: t.gutter) {
+                    SectionFlow(sections: sections(.main))
+                    if !right.isEmpty { column(right, spacing: t.sectionGap).frame(width: grid.rail) }
+                }
+            }
+        }
+    }
+
+    private func column(_ sections: [DeskSection], spacing: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: spacing) { ForEach(sections) { $0.view } }
+    }
+}
+
+/// The greeting on Today, the tab's name elsewhere, and a sentence that sums the tab up.
 struct TabHeader: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
 
     var body: some View {
-        VStack(alignment: .leading, spacing: t.sp8) {
-            if store.tab == .today {
-                Text(verbatim: store.d.greeting).style(\.display, \.ink)
-            } else {
-                Text(verbatim: store.tab.title).style(\.title, \.ink)
-            }
+        VStack(alignment: .leading, spacing: t.sp12) {
+            Text(verbatim: store.tab == .today ? store.d.greeting : store.tab.title).style(\.display, \.ink)
+                .fixedSize(horizontal: false, vertical: true)
             PhraseText(phrases: store.d.summary(for: store.tab))
                 .lineSpacing(t.sp4)
                 .frame(maxWidth: t.summaryWidth, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-            if store.tab == .today, let tide = store.d.dayTideText {
-                // The tide in words: the same number the glow behind the window is drawn from.
-                HStack(spacing: t.sp10) {
-                    ProgressBar(value: store.d.dayTide, accent: .focus).frame(width: t.railWidth / 2)
-                    Text(verbatim: tide).style(\.small, \.inkMuted)
-                }
-                .padding(.top, t.sp4)
-            }
         }
     }
 }

@@ -41,69 +41,24 @@ struct FinishedExam: View {
     }
 }
 
-/// The hero card (caution): countdown and the overall progress ring.
-struct StudyHero: View {
+/// How far each part of the plan is: the line over a part fills as it gets done.
+struct StudyParts: View {
     @Environment(Store.self) private var store
-    @Environment(\.theme) private var t
 
     var body: some View {
         let d = store.d
-        StatCard(title: d.study?.exam ?? d.data.settings.exam?.title ?? "Exam", subtitle: d.examMode ? "Exam mode" : nil,
-                 accent: .caution, tall: true) {
-            HStack(alignment: .center, spacing: t.sp24) {
-                VStack(alignment: .leading, spacing: t.sp12) {
-                    if let days = d.examDaysLeft {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(alignment: .firstTextBaseline, spacing: t.sp4) {
-                                Text(verbatim: String(max(days, 0))).style(\.bigFigure)
-                                Text(verbatim: days == 1 ? "day" : "days").style(\.cardTitle)
-                            }
-                            if let date = d.examDate {
-                                Text(verbatim: d.examText(date, day: "EEE d MMM", separator: " · ")).style(\.caption).opacity(t.captionOpacity)
-                            }
-                        }
-                    }
-                    HStack(alignment: .top, spacing: t.sp20) {
-                        Figure(d.theoryProgress.text, caption: "Theory")
-                        Figure(d.problemsProgress.text, caption: "Problems")
-                        Figure(d.papersProgress.text, caption: "Papers")
-                        ForEach(d.extraCounts, id: \.caption) { count in
-                            Figure(count.progress.text, caption: count.caption)
-                        }
-                    }
-                }
-                Spacer(minLength: 0)
-                ProgressRing(value: d.studyProgress.fraction, label: d.studyProgress.percent, caption: "Overall")
-            }
+        VStack(spacing: 0) {
+            part("Theory", d.theoryProgress)
+            part("Problems", d.problemsProgress)
+            part("Past papers", d.papersProgress)
+            ForEach(d.extraCounts, id: \.caption) { part($0.caption, $0.progress) }
         }
     }
-}
 
-/// A ring in the card's ink with the value in the middle.
-struct ProgressRing: View {
-    @Environment(\.theme) private var t
-    let value: Double
-    let label: String
-    let caption: String
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(t.onAccent.opacity(t.onAccentWash + t.onAccentWash), lineWidth: t.ringLine)
-            FilledIn(max(0, min(1, value))) { shown in
-                Circle()
-                    .trim(from: 0, to: shown)
-                    .stroke(t.focus, style: StrokeStyle(lineWidth: t.ringLine, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            VStack(spacing: 0) {
-                Text(verbatim: label).style(\.figure)
-                Text(verbatim: caption).style(\.caption).opacity(t.captionOpacity)
-            }
+    @ViewBuilder private func part(_ title: String, _ progress: Derived.Progress) -> some View {
+        if progress.total > 0 {
+            Readout(title: title, value: [.init(text: String(progress.done)), .init(text: "of \(progress.total)", unit: true)], share: progress.fraction)
         }
-        .frame(width: t.ring, height: t.ring)
-        .padding(t.ringLine / 2)
-        .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: "\(caption) \(label)"))
     }
 }
 
@@ -161,7 +116,7 @@ struct StudyReview: View {
         let d = store.d
         if let path = d.data.settings.exam?.file, let review = d.study?.review, !review.isEmpty {
             let half = (review.count + 1) / 2
-            VStack(alignment: .leading, spacing: t.sp8) {
+            VStack(alignment: .leading, spacing: t.rowGap) {
                 SectionHeader(title: "Review", subtitle: "\(d.reviewProgress.text) solid · practise in the papers · not in the meter")
                 SurfaceCard {
                     HStack(alignment: .top, spacing: t.sp16) {
@@ -230,7 +185,7 @@ struct StudyLists: View {
         if let path = d.data.settings.exam?.file, let lists = d.study?.lists, !lists.isEmpty {
             VStack(alignment: .leading, spacing: t.sp16) {
                 ForEach(lists) { list in
-                    VStack(alignment: .leading, spacing: t.sp8) {
+                    VStack(alignment: .leading, spacing: t.rowGap) {
                         SectionHeader(title: list.title, subtitle: d.listSubtitle(list))
                         ForEach(Array(stride(from: 0, to: list.groups.count, by: 2)), id: \.self) { start in
                             HStack(alignment: .top, spacing: t.sp16) {
@@ -425,7 +380,7 @@ struct PaperList: View {
         let d = store.d
         let papers = d.study?.papers ?? []
         let shown = expanded ? papers.count : min(papers.count, t.listRows - 1)
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Past papers", subtitle: d.papersProgress.text + " done")
             if papers.isEmpty { EmptyState(line: "No past papers listed.", hint: "Add them under ## Past papers.") }
             if let path = d.data.settings.exam?.file {

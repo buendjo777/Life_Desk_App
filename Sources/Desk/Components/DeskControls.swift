@@ -13,8 +13,9 @@ struct MoreLine: View {
             action?()
         } label: {
             PhraseText(phrases: phrases, style: \.smallStrong)
-                .padding(.horizontal, t.sp4)
-                .padding(.vertical, t.sp2)
+                .padding(.vertical, t.sp12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background { RowPlate() }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -71,6 +72,58 @@ struct StatusMenu: View {
             .fixedSize()
             .help("Set the status")
             .accessibilityLabel(Text(verbatim: "Status: \(label). Change it"))
+        }
+    }
+}
+
+/// A line of a spec sheet: what it is and a note on the left, the figure on the right.
+struct Readout: View {
+    @Environment(\.theme) private var t
+    let title: String
+    var note: String?
+    let value: [Figure.Part]
+    /// 0…1: this much of the hairline above is lit.
+    var share: Double?
+    var selected = false
+    var action: (() -> Void)?
+
+    var body: some View {
+        ListRow(leading: .plain, title: title, subtitle: note, selected: selected, action: action) { selected in
+            FigureText(parts: value).foregroundStyle(selected ? t.onSelection : t.ink)
+        }
+        .overlay(alignment: .top) {
+            if let share {
+                GeometryReader { proxy in
+                    FilledIn(min(1, max(0, share))) { shown in Rectangle().fill(t.ink).frame(width: proxy.size.width * shown, height: t.stroke) }
+                }
+                .frame(height: t.stroke)
+            }
+        }
+    }
+}
+
+/// What comes next on the gauge's scale, nearest first. A row and its mark on the gauge light up together.
+struct SeasonList: View {
+    @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
+    let tab: Tab
+    let title: String
+
+    var body: some View {
+        let d = store.d
+        let dates = d.seasonDates(tab).filter { !$0.done }
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title: title)
+            if dates.isEmpty { EmptyState(line: "Nothing with a date ahead.") }
+            ForEach(dates.prefix(t.listRows - 1)) { item in
+                let days = d.cal.days(from: d.today, to: item.date)
+                ListRow(leading: .plain, title: item.title, subtitle: item.detail, selected: store.selection == item.opens, lit: store.pointed == item.id,
+                        action: { store.open(item.opens) }) { selected in
+                    FigureText(parts: [.init(text: String(days)), .init(text: days == 1 ? "day" : "days", unit: true)], style: \.rowFigure)
+                        .foregroundStyle(selected ? t.onSelection : t.ink)
+                }
+                .onHover { store.point(item.id, $0) }
+            }
         }
     }
 }

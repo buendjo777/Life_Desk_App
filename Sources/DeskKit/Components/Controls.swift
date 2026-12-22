@@ -17,6 +17,21 @@ public struct Chip: View {
     }
 
     public var body: some View {
+        if t.isInstrument { lamp } else { capsule }
+    }
+
+    /// The instrument look: a warning lamp and its word. Neutral states have no lamp.
+    private var lamp: some View {
+        HStack(spacing: t.sp6) {
+            if accent != .neutral, accent != .info {
+                Circle().fill(onAccent ? t.onSelection : t.fill(accent)).frame(width: t.sp6, height: t.sp6)
+            }
+            Text(verbatim: text).style(\.chip, onAccent ? \.onSelection : accent == .neutral || accent == .info ? \.inkMuted : \.ink).lineLimit(1)
+        }
+        .fixedSize()
+    }
+
+    private var capsule: some View {
         Text(verbatim: text)
             .style(\.chip, onAccent ? \.onAccent : \.ink)
             .lineLimit(1)
@@ -36,7 +51,11 @@ public struct DeskButtonStyle: ButtonStyle {
 
     public init(kind: Kind = .primary) { self.kind = kind }
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @ViewBuilder public func makeBody(configuration: Configuration) -> some View {
+        if t.isInstrument { PlateButton(configuration: configuration, primary: kind == .primary) } else { capsule(configuration) }
+    }
+
+    private func capsule(_ configuration: Configuration) -> some View {
         configuration.label
             .style(\.smallStrong, kind == .primary ? \.onPrimary : \.ink)
             .lineLimit(1)
@@ -46,6 +65,29 @@ public struct DeskButtonStyle: ButtonStyle {
             .overlay(Capsule().strokeBorder(kind == .primary ? .clear : t.line, lineWidth: t.hairline))
             .opacity(!isEnabled ? t.pastOpacity : configuration.isPressed ? t.captionOpacity : 1)
             .contentShape(Capsule())
+    }
+}
+
+/// The instrument look's button: a small plate. The main one is solid; the others light up under the pointer.
+private struct PlateButton: View {
+    @Environment(\.theme) private var t
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var hovering = false
+    let configuration: ButtonStyleConfiguration
+    let primary: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: t.radiusNav)
+        configuration.label
+            .style(\.smallStrong, primary ? \.onPrimary : \.ink)
+            .lineLimit(1)
+            .padding(.horizontal, t.sp12)
+            .padding(.vertical, t.sp6 + t.hairline)
+            .background(primary ? t.primary.opacity(hovering ? t.captionOpacity + t.onAccentWash : 1) : hovering ? t.line : t.raised, in: shape)
+            .opacity(!isEnabled ? t.pastOpacity : configuration.isPressed ? t.captionOpacity : 1)
+            .contentShape(shape)
+            .onHover { hovering = $0 }
+            .deskAnimation(hovering)
     }
 }
 
@@ -68,6 +110,7 @@ public struct IconButton: View {
     let action: () -> Void
 
     @State private var started = Date()
+    @State private var hovering = false
 
     public init(symbol: String, label: String, progress: Progress = .idle, action: @escaping () -> Void) {
         self.symbol = symbol
@@ -90,9 +133,10 @@ public struct IconButton: View {
             }
                 .onChange(of: turning, initial: true) { if turning { started = Date() } }
                 .frame(width: t.iconButton, height: t.iconButton)
-                .background(liquidActive ? .clear : t.control, in: Circle())
-                .overlay(Circle().strokeBorder(liquidActive ? .clear : t.panelBorder, lineWidth: t.hairline))
+                .background(liquidActive || (t.isInstrument && !hovering) ? .clear : t.control, in: Circle())
+                .overlay(Circle().strokeBorder(liquidActive || t.isInstrument ? .clear : t.panelBorder, lineWidth: t.hairline))
                 .liquid(in: Circle())
+                .onHover { hovering = $0 }
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -133,7 +177,7 @@ public struct CountedTabs<ID: Hashable>: View {
 
     public var body: some View {
         LiquidContainer(spacing: t.sp6) {
-        HStack(spacing: t.sp6) {
+        HStack(spacing: t.isInstrument ? t.sp2 : t.sp6) {
             ForEach(items) { item in
                 let active = item.id == selection
                 Button {
@@ -145,11 +189,11 @@ public struct CountedTabs<ID: Hashable>: View {
                             Text(verbatim: String(count)).opacity(t.captionOpacity)
                         }
                     }
-                    .style(\.chip, active ? \.onPrimary : \.ink)
+                    .style(\.chip, t.isInstrument ? (active ? \.ink : \.inkMuted) : active ? \.onPrimary : \.ink)
                     .padding(.horizontal, t.sp10)
                     .padding(.vertical, t.sp4 + t.hairline)
-                    .background(active && !liquidActive ? t.primary : .clear, in: Capsule())
-                    .overlay(Capsule().strokeBorder(active ? .clear : t.line, lineWidth: t.hairline))
+                    .background(active && !liquidActive ? (t.isInstrument ? t.raised : t.primary) : .clear, in: Capsule())
+                    .overlay(Capsule().strokeBorder(active || t.isInstrument ? .clear : t.line, lineWidth: t.hairline))
                     // With Liquid Glass, the chosen tab is one tinted drop that slides to the next.
                     .modifier(TabDrop(active: active && liquidActive, tint: t.primary, namespace: drops))
                     .contentShape(Capsule())
@@ -199,10 +243,19 @@ public struct Badge: View {
                 Text(verbatim: text).style(\.chip)
             }
         }
-        .foregroundStyle(onAccent ? t.onAccent : hue ?? t.ink)
+        .foregroundStyle(onAccent ? t.onSelection : hue ?? (t.isInstrument && accent != .good ? t.inkMuted : t.isInstrument ? t.good : t.ink))
         .frame(width: size, height: size)
-        .background(onAccent ? t.onAccent.opacity(t.onAccentWash) : hue.map { $0.opacity(t.hueWash) } ?? t.tint(accent), in: Circle())
+        .background(ground, in: Circle())
         .accessibilityHidden(true)
+    }
+}
+
+private extension Badge {
+    /// Behind the symbol. The instrument look gives one only to initials.
+    var ground: Color {
+        if t.isInstrument, case .symbol = content { return .clear }
+        if onAccent { return t.onSelection.opacity(t.onAccentWash) }
+        return hue.map { $0.opacity(t.hueWash) } ?? t.tint(accent)
     }
 }
 
@@ -224,10 +277,10 @@ public struct ProgressBar: View {
     public var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(onCard ? t.onAccent.opacity(t.onAccentWash + t.onAccentWash) : t.line)
+                Capsule().fill(t.isInstrument ? t.inkFaint : onCard ? t.onAccent.opacity(t.onAccentWash + t.onAccentWash) : t.line)
                 FilledIn(max(0, min(1, value))) { shown in
                     Capsule()
-                        .fill(onCard ? t.onAccent.opacity(t.onAccentBlock) : t.fill(accent))
+                        .fill(t.isInstrument ? (accent == .alert ? t.alert : t.ink) : onCard ? t.onAccent.opacity(t.onAccentBlock) : t.fill(accent))
                         .frame(width: shown * proxy.size.width)
                 }
             }
@@ -284,10 +337,11 @@ public struct EmptyState: View {
                 Text(verbatim: hint).style(\.small, \.inkMuted)
             }
         }
-        .padding(.horizontal, t.sp12)
+        .padding(.horizontal, t.isInstrument ? 0 : t.sp12)
         .padding(.vertical, t.sp12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(t.surface.opacity(t.pastOpacity), in: RoundedRectangle(cornerRadius: t.radiusRow))
+        .background(t.isInstrument ? .clear : t.surface.opacity(t.pastOpacity), in: RoundedRectangle(cornerRadius: t.radiusRow))
+        .overlay(alignment: .top) { if t.isInstrument { Rectangle().fill(t.line).frame(height: t.hairline) } }
     }
 }
 
@@ -360,8 +414,14 @@ struct RaisedPanel: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: radius ?? t.radiusPanel)
         // A panel with a shadow floats over other content, so it is opaque; the rest are glass.
         content
-            .background(shadow ? t.floating : t.raised, in: shape)
-            .overlay(shape.strokeBorder(LinearGradient(colors: [t.glassEdge, t.line], startPoint: .top, endPoint: .bottom), lineWidth: t.hairline))
+            .background(shadow ? t.floating : t.isInstrument ? t.surface : t.raised, in: shape)
+            .overlay {
+                if t.isInstrument {
+                    shape.strokeBorder(shadow ? t.line : .clear, lineWidth: t.hairline)
+                } else {
+                    shape.strokeBorder(LinearGradient(colors: [t.glassEdge, t.line], startPoint: .top, endPoint: .bottom), lineWidth: t.hairline)
+                }
+            }
             .shadow(color: .black.opacity(shadow ? t.shadowOpacity : 0), radius: shadow ? t.shadowRadius : 0, y: shadow ? t.shadowY : 0)
     }
 }

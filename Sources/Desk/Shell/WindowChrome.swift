@@ -1,15 +1,17 @@
 import SwiftUI
 import AppKit
 
-/// Moves the window's traffic lights onto the floating sidebar and keeps them there on resize.
+/// Puts the window's traffic lights in the middle of the bar and keeps them there on resize.
 struct WindowChrome: NSViewRepresentable {
-    /// Where the first light sits, measured from the window's top-left corner.
-    let origin: CGPoint
+    /// Where the first light starts, how tall the bar is, and the gap between lights.
+    let start: CGFloat
+    let height: CGFloat
     let spacing: CGFloat
 
     func makeNSView(context: Context) -> NSView {
         let view = ChromeView()
-        view.origin = origin
+        view.start = start
+        view.height = height
         view.spacing = spacing
         return view
     }
@@ -17,7 +19,8 @@ struct WindowChrome: NSViewRepresentable {
     func updateNSView(_ view: NSView, context: Context) {}
 
     private final class ChromeView: NSView {
-        var origin = CGPoint.zero
+        var start: CGFloat = 0
+        var height: CGFloat = 0
         var spacing: CGFloat = 0
         private var observers: [NSObjectProtocol] = []
 
@@ -47,14 +50,13 @@ struct WindowChrome: NSViewRepresentable {
                   let close = window.standardWindowButton(.closeButton),
                   let container = close.superview?.superview
             else { return }
-            // Grow the title-bar container so the lights can sit lower than the system default.
-            let height = (origin.y + close.frame.height / 2) * 2
+            // Grow the title-bar container to the bar's height, so the lights sit lower than the system default.
             container.frame = CGRect(x: 0, y: window.frame.height - height, width: window.frame.width, height: height)
             let buttons: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
             for (index, type) in buttons.enumerated() {
                 guard let button = window.standardWindowButton(type) else { continue }
                 button.setFrameOrigin(CGPoint(
-                    x: origin.x + CGFloat(index) * (button.frame.width + spacing),
+                    x: start + CGFloat(index) * (button.frame.width + spacing),
                     y: (height - button.frame.height) / 2
                 ))
             }

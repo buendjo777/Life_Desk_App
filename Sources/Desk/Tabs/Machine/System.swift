@@ -1,93 +1,41 @@
 import SwiftUI
 
-/// The latest run (deep): status, duration, messages scanned, drafts and the usage note.
+/// The latest run: how it went, how long it took, what it read and wrote, and the agent's own note.
 struct LatestRunCard: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
 
     var body: some View {
         let d = store.d
-        StatCard(title: "Latest run", subtitle: d.lastRun.map { d.cal.format($0.startedAt.date, "EEE d MMM · HH:mm") }, accent: .deep, tall: true) {
+        VStack(alignment: .leading, spacing: 0) {
             if let run = d.lastRun {
-                HStack(alignment: .top, spacing: t.sp24) {
-                    Figure(run.isOK ? "OK" : Derived.label(run.status), caption: run.mode ?? "run")
-                    Figure(Derived.runDuration(run), caption: "Duration")
-                    Figure(String(run.messagesScanned ?? 0), caption: "Scanned")
-                    Figure(String(run.drafts ?? 0), caption: "Drafts")
-                }
-                Spacer(minLength: 0)
+                Readout(title: "Latest run", note: "\(d.cal.format(run.startedAt.date, "EEE d MMM, HH:mm")), \(run.mode ?? "run")", value: [.init(text: run.isOK ? "OK" : Derived.label(run.status))])
+                Readout(title: "Duration", value: [.init(text: Derived.runDuration(run))])
+                Readout(title: "Messages scanned", note: Derived.plural(run.drafts ?? 0, "draft") + " written", value: [.init(text: String(run.messagesScanned ?? 0))])
                 // Agent-written text: verbatim.
-                if let note = run.usageNote { Text(verbatim: note).style(\.small).opacity(t.captionOpacity) }
-                HStack(spacing: t.sp8) {
-                    Circle().fill(t.fill(d.runStatus.level.accent)).frame(width: t.sp8, height: t.sp8)
-                    Text(verbatim: "\(d.runStatus.level.word) · \(d.runSentence)").style(\.smallStrong)
-                }
+                if let note = run.usageNote { Text(verbatim: note).style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true).block() }
             } else {
-                Text(verbatim: d.data.hint(VaultData.runsFile) ?? "No runs recorded yet.").style(\.small)
+                EmptyState(line: d.data.hint(VaultData.runsFile) ?? "No runs recorded yet.")
             }
         }
     }
 }
 
-/// The models used in the latest run (deep).
+/// The models used in the latest run.
 struct ModelsCard: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
 
     var body: some View {
         let d = store.d
-        StatCard(title: "Models", subtitle: "Latest run", accent: .deep, tall: true) {
-            if d.modelsUsed.isEmpty { Text(verbatim: "No agents listed.").style(\.small) }
-            ForEach(d.modelsUsed) { use in
-                VStack(alignment: .leading, spacing: t.sp2) {
-                    HStack(alignment: .firstTextBaseline, spacing: t.sp6) {
-                        Text(verbatim: use.model).style(\.cardTitle)
-                        Text(verbatim: "×\(use.agents.count)").style(\.small).opacity(t.captionOpacity)
-                    }
-                    Text(verbatim: use.agents.joined(separator: " · ")).style(\.small).opacity(t.captionOpacity)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title: "Models", subtitle: "Latest run") {
+                Button("Portfolio") { store.show(.portfolio) }.buttonStyle(.deskSecondary)
             }
-            Spacer(minLength: 0)
-            Button("Portfolio") { store.show(.portfolio) }
-                .buttonStyle(.deskSecondary)
-                .environment(\.theme, Theme(scheme: .dark, density: t.density))
-        }
-    }
-}
-
-/// A 14-day strip of runs: one cell per day, always with a word.
-struct RunStrip: View {
-    @Environment(Store.self) private var store
-    @Environment(\.theme) private var t
-
-    var body: some View {
-        let d = store.d
-        SurfaceCard {
-            VStack(alignment: .leading, spacing: t.sp12) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(verbatim: "Last \(Derived.runStripDays) days").style(\.cardTitle, \.ink)
-                    Spacer()
-                    Text(verbatim: "\(d.runStrip.filter { $0.state == .ok }.count) ok · \(d.runStrip.filter { $0.state == .failed }.count) failed · \(d.runStrip.filter { $0.state == .none }.count) no run")
-                        .style(\.small, \.inkMuted)
-                }
-                HStack(spacing: t.sp6) {
-                    ForEach(d.runStrip) { day in
-                        VStack(spacing: t.sp4) {
-                            RoundedRectangle(cornerRadius: t.radiusSmall + t.sp2)
-                                .fill(day.state == .ok ? t.good : day.state == .failed ? t.alert : t.line)
-                                .frame(height: t.streakCell)
-                                .overlay {
-                                    Text(verbatim: day.state == .ok ? (day.runs > 1 ? "OK ×\(day.runs)" : "OK") : day.state == .failed ? "Fail" : "—")
-                                        .style(\.micro)
-                                        .foregroundStyle(day.state == .failed ? t.panelText : day.state == .ok ? t.onAccent : t.inkMuted)
-                                }
-                            Text(verbatim: d.cal.format(day.date, "d")).style(\.micro, d.cal.isSameDay(day.date, d.today) ? \.focus : \.inkMuted)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .accessibilityElement()
-                        .accessibilityLabel(Text(verbatim: "\(d.cal.shortDay(day.date)): \(day.state.rawValue)"))
-                    }
+            if d.modelsUsed.isEmpty { EmptyState(line: "No agents listed.") }
+            ForEach(d.modelsUsed) { use in
+                ListRow(leading: .plain, title: use.model, subtitle: use.agents.joined(separator: ", ")) { _ in
+                    FigureText(parts: [.init(text: String(use.agents.count)), .init(text: use.agents.count == 1 ? "agent" : "agents", unit: true)], style: \.rowFigure)
                 }
             }
         }
@@ -104,7 +52,7 @@ struct RunHistory: View {
         let d = store.d
         let runs = d.runHistory
         let shown = expanded ? runs.count : min(runs.count, t.listRows)
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Run history", subtitle: "agent/runs.jsonl")
             if runs.isEmpty { EmptyState(line: "No runs recorded yet.", hint: d.data.hint(VaultData.runsFile)) }
             ForEach(runs.prefix(shown)) { run in

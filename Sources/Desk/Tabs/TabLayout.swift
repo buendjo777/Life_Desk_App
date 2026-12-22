@@ -1,9 +1,13 @@
 import SwiftUI
 
-/// One card or section of a tab. Its `width` is its design width at 1440 pt: sections are
+/// One section of a tab. Its `width` is its design width at 1440 pt: the main column's sections are
 /// packed left to right into rows of `TabLayout.rowWidth`, and each row stretches to fit.
 struct DeskSection: Identifiable {
-    enum Slot { case main, rail }
+    /// Where a section stands on the page.
+    enum Slot: String, CaseIterable, Identifiable {
+        case lead = "Left of the gauge", gauge = "The gauge", side = "Right of the gauge", main = "Below", rail = "Below, on the right"
+        var id: String { rawValue }
+    }
 
     let id: String
     let title: String
@@ -17,6 +21,11 @@ struct DeskSection: Identifiable {
         self.slot = slot
         self.width = width
         self.view = AnyView(view())
+    }
+
+    /// The gauge itself: the page draws it, so that it stays one view from tab to tab. Here it can only be hidden.
+    init(gauge id: String, _ title: String) {
+        self.init(id, title, slot: .gauge) { EmptyView() }
     }
 }
 
@@ -35,67 +44,74 @@ enum TabLayout {
     @MainActor static func sections(for tab: Tab) -> [DeskSection] {
         switch tab {
         case .today: [
-            DeskSection("today.deadlines", "Deadlines", width: 300) { DeadlinesCard() },
-            DeskSection("today.today", "Today", width: 472) { TodayCard() },
-            DeskSection("today.inbox", "Inbox", width: 420) { InboxCard() },
-            DeskSection(SectionID.todayHealth, "Health", width: 352) { HealthCard() },
+            DeskSection("today.deadlines", "Deadlines", slot: .lead) { DeadlinesCard() },
+            DeskSection(gauge: "today.today", "The day"),
+            DeskSection("today.timeline", "Timeline", slot: .side) { DayTimeline() },
             DeskSection(SectionID.todayList, "Today's list", width: 386) { TodayList() },
             DeskSection("today.emails", "Important emails", width: 386) { EmailList() },
             DeskSection("today.drafts", "Drafts", width: 386) { DraftList() },
             DeskSection("today.waiting", "Waiting", width: 386) { WaitingList() },
-            DeskSection("today.calendar", "Month calendar", slot: .rail) { MonthCalendar() },
             DeskSection("today.confirm", "Needs confirmation", slot: .rail) { ConfirmCard() },
             DeskSection("today.study", "Study today", slot: .rail) { StudyTargetCard(label: "Study today", onToday: true) },
-            DeskSection("today.timeline", "Timeline", slot: .rail) { DayTimeline() },
+            DeskSection("today.calendar", "Month calendar", slot: .rail) { MonthCalendar() },
+            DeskSection(SectionID.todayHealth, "Health", slot: .rail) { HealthCard() },
         ]
         case .studying: [
+            DeskSection("study.parts", "Parts of the plan", slot: .lead) { WhileStudying { StudyParts() } },
+            DeskSection(gauge: "study.hero", "Exam countdown"),
+            DeskSection("study.target", "Today's target", slot: .side) { WhileStudying { StudyTargetCard() } },
             DeskSection("study.done", "Finished exam") { FinishedExam() },
-            DeskSection("study.review", "Review") { WhileStudying { StudyReview() } },
-            DeskSection("study.hero", "Exam countdown", width: 500) { WhileStudying { StudyHero() } },
-            DeskSection("study.target", "Today's target", width: 288) { WhileStudying { StudyTargetCard() } },
             DeskSection("study.lists", "Lists") { WhileStudying { StudyLists() } },
+            DeskSection("study.review", "Review") { WhileStudying { StudyReview() } },
             DeskSection("study.theory", "Theory", width: 394) { WhileStudying { TopicColumn(title: "Theory", theory: true) } },
             DeskSection("study.problems", "Problems", width: 394) { WhileStudying { TopicColumn(title: "Problems", theory: false) } },
             DeskSection("study.plan", "Plan chart", width: 394) { WhileStudying { PlanChartCard() } },
             DeskSection("study.papers", "Past papers", width: 394) { WhileStudying { PaperList() } },
         ]
-        case .projects: ProjectStatus.allCases.map { status in
+        case .projects: [
+            DeskSection(gauge: "projects.gauge", "The months ahead"),
+            DeskSection("projects.next", "Next steps", slot: .side) { SeasonList(tab: .projects, title: "Next steps") },
+        ] + ProjectStatus.allCases.map { status in
             DeskSection("projects.\(status.rawValue)", status.title, width: 197) { ProjectColumn(status: status) }
         }
-        case .internships: Derived.targetStatuses.map { status in
-            DeskSection("internships.\(status.rawValue)", status.label, width: 197) { TargetCountCard(status: status) }
+        case .internships: [
+            DeskSection(gauge: "internships.gauge", "The months ahead"),
+            DeskSection("internships.next", "Next deadlines", slot: .side) { SeasonList(tab: .internships, title: "Next deadlines") },
+        ] + Derived.targetStatuses.map { status in
+            DeskSection("internships.\(status.rawValue)", status.label, slot: .lead) { TargetCountCard(status: status) }
         } + [DeskSection("internships.targets", "Targets") { TargetsTable() }]
         case .uni: [
-            DeskSection("uni.runway", "Deadline runway") { UniRunway() },
+            DeskSection(gauge: "uni.runway", "Deadline runway"),
+            DeskSection("uni.next", "Next deadlines", slot: .side) { SeasonList(tab: .uni, title: "Next deadlines") },
             DeskSection("uni.programmes", "Programmes") { UniGrid() },
             DeskSection("uni.contacts", "Contacts") { ContactsBoard() },
         ]
         case .tutoring: [
-            DeskSection("tutoring.donut", "This year", width: 284) { MoneyDonut() },
-            DeskSection("tutoring.thisMonth", "This month so far", width: 168) { MoneyCard(kind: .month) },
-            DeskSection("tutoring.owed", "Owed", width: 168) { MoneyCard(kind: .owed) },
-            DeskSection("tutoring.hours", "Hours", width: 168) { MoneyCard(kind: .hours) },
+            DeskSection("tutoring.thisMonth", "This month so far", slot: .lead) { MoneyCard(kind: .month) },
+            DeskSection("tutoring.owed", "Owed", slot: .lead) { MoneyCard(kind: .owed) },
+            DeskSection("tutoring.donut", "This year", slot: .lead) { MoneyCard(kind: .year) },
+            DeskSection(gauge: "tutoring.hours", "Hours"),
+            DeskSection("tutoring.week", "This week's lessons", slot: .side) { WeekLessons() },
             DeskSection("tutoring.waiting", "Waiting for payment", width: 394) { WaitingPayments() },
             DeskSection("tutoring.monthEnd", "Month end", width: 394) { MonthEnd() },
             DeskSection("tutoring.month", "This month") { TutoringMonthList() },
             DeskSection("tutoring.payments", "Payments") { PaymentsTable() },
-            DeskSection("tutoring.week", "This week's lessons", slot: .rail) { WeekLessons() },
         ]
         case .history: [
-            DeskSection("history.thisYear", "This year", width: 197) { HistoryStat(kind: .thisYear) },
-            DeskSection("history.lastYear", "Last year", width: 197) { HistoryStat(kind: .lastYear) },
-            DeskSection("history.allTime", "All time", width: 197) { HistoryStat(kind: .allTime) },
-            DeskSection("history.best", "Best month", width: 197) { HistoryStat(kind: .best) },
+            DeskSection("history.lastYear", "Last year", slot: .lead) { HistoryStat(kind: .lastYear) },
+            DeskSection("history.allTime", "All time", slot: .lead) { HistoryStat(kind: .allTime) },
+            DeskSection("history.best", "Best month", slot: .lead) { HistoryStat(kind: .best) },
+            DeskSection(gauge: "history.thisYear", "This year"),
+            DeskSection("history.years", "By year", slot: .side) { YearTotals() },
             DeskSection("history.months", "Monthly earnings") { EarningsBars() },
-            DeskSection("history.years", "By year", width: 394) { YearTotals() },
-            DeskSection("history.students", "By student", width: 394) { StudentTotals() },
+            DeskSection("history.students", "By student") { StudentTotals() },
         ]
         case .finance: [
-            DeskSection("finance.balance", "Balance", width: 197) { FinanceStat(kind: .balance) },
-            DeskSection("finance.spent", "Spent this month", width: 197) { FinanceStat(kind: .spent) },
-            DeskSection("finance.received", "Received this month", width: 197) { FinanceStat(kind: .received) },
-            DeskSection("finance.usual", "Usual month", width: 197) { FinanceStat(kind: .usual) },
-            DeskSection("finance.categories", "By category") { CategoryCard() },
+            DeskSection("finance.balance", "Balance", slot: .lead) { FinanceStat(kind: .balance) },
+            DeskSection("finance.received", "Received this month", slot: .lead) { FinanceStat(kind: .received) },
+            DeskSection("finance.usual", "Usual month", slot: .lead) { FinanceStat(kind: .usual) },
+            DeskSection(gauge: "finance.spent", "Spent this month"),
+            DeskSection("finance.categories", "By category", slot: .side) { CategoryCard() },
             DeskSection("finance.insights", "Insights") { InsightGrid() },
             DeskSection("finance.budgets", "Budgets", width: 394) { Budgets() },
             DeskSection("finance.fixed", "Fixed costs", width: 394) { FixedCosts() },
@@ -106,17 +122,17 @@ enum TabLayout {
             DeskSection("finance.payments", "Payments", width: 394) { RecentPayments() },
         ]
         case .health: [
-            DeskSection("health.sessions", "Sessions", width: 197) { HealthStat(kind: .sessions) },
-            DeskSection("health.time", "Time", width: 197) { HealthStat(kind: .time) },
-            DeskSection("health.distance", "Distance", width: 197) { HealthStat(kind: .distance) },
-            DeskSection("health.streak", "Streak", width: 197) { StreakGrid() },
-            DeskSection("health.weeks", "12-week bars", width: 394) { WeekBarsCard() },
-            DeskSection("health.activities", "Activities", width: 394) { ActivityList() },
+            DeskSection("health.sessions", "Sessions", slot: .lead) { HealthStat(kind: .sessions) },
+            DeskSection("health.distance", "Distance", slot: .lead) { HealthStat(kind: .distance) },
+            DeskSection("health.streak", "Streak", slot: .lead) { StreakGrid() },
+            DeskSection(gauge: "health.time", "Time"),
+            DeskSection("health.activities", "Activities", slot: .side) { ActivityList() },
+            DeskSection("health.weeks", "12-week bars") { WeekBarsCard() },
         ]
         case .system: [
-            DeskSection("system.latest", "Latest run", width: 500) { LatestRunCard() },
-            DeskSection("system.models", "Models", width: 288) { ModelsCard() },
-            DeskSection("system.strip", "14-day strip") { RunStrip() },
+            DeskSection("system.latest", "Latest run", slot: .lead) { LatestRunCard() },
+            DeskSection(gauge: "system.strip", "14 nights"),
+            DeskSection("system.models", "Models", slot: .side) { ModelsCard() },
             DeskSection("system.history", "Run history") { RunHistory() },
         ]
         case .portfolio: [
@@ -144,6 +160,11 @@ enum TabLayout {
         }.map(\.element)
     }
 
+    /// The sections of each place on the page together, so that neighbours in Customise are neighbours on the page.
+    static func bySlot(_ sections: [DeskSection]) -> [DeskSection] {
+        DeskSection.Slot.allCases.flatMap { slot in sections.filter { $0.slot == slot } }
+    }
+
     /// Packs sections into rows: a section starts a new row when it no longer fits.
     /// Packs design widths left to right into rows no wider than `capacity`: the indices of each row.
     static func rows(_ widths: [CGFloat], capacity: CGFloat = rowWidth) -> [[Int]] {
@@ -168,7 +189,9 @@ enum TabLayout {
 /// squeezing them; a wider one keeps the design's rows.
 struct SectionRows: Layout {
     let widths: [CGFloat]
+    /// Between the sections of a row, and between rows.
     let spacing: CGFloat
+    let rowSpacing: CGFloat
 
     private func rows(_ total: CGFloat, count: Int) -> [[Int]] {
         TabLayout.rows(Array(widths.prefix(count)), capacity: min(total, TabLayout.rowWidth))
@@ -191,7 +214,7 @@ struct SectionRows: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let total = proposal.width ?? TabLayout.rowWidth
         let rowHeights = heights(total, subviews: subviews)
-        return CGSize(width: total, height: rowHeights.reduce(0, +) + spacing * CGFloat(max(0, rowHeights.count - 1)))
+        return CGSize(width: total, height: rowHeights.reduce(0, +) + rowSpacing * CGFloat(max(0, rowHeights.count - 1)))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -203,7 +226,7 @@ struct SectionRows: Layout {
                 subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: width, height: height))
                 x += width + spacing
             }
-            y += height + spacing
+            y += height + rowSpacing
         }
     }
 }
@@ -214,13 +237,9 @@ struct SectionFlow: View {
     let sections: [DeskSection]
 
     var body: some View {
-        let rowOf = Dictionary(uniqueKeysWithValues: TabLayout.rows(sections.map(\.width)).enumerated()
-            .flatMap { row, members in members.map { ($0, row) } })
-        SectionRows(widths: sections.map(\.width), spacing: t.sp16) {
-            ForEach(Array(sections.enumerated()), id: \.element.id) { index, section in
-                // One view per section, whatever it draws. Sections enter row by row, as the design lays them out.
-                ZStack(alignment: .topLeading) { section.view }.entrance((rowOf[index] ?? 0) + 1)
-            }
+        SectionRows(widths: sections.map(\.width), spacing: t.gutter, rowSpacing: t.sectionGap) {
+            // One view per section, whatever it draws.
+            ForEach(sections) { section in ZStack(alignment: .topLeading) { section.view } }
         }
     }
 }

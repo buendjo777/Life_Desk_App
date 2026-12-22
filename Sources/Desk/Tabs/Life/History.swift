@@ -1,34 +1,23 @@
 import SwiftUI
 
-/// The four History figures: this year, last year, all time, best month.
+/// Last year, all time and the best month. This year is on the gauge.
 struct HistoryStat: View {
-    enum Kind: String { case thisYear, lastYear, allTime, best }
+    enum Kind: String { case lastYear, allTime, best }
     @Environment(Store.self) private var store
     let kind: Kind
 
     var body: some View {
         let d = store.d
         switch kind {
-        case .thisYear:
-            let year = d.earnings(inYear: d.currentYear)
-            StatCard(title: "This year", subtitle: d.currentYear, accent: .info) {
-                Figure(d.money(year.amount), caption: Derived.plural(year.lessons, "lesson"))
-            }
         case .lastYear:
             let year = d.earnings(inYear: d.previousYear)
-            StatCard(title: "Last year", subtitle: d.previousYear, accent: .info) {
-                Figure(d.money(year.amount), caption: Derived.plural(year.lessons, "lesson"))
-            }
+            Readout(title: d.previousYear, note: Derived.plural(year.lessons, "lesson"), value: Derived.moneyParts(d.money(year.amount)))
         case .allTime:
             let all = d.allTime
-            StatCard(title: "All time", accent: .good) {
-                Figure(d.money(all.amount), caption: all.months.min().map { "Since \(d.monthName($0, pattern: "MMM yyyy"))" } ?? "No lessons yet")
-            }
+            Readout(title: "All time", note: all.months.min().map { "Since \(d.monthName($0))" } ?? "No lessons yet", value: Derived.moneyParts(d.money(all.amount)))
         case .best:
             let best = d.bestMonth
-            StatCard(title: "Best month", accent: .caution) {
-                Figure(best.map { d.money($0.amount) } ?? "—", caption: best.map { d.monthName($0.key) } ?? "No lessons yet")
-            }
+            Readout(title: "Best month", note: best.map { d.monthName($0.key) } ?? "No lessons yet", value: best.map { Derived.moneyParts(d.money($0.amount)) } ?? [.init(text: "—")])
         }
     }
 }
@@ -79,7 +68,7 @@ struct MonthBars: View {
                                 Text(verbatim: bar.amount > 0 ? Parse.number(bar.amount.rounded()) : " ")
                                     .style(\.micro, current ? \.ink : \.inkMuted).lineLimit(1).minimumScaleFactor(t.tightScale)
                                 RoundedRectangle(cornerRadius: t.radiusSmall)
-                                    .fill(current ? t.focus : t.fill(.info).opacity(t.onAccentBlock))
+                                    .fill(current ? t.focus : t.ink.opacity(t.dimInk))
                                     .frame(height: bar.amount > 0 ? max(t.sp2, CGFloat(bar.amount / top) * room) : t.hairline)
                                 Text(verbatim: d.monthName(bar.key, pattern: "LLLLL")).style(\.micro, current ? \.ink : \.inkMuted)
                                 // The year under each January, and under the first bar.
@@ -107,7 +96,7 @@ struct YearTotals: View {
     var body: some View {
         let d = store.d
         let years = d.earningsByYear
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "By year", subtitle: store.importStatus ?? "From the Classes note")
             if years.isEmpty { EmptyState(line: "No lessons yet.") }
             ForEach(Array(years.enumerated()), id: \.element.id) { index, year in
@@ -136,7 +125,7 @@ struct StudentTotals: View {
         let rows = d.earningsByStudent
         let current = rows.filter(\.current).count
         let shown = expanded ? rows.count : min(rows.count, t.listRows - 1)
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "By student", subtitle: "\(current) current · \(rows.count - current) former")
             if rows.isEmpty { EmptyState(line: "No lessons yet.") }
             ForEach(rows.prefix(shown)) { student in

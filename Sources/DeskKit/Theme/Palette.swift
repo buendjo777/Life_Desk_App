@@ -60,6 +60,27 @@ public enum Palette: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+/// The instrument look (Desk): each colourway is a car's paint and its needle.
+public extension Palette {
+    /// The matte sheet everything sits on.
+    var sheet: (dark: UInt32, light: UInt32) {
+        switch self {
+        case .ember: (0x0C0C0E, 0xF5F5F6)
+        case .oxblood: (0x140A0D, 0xF8F4F3)
+        case .saffron: (0x08110F, 0xF1F5F3)
+        }
+    }
+
+    /// The one hot colour. Each reads at 4.5:1 or better on its sheet, and carries text.
+    var needle: (dark: UInt32, light: UInt32) {
+        switch self {
+        case .ember: (0xFF6231, 0xC93A12)
+        case .oxblood: (0xFFC21A, 0x9E1B3F)
+        case .saffron: (0xFF9E1B, 0xB05700)
+        }
+    }
+}
+
 extension UInt32 {
     private var rgb: (Double, Double, Double) {
         (Double((self >> 16) & 0xFF), Double((self >> 8) & 0xFF), Double(self & 0xFF))

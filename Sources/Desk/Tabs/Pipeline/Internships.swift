@@ -1,27 +1,16 @@
 import SwiftUI
 
-/// One count card per status: Open, Applied, Interview, Rejected. Clicking one shows only those below.
+/// How many targets stand at each status. A click shows only those below; another shows them all again.
 struct TargetCountCard: View {
     @Environment(Store.self) private var store
-    @Environment(\.theme) private var t
     let status: TargetStatus
 
     var body: some View {
-        let targets = store.d.targets(status: status)
         let picked = store.targetFilter == status.rawValue
-        Button {
+        Readout(title: status.label, value: [.init(text: String(store.d.targets(status: status).count))], selected: picked) {
             store.targetFilter = picked ? nil : status.rawValue
-        } label: {
-            StatCard(title: status.label, subtitle: picked ? "Showing" : nil, accent: status.accent) {
-                Figure(String(targets.count), caption: targets.count == 1 ? "target" : "targets")
-            }
-            .overlay(RoundedRectangle(cornerRadius: t.radiusCard).strokeBorder(t.ink, lineWidth: picked ? t.stroke + t.hairline : 0))
-            .opacity(store.targetFilter == nil || picked ? 1 : t.captionOpacity)
-            .contentShape(RoundedRectangle(cornerRadius: t.radiusCard))
         }
-        .buttonStyle(.plain)
         .help(picked ? "Show every target again" : "Show only \(status.label.lowercased()) targets")
-        .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
     }
 }
 

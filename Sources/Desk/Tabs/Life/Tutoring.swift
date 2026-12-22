@@ -1,81 +1,21 @@
 import SwiftUI
 
-/// This year's money as a donut: received against still to come (owed, plus this month so far).
-struct MoneyDonut: View {
-    @Environment(Store.self) private var store
-    @Environment(\.theme) private var t
-
-    var body: some View {
-        let d = store.d
-        let received = d.receivedThisYear
-        let pending = d.toComeThisYear
-        let total = received + pending
-        SurfaceCard {
-            HStack(spacing: t.sp20) {
-                ZStack {
-                    Circle().stroke(t.line, lineWidth: t.donutLine)
-                    if total > 0 {
-                        Circle().trim(from: 0, to: received / total)
-                            .stroke(t.good, style: StrokeStyle(lineWidth: t.donutLine))
-                            .rotationEffect(.degrees(-90))
-                        Circle().trim(from: received / total, to: 1)
-                            .stroke(t.caution, style: StrokeStyle(lineWidth: t.donutLine))
-                            .rotationEffect(.degrees(-90))
-                    }
-                    VStack(spacing: 0) {
-                        Text(verbatim: total > 0 ? "\(Int((received / total * 100).rounded()))%" : "—").style(\.figure, \.ink)
-                        Text(verbatim: "received").style(\.caption, \.inkMuted)
-                    }
-                }
-                .frame(width: t.donut - t.donutLine, height: t.donut - t.donutLine)
-                .padding(t.donutLine / 2)
-                VStack(alignment: .leading, spacing: t.sp8) {
-                    legend(.good, "Received in \(d.currentYear)", d.money(received))
-                    legend(.caution, "Still to come", d.money(pending))
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: "Received in \(d.currentYear) \(d.money(received)), still to come \(d.money(pending))"))
-    }
-
-    private func legend(_ accent: Accent, _ label: String, _ value: String) -> some View {
-        HStack(spacing: t.sp6) {
-            Circle().fill(t.fill(accent)).frame(width: t.sp8, height: t.sp8)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: value).style(\.bodyStrong, \.ink)
-                Text(verbatim: label).style(\.caption, \.inkMuted)
-            }
-        }
-    }
-}
-
-/// The three money cards: this month so far, owed, hours.
+/// What tutoring earned this month so far, what is owed, and what came in this year.
 struct MoneyCard: View {
-    enum Kind: String { case month, owed, hours }
+    enum Kind: String { case month, owed, year }
     @Environment(Store.self) private var store
     let kind: Kind
 
     var body: some View {
         let d = store.d
-        let month = d.thisMonth
         switch kind {
         case .month:
-            StatCard(title: "This month", accent: .good) {
-                Figure(d.money(d.earnedThisMonth), caption: Derived.plural(month.map(\.lessons).reduce(0, +), "lesson") + " so far")
-            }
+            Readout(title: "This month", note: Derived.plural(d.thisMonth.map(\.lessons).reduce(0, +), "lesson") + " so far", value: Derived.moneyParts(d.money(d.earnedThisMonth)))
         case .owed:
             let invoices = d.waitingForPayment.count + d.monthEnd.count
-            StatCard(title: "Owed", accent: .caution) {
-                Figure(d.money(d.owedAmount), caption: invoices == 0 ? "Nothing owed" : Derived.plural(invoices, "invoice"))
-            }
-        case .hours:
-            let taught = month.map(\.hours).reduce(0, +)
-            let planned = month.map(\.plannedHours).reduce(0, +)
-            StatCard(title: "Hours", accent: .info) {
-                Figure(Parse.number(taught), unit: "h", caption: planned > taught ? "of \(Parse.number(planned)) planned" : "taught this month")
-            }
+            Readout(title: "Owed", note: invoices == 0 ? "Nothing owed" : Derived.plural(invoices, "invoice"), value: Derived.moneyParts(d.money(d.owedAmount)))
+        case .year:
+            Readout(title: "Received in \(d.currentYear)", note: "\(d.money(d.toComeThisYear)) still to come", value: Derived.moneyParts(d.money(d.receivedThisYear)))
         }
     }
 }
@@ -87,7 +27,7 @@ struct TutoringMonthList: View {
 
     var body: some View {
         let d = store.d
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "This month", subtitle: d.lessonsFromNote ? "From the Classes note · hours × rate"
                           : "From the \(d.data.settings.tutoringCalendar) calendar · hours × rate")
             if d.data.tutoring.students.isEmpty {
@@ -145,7 +85,7 @@ struct WaitingPayments: View {
 
     var body: some View {
         let d = store.d
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Waiting for payment")
             if d.waitingForPayment.isEmpty { EmptyState(line: "Nobody owes anything.") }
             ForEach(d.waitingForPayment) { payment in
@@ -166,7 +106,7 @@ struct MonthEnd: View {
 
     var body: some View {
         let d = store.d
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Month end")
             if d.monthEnd.isEmpty {
                 EmptyState(line: "Every finished month has been sent.",
@@ -193,7 +133,7 @@ struct PaymentsTable: View {
         let d = store.d
         let rows = d.paymentsTable
         let shown = min(rows.count, t.listRows - 1 + extra)
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Payments", subtitle: "Every month in the Classes note · local only, never committed")
             if rows.isEmpty { EmptyState(line: "No payments recorded yet.", hint: "Mark a month as sent to start the table.") }
             ForEach(rows.prefix(shown)) { payment in

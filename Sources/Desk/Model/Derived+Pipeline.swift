@@ -107,46 +107,6 @@ extension Derived {
 
     // MARK: Uni apps
 
-    /// One mark on the deadline runway. Programmes of one school closing the same day share it ("ETH").
-    struct RunwayMark: Identifiable {
-        let title: String
-        let daysLeft: Int
-        let deadline: Date?
-        let submitted: Bool
-        var id: String { "\(title)-\(daysLeft)" }
-    }
-
-    /// Marks for deadlines still ahead, nearest first.
-    var uniRunwayMarks: [RunwayMark] {
-        var marks: [RunwayMark] = []
-        for card in uniCards.sorted(by: { ($0.daysLeft ?? .max) < ($1.daysLeft ?? .max) }) {
-            guard let days = card.daysLeft, days >= 0 else { continue }
-            let title = card.school.split(separator: " ").first.map(String.init) ?? card.school
-            if let index = marks.firstIndex(where: { $0.title == title && $0.daysLeft == days }) {
-                // Shared mark: submitted only when every programme behind it is.
-                marks[index] = RunwayMark(title: title, daysLeft: days, deadline: marks[index].deadline,
-                                          submitted: marks[index].submitted && card.isSubmitted)
-            } else {
-                marks.append(RunwayMark(title: title, daysLeft: days, deadline: card.deadline, submitted: card.isSubmitted))
-            }
-        }
-        return marks
-    }
-
-    /// Puts each label in the first lane where it does not touch the label before it: below the line, then above,
-    /// then a second row below, then above. `occupied` reserves the start of the first lane (the "Today" label).
-    /// `centres` must be in increasing order.
-    static func runwayLanes(_ centres: [Double], labelWidth: Double, gap: Double, occupied: Double, lanes: Int = 4) -> [Int] {
-        var ends = [Double](repeating: -.infinity, count: lanes)
-        ends[0] = occupied
-        return centres.map { x in
-            let left = x - labelWidth / 2
-            let lane = ends.indices.first { ends[$0] + gap <= left } ?? ends.indices.min { ends[$0] < ends[$1] } ?? 0
-            ends[lane] = x + labelWidth / 2
-            return lane
-        }
-    }
-
     struct UniCard: Identifiable {
         let programme: UniProgramme
         /// "Alpine Institute of Technology".
@@ -180,11 +140,6 @@ extension Derived {
             }
             .sorted { ($0.isClosed ? 1 : 0, $0.deadline ?? .distantFuture) < ($1.isClosed ? 1 : 0, $1.deadline ?? .distantFuture) }
         }
-    }
-
-    /// The runway spans at least 90 days and always reaches the last programme deadline.
-    var uniRunwayDays: Int {
-        max(Self.runwayDays, (uniCards.compactMap(\.daysLeft).max() ?? 0) + 7)
     }
 
     /// That programme's section of the comparison doc (a `###` heading; trusted Markdown).

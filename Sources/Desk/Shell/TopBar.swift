@@ -1,159 +1,139 @@
 import SwiftUI
 
-/// The search field across the top, with scope chips and ⌘F.
-struct SearchBar: View {
+/// The bar across the top of the window: the lights, the tabs over the gauge, then the last run and four buttons.
+struct TopBar: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
-    @FocusState private var focused: Bool
 
     var body: some View {
-        @Bindable var store = store
-        HStack(spacing: t.sp10) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: t.symbol, weight: .semibold))
-                .foregroundStyle(t.ink)
-                .frame(width: t.badge, height: t.badge)
-                .background(t.tint(.neutral), in: Circle())
+        BarLayout(start: t.barLights + 3 * t.lightSize + 2 * t.lightGap + t.sp16, end: t.sp12, gap: t.sp12) {
+            TabBar()
+            BarTools()
+        }
+        .frame(height: t.barHeight)
+        .overlay(alignment: .leading) {
+            // The real traffic lights are window chrome; offscreen snapshots draw stand-ins.
+            if store.isSnapshot {
+                HStack(spacing: t.lightGap) {
+                    ForEach(Array(t.lights.enumerated()), id: \.offset) { _, color in Circle().fill(color).frame(width: t.lightSize, height: t.lightSize) }
+                }
+                .padding(.leading, t.barLights)
                 .accessibilityHidden(true)
-            field
-            // In a narrow window the scopes fold into a menu, so the field keeps its room.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: t.sp10) {
-                    Text(verbatim: "In:").style(\.small, \.inkMuted)
-                    ForEach(Derived.SearchScope.allCases) { scope in
-                        scopeChip(scope)
-                    }
-                }
-                .fixedSize()
-                scopeMenu
             }
-            .layoutPriority(1)
-            Text(verbatim: "⌘F")
-                .style(\.small, \.inkMuted)
-                .padding(.horizontal, t.sp6)
-                .padding(.vertical, t.sp2)
-                .overlay(RoundedRectangle(cornerRadius: t.radiusSmall).strokeBorder(t.line, lineWidth: t.hairline))
-                .padding(.trailing, t.sp4)
-        }
-        .padding(.leading, t.sp6)
-        .padding(.trailing, t.sp8)
-        .frame(height: t.searchHeight)
-        .background(t.raised, in: Capsule())
-        .overlay(Capsule().strokeBorder(t.line, lineWidth: t.hairline))
-        .onChange(of: store.searchFocus) { focused = true }
-        .onChange(of: focused) { if !focused { store.returnKeys() } }
-    }
-
-    @ViewBuilder private var field: some View {
-        @Bindable var store = store
-        let placeholder = "Search tasks, emails, projects, people…"
-        if store.isSnapshot {
-            Text(verbatim: placeholder).style(\.body, \.inkMuted).lineLimit(1)
-            Spacer(minLength: 0)
-        } else {
-            TextField(placeholder, text: $store.query)
-                .textFieldStyle(.plain)
-                .font(t.body.font)
-                .foregroundStyle(t.ink)
-                .focused($focused)
-                .frame(minWidth: t.searchField)
-                .onSubmit {
-                    // Return opens the first result.
-                    guard let first = store.hits.first else { return }
-                    store.go(to: first)
-                    focused = false
-                }
-                .onExitCommand {
-                    store.query = ""
-                    focused = false
-                }
-                .accessibilityLabel("Search")
         }
     }
+}
 
-    private var scopeMenu: some View {
-        @Bindable var store = store
-        return Picker("Search in", selection: $store.searchScope) {
-            ForEach(Derived.SearchScope.allCases) { Text(verbatim: $0.rawValue).tag($0) }
+/// The tabs in the middle of the window, over the gauge, as long as nothing is in their way.
+/// The tools get what is left and choose their own size for it.
+private struct BarLayout: Layout {
+    let start: CGFloat
+    let end: CGFloat
+    let gap: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: proposal.width ?? 0, height: proposal.height ?? subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        let tabs = subviews[0].sizeThatFits(.unspecified)
+        let room = ProposedViewSize(width: max(0, bounds.width - start - tabs.width - gap - end), height: bounds.height)
+        let tools = subviews[1].sizeThatFits(room)
+        let last = bounds.maxX - end - tools.width
+        subviews[0].place(at: CGPoint(x: max(bounds.minX + start, min(bounds.midX - tabs.width / 2, last - gap - tabs.width)), y: bounds.midY), anchor: .leading, proposal: .init(tabs))
+        subviews[1].place(at: CGPoint(x: last, y: bounds.midY), anchor: .leading, proposal: room)
+    }
+}
+
+/// The last run, then search, sync, Run now and Customise.
+private struct BarTools: View {
+    @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
+    @State private var synced = false
+
+    var body: some View {
+        // In a narrow window the last run is only its lamp.
+        ViewThatFits(in: .horizontal) {
+            tools(time: true)
+            tools(time: false)
         }
-        .labelsHidden()
+        .task(id: store.syncing) {
+            // Finished without a problem: a tick for a moment. A failure shows the banner instead.
+            guard !store.syncing, store.syncedByHand, store.banner == nil else { return }
+            synced = true
+            try? await Task.sleep(for: .seconds(t.doneStays))
+            synced = false
+        }
+    }
+
+    private func tools(time: Bool) -> some View {
+        let page = Links.web(store.data.settings.links.runNow)
+        return HStack(spacing: 0) {
+            if store.mode == .demo {
+                Text(verbatim: "Demo").style(\.smallStrong, \.inkMuted).padding(.trailing, t.sp10).help("Invented data. Nothing is written to disk.")
+            }
+            RunLamp(time: time).padding(.trailing, t.sp6)
+            IconButton(symbol: "magnifyingglass", label: "Search (⌘F)") { store.showSearch = true }
+            IconButton(symbol: "arrow.triangle.2.circlepath", label: "Sync now (⌘R)",
+                       progress: store.syncing ? .busy : synced ? .done : .idle) { store.syncNow() }
+            // Opens the morning run's page, where it can be started. Without a link it is grey and says what is missing.
+            IconButton(symbol: "play.fill", label: page == nil ? "Run now needs a link: “run_now” in desk/settings.json" : "Open the morning run to start it") { Links.open(page) }
+                .disabled(page == nil)
+                .opacity(page == nil ? t.pastOpacity : 1)
+            IconButton(symbol: "slider.horizontal.3", label: "Customise (⌘K)") { store.showCustomise.toggle() }
+        }
         .fixedSize()
     }
-
-    private func scopeChip(_ scope: Derived.SearchScope) -> some View {
-        let active = store.searchScope == scope
-        return Button {
-            store.searchScope = scope
-        } label: {
-            Text(verbatim: scope.rawValue)
-                .style(\.chip, active ? \.onPrimary : \.ink)
-                .padding(.horizontal, t.sp10)
-                .padding(.vertical, t.sp4 + t.hairline)
-                .background(active ? t.primary : .clear, in: Capsule())
-                .overlay(Capsule().strokeBorder(active ? .clear : t.line, style: StrokeStyle(lineWidth: t.hairline, dash: [t.sp4 - t.hairline, t.sp2])))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: "Search in \(scope.rawValue)"))
-        .accessibilityAddTraits(active ? .isSelected : [])
-    }
 }
 
-/// Search results, shown under the search field while there is a query.
-struct SearchResults: View {
+/// The nightly run as a warning lamp with its time; a click says the rest: the run, the last sync and the vault.
+private struct RunLamp: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
-
-    var body: some View {
-        let hits = store.hits
-        VStack(alignment: .leading, spacing: t.sp6) {
-            if hits.isEmpty {
-                Text(verbatim: "Nothing matches “\(store.query)”.").style(\.body, \.inkMuted).padding(t.sp8)
-            }
-            ForEach(hits.prefix(t.listRows + t.listRows)) { hit in
-                Button {
-                    store.go(to: hit)
-                } label: {
-                    HStack(spacing: t.sp10) {
-                        VStack(alignment: .leading, spacing: t.sp2) {
-                            Text(verbatim: hit.title).style(\.rowTitle, \.ink).lineLimit(1)
-                            if !hit.subtitle.isEmpty { Text(verbatim: hit.subtitle).style(\.small, \.inkMuted).lineLimit(1) }
-                        }
-                        Spacer()
-                        Chip(text: hit.kind)
-                    }
-                    .padding(.horizontal, t.sp12)
-                    .padding(.vertical, t.sp8)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(t.sp8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .raisedPanel(shadow: true)
-    }
-}
-
-/// The run-status chip: a colour and always a word.
-struct StatusChip: View {
-    @Environment(Store.self) private var store
-    @Environment(\.theme) private var t
+    @State private var open = false
+    @State private var hovering = false
+    let time: Bool
 
     var body: some View {
         let status = store.d.runStatus
-        HStack(spacing: t.sp8) {
-            Circle().fill(t.fill(status.level.accent)).frame(width: t.sp8, height: t.sp8)
-            Text(verbatim: "\(status.level.word) · \(status.lastRunText.map { "last run \($0)" } ?? "no run yet")")
-                .style(\.smallStrong, \.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(t.tightScale)
+        Button { open.toggle() } label: {
+            HStack(spacing: t.sp6) {
+                Circle().fill(t.fill(status.level.accent)).frame(width: t.dot, height: t.dot)
+                if time { Text(verbatim: status.lastRunText.map { "Ran \($0)" } ?? "No run yet").style(\.small, hovering ? \.ink : \.inkMuted) }
+            }
+            .padding(.horizontal, t.sp6)
+            .frame(height: t.iconButton)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, t.sp12 + t.hairline)
-        .frame(height: t.statusChip)
-        .raisedPanel(radius: t.statusChip / 2)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(Text(verbatim: "\(status.level.word): \(status.lastRunText.map { "last run \($0)" } ?? "no run yet")"))
         .accessibilityLabel(Text(verbatim: "Run status \(status.level.word)"))
+        .popover(isPresented: $open, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: t.sp8) {
+                line("Last run", status.lastRunText.map { "\($0), \(status.level.word)" } ?? "None yet")
+                line("Synced", store.lastSync.map { store.cal.time($0) } ?? "Not yet")
+                line("Vault", store.vaultName)
+                Button("Open System") {
+                    open = false
+                    store.show(.system)
+                }
+                .buttonStyle(.deskSecondary)
+                .padding(.top, t.sp4)
+            }
+            .padding(t.sp16)
+            .frame(minWidth: t.inspectorWidth / 2, alignment: .leading)
+            .environment(\.theme, t)
+        }
+    }
+
+    private func line(_ title: String, _ value: String) -> some View {
+        HStack(spacing: t.sp16) {
+            Text(verbatim: title).style(\.small, \.inkMuted)
+            Spacer(minLength: 0)
+            Text(verbatim: value).style(\.smallStrong, \.ink)
+        }
     }
 }
 
@@ -167,39 +147,87 @@ extension Derived.RunLevel {
     }
 }
 
-/// The status chip and the round buttons: sync, Run now, settings.
-struct RailTop: View {
+/// Search (⌘F): a panel over the page with one large field, its scopes and what it finds.
+/// The arrows choose, Return opens, Esc closes.
+struct SearchPanel: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
-    @State private var synced = false
+    @FocusState private var focused: Bool
+    @State private var chosen = 0
 
     var body: some View {
-        HStack(spacing: t.sp8) {
-            StatusChip()
-            Spacer(minLength: 0)
-            IconButton(symbol: "arrow.triangle.2.circlepath", label: "Sync now",
-                       progress: store.syncing ? .busy : synced ? .done : .idle) { store.syncNow() }
-            runNow
-            IconButton(symbol: "slider.horizontal.3", label: "Customise") { store.showCustomise.toggle() }
+        @Bindable var store = store
+        let hits = Array(store.hits.prefix(t.listRows + 2))
+        ZStack(alignment: .top) {
+            // The page steps back while the panel is open; a click on it closes the panel.
+            t.canvas.opacity(t.captionOpacity).contentShape(Rectangle()).onTapGesture(perform: close).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: t.sp12) {
+                HStack(spacing: t.sp12) {
+                    Image(systemName: "magnifyingglass").font(.system(size: t.symbol + t.sp2, weight: .medium)).foregroundStyle(t.inkMuted).accessibilityHidden(true)
+                    field(hits)
+                }
+                CountedTabs(items: Derived.SearchScope.allCases.map { .init(id: $0, title: $0.rawValue) }, selection: $store.searchScope)
+                    .padding(.leading, -t.sp10)
+                if !store.query.isEmpty { results(hits) }
+            }
+            .padding(t.sp20)
+            .frame(width: t.searchPanel, alignment: .leading)
+            .raisedPanel(shadow: true)
+            .padding(.top, t.barHeight + t.margin)
         }
-        .frame(width: t.railWidth, height: t.searchHeight)
-        .task(id: store.syncing) {
-            // Finished without a problem: a tick for a moment. A failure shows the banner instead.
-            guard !store.syncing, store.syncedByHand, store.banner == nil else { return }
-            synced = true
-            try? await Task.sleep(for: .seconds(t.doneStays))
-            synced = false
+        .onAppear { focused = true }
+        .onDisappear { store.returnKeys() }
+        .onChange(of: store.query) { chosen = 0 }
+        .onChange(of: store.searchScope) { chosen = 0 }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Search")
+    }
+
+    private func close() {
+        store.query = ""
+        store.showSearch = false
+    }
+
+    private func move(_ step: Int, in hits: [Derived.SearchHit]) -> KeyPress.Result {
+        guard !hits.isEmpty else { return .ignored }
+        chosen = min(hits.count - 1, max(0, chosen + step))
+        return .handled
+    }
+
+    @ViewBuilder private func field(_ hits: [Derived.SearchHit]) -> some View {
+        @Bindable var store = store
+        let placeholder = "Tasks, emails, projects, people, payments"
+        if store.isSnapshot {
+            Text(verbatim: store.query.isEmpty ? placeholder : store.query).font(t.readout.font).foregroundStyle(store.query.isEmpty ? t.inkMuted : t.ink).lineLimit(1)
+        } else {
+            TextField(placeholder, text: $store.query)
+                .textFieldStyle(.plain)
+                .font(t.readout.font)
+                .foregroundStyle(t.ink)
+                .focused($focused)
+                .onKeyPress(.downArrow) { move(1, in: hits) }
+                .onKeyPress(.upArrow) { move(-1, in: hits) }
+                .onSubmit { if hits.indices.contains(chosen) { open(hits[chosen]) } }
+                .onExitCommand(perform: close)
+                .accessibilityLabel("Search")
         }
     }
-}
 
-extension RailTop {
-    /// Opens the morning run's page, where it can be started. Without a link it is grey and says what is missing.
-    private var runNow: some View {
-        let page = Links.web(store.data.settings.links.runNow)
-        return IconButton(symbol: "play.fill", label: page == nil ? "Run now needs a link: “run_now” in desk/settings.json" : "Open the morning run to start it") { Links.open(page) }
-            .disabled(page == nil)
-            .opacity(page == nil ? t.pastOpacity : 1)
+    private func open(_ hit: Derived.SearchHit) {
+        store.go(to: hit)
+        store.showSearch = false
+    }
+
+    private func results(_ hits: [Derived.SearchHit]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if hits.isEmpty { EmptyState(line: "Nothing matches “\(store.query)”.") }
+            ForEach(Array(hits.enumerated()), id: \.element.id) { index, hit in
+                ListRow(leading: .plain, title: hit.title, subtitle: hit.subtitle, selected: index == chosen, action: { open(hit) }) { selected in
+                    Text(verbatim: hit.kind).style(\.small, selected ? \.onSelection : \.inkMuted)
+                }
+            }
+        }
+        .padding(.horizontal, t.sp2)
     }
 }
 
@@ -217,11 +245,12 @@ struct BannerView: View {
             if store.bannerKind != .edit { Button("Retry") { store.syncNow() }.buttonStyle(.deskSecondary) }
             Button("Dismiss") { store.banner = nil }.buttonStyle(.deskSecondary)
         }
-        .foregroundStyle(t.panelText)
-        .padding(.horizontal, t.sp16)
-        .padding(.vertical, t.sp10)
-        .background(t.alertFill, in: RoundedRectangle(cornerRadius: t.radiusRow))
-        .environment(\.theme, Theme(scheme: .dark, density: t.density))
+        .foregroundStyle(t.dark.panelText)
+        .padding(.leading, t.sp16)
+        .padding(.trailing, t.sp10)
+        .padding(.vertical, t.sp8)
+        .background(t.alertFill, in: RoundedRectangle(cornerRadius: t.radiusPanel))
+        .environment(\.theme, t.dark)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: "Problem: \(message)"))
     }

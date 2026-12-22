@@ -7,35 +7,31 @@ struct MonthCalendar: View {
     /// Months away from the current month.
     @State private var offset = 0
 
-    private static let weekdays = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
+    private static let weekdays = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
 
     var body: some View {
         let d = store.d
         let month = d.cal.add(months: offset, to: d.cal.monthStart(d.now))
         VStack(spacing: t.sp12) {
-            HStack {
-                arrow("chevron.left", label: "Previous month") { offset -= 1 }
-                Spacer()
+            HStack(spacing: t.sp4) {
                 Button {
                     offset = 0
                     store.selectedDay = nil
                 } label: {
                     Text(verbatim: d.cal.format(month, "MMMM yyyy"))
-                        .style(\.smallStrong, \.ink)
-                        .padding(.horizontal, t.sp12 + t.sp2)
-                        .padding(.vertical, t.sp6)
-                        .background(t.tint(.focus), in: Capsule())
+                        .style(\.section, \.ink)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .help("Back to today")
                 Spacer()
+                arrow("chevron.left", label: "Previous month") { offset -= 1 }
                 arrow("chevron.right", label: "Next month") { offset += 1 }
             }
-            .padding(.horizontal, t.sp4)
             VStack(spacing: t.sp2) {
                 HStack(spacing: 0) {
                     ForEach(Self.weekdays, id: \.self) { name in
-                        Text(verbatim: name).style(\.label, \.inkMuted).frame(maxWidth: .infinity)
+                        Text(verbatim: name).style(\.micro, \.inkMuted).frame(maxWidth: .infinity)
                     }
                     Color.clear.frame(width: t.weekColumn, height: t.hairline)
                 }
@@ -61,8 +57,8 @@ struct MonthCalendar: View {
     private func arrow(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: t.symbol, weight: .semibold))
-                .foregroundStyle(t.ink)
+                .font(.system(size: t.symbolSmall, weight: .semibold))
+                .foregroundStyle(t.inkMuted)
                 .frame(width: t.sp24, height: t.sp24)
                 .contentShape(Rectangle())
         }
@@ -172,12 +168,9 @@ struct ProposalView: View {
                 // Untrusted email text: verbatim only.
                 Text(verbatim: "“\(evidence)”")
                     .style(\.small, \.inkMuted)
-                    .italic()
                     .lineSpacing(t.sp2)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, t.sp8 + t.hairline)
-                    .overlay(alignment: .leading) { Rectangle().fill(t.line).frame(width: t.stroke) }
-                    .padding(.top, t.sp8 + t.hairline)
+                    .padding(.top, t.sp8)
             }
             HStack(spacing: t.sp8) {
                 Button(isEvent ? "Add to calendar" : "Confirm tick") {
@@ -206,7 +199,7 @@ struct ProposalView: View {
     }
 }
 
-/// The day's timeline: a time column, event cards, past events faded, a dashed "now" line.
+/// The day's timeline: a time column, the events, past ones faded, and a line for now.
 struct DayTimeline: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -221,13 +214,8 @@ struct DayTimeline: View {
         let all = d.events(on: day)
         let events = all.filter { filter == nil || $0.calendar == filter }
         let nowIndex = isToday ? d.nowIndex(in: events) : nil
-        VStack(alignment: .leading, spacing: t.sp6 + t.hairline) {
-            HStack(alignment: .firstTextBaseline, spacing: t.sp10) {
-                Text(verbatim: d.cal.weekdayDay(day)).style(\.cardTitle, \.ink)
-                Text(verbatim: "Timeline").style(\.small, \.inkMuted)
-                Spacer()
-                filterButton(d.calendars(on: day))
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title: d.cal.format(day, "EEEE d MMMM")) { filterButton(d.calendars(on: day)) }
             if events.isEmpty, let filter, !all.isEmpty {
                 EmptyState(line: "Nothing from \(filter) this day.", hint: "\(Derived.plural(all.count, "event")) in other calendars.")
             } else if events.isEmpty {
@@ -245,11 +233,11 @@ struct DayTimeline: View {
         Button {
             showFilter.toggle()
         } label: {
-            Text(verbatim: "\(filter ?? "All") ▾")
-                .style(\.chip, \.onPrimary)
-                .padding(.horizontal, t.sp10)
-                .padding(.vertical, t.sp4)
-                .background(t.primary, in: Capsule())
+            HStack(spacing: t.sp4) {
+                Text(verbatim: filter ?? "All calendars").style(\.small, \.inkMuted)
+                Image(systemName: "chevron.down").font(.system(size: t.symbolSmall - t.sp2, weight: .semibold)).foregroundStyle(t.inkMuted)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: "Filter by calendar, showing \(filter ?? "all")"))
@@ -264,10 +252,12 @@ struct DayTimeline: View {
                 }
             }
             .padding(t.sp12)
+            .environment(\.theme, t)
         }
     }
 }
 
+/// An event of the day. Its arc on the gauge and the row light up together.
 struct EventRow: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -278,49 +268,39 @@ struct EventRow: View {
 
     var body: some View {
         let d = store.d
-        let style = d.eventStyle(event)
-        HStack(alignment: .top, spacing: t.sp8) {
+        let lit = store.pointed == event.id
+        HStack(alignment: .firstTextBaseline, spacing: t.sp12) {
             Text(verbatim: d.startText(event, on: day))
-                .style(\.micro, \.inkMuted)
+                .style(\.smallStrong, \.inkMuted).monospacedDigit()
                 .frame(width: t.timeColumn, alignment: .leading)
-                .padding(.top, t.sp8)
-            HStack(spacing: t.sp10) {
-                Badge(content: .symbol(style.symbol), accent: style.accent, small: true)
-                VStack(alignment: .leading, spacing: t.hairline) {
-                    Text(verbatim: d.displayTitle(event)).style(\.rowTitle, \.ink).lineLimit(1)
-                    Text(verbatim: d.eventSubtitle(event)).style(\.small, \.inkMuted).lineLimit(1)
-                }
-                Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: t.sp2) {
+                Text(verbatim: d.displayTitle(event)).style(\.rowTitle, \.ink).lineLimit(1)
+                Text(verbatim: d.eventSubtitle(event)).style(\.small, \.inkMuted).lineLimit(1)
             }
-            .padding(.leading, t.sp8)
-            .padding(.trailing, t.sp12)
-            .frame(height: t.eventCard)
-            .background(t.raised, in: RoundedRectangle(cornerRadius: t.radiusEvent))
+            Spacer(minLength: 0)
         }
-        .opacity(past ? t.pastOpacity : 1)
+        .opacity(past && !lit ? t.pastOpacity : 1)
+        .frame(height: t.eventCard)
+        .background { RowPlate(hovering: lit) }
+        .contentShape(Rectangle())
+        .onHover { store.point(event.id, $0) }
+        .deskAnimation(lit)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// The dashed focus "now" line with its time pill.
+/// Now, in the list of the day: the time and a line in the needle's colour.
 struct NowLine: View {
     @Environment(\.theme) private var t
     let time: String
 
     var body: some View {
-        HStack(spacing: t.sp6) {
-            Text(verbatim: time)
-                .style(\.micro, \.onFocus)
-                .fixedSize()
-                .padding(.horizontal, t.sp4 + t.sp2)
-                .padding(.vertical, t.sp2)
-                .background(t.focus, in: Capsule())
-                .frame(width: t.timeColumn, alignment: .leading)
-            DashedLine()
-                .stroke(t.focus, style: StrokeStyle(lineWidth: t.stroke, dash: [t.sp6, t.sp4]))
-                .frame(height: t.stroke)
+        HStack(spacing: t.sp12) {
+            Text(verbatim: time).style(\.smallStrong, \.focus).monospacedDigit().fixedSize().frame(width: t.timeColumn, alignment: .leading)
+            Capsule().fill(t.focus).frame(height: t.stroke)
         }
-        .frame(height: t.sp12)
+        .frame(height: t.sp20)
+        .accessibilityElement()
         .accessibilityLabel(Text(verbatim: "Now, \(time)"))
     }
 }

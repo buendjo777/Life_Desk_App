@@ -20,7 +20,12 @@ struct Glass: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius ?? t.radiusCard)
-        if liquid && liquidActive {
+        if t.isInstrument {
+            // A well in the sheet: it brightens under the pointer and stays where it is.
+            content.background(fill ?? (lifts && hovering ? t.raised : t.surface), in: shape)
+                .onHover { hovering = $0 }
+                .deskAnimation(hovering)
+        } else if liquid && liquidActive {
             content.liquid(in: shape, tint: tint, interactive: lifts)
         } else {
             classic(content, shape: shape)
@@ -99,7 +104,22 @@ public struct Sparks: View {
     }
 }
 
+/// The instrument look's container: no card, only a hairline above what belongs together.
+struct Block: ViewModifier {
+    @Environment(\.theme) private var t
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.top, t.sp12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .overlay(alignment: .top) { Rectangle().fill(t.line).frame(height: t.hairline) }
+    }
+}
+
 public extension View {
+    /// Sets content off with a hairline above it (the instrument look).
+    func block() -> some View { modifier(Block()) }
+
     /// A glass surface with a lit edge. `lifts`: it rises under the pointer.
     /// `liquid`: may become Liquid Glass where the app switched it on (keep it false for text-heavy panels); `tint` colours that glass.
     func glass(radius: CGFloat? = nil, fill: Color? = nil, lifts: Bool = true, liquid: Bool = true, tint: Color? = nil) -> some View {

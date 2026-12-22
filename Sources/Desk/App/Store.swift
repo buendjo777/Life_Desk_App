@@ -88,8 +88,11 @@ final class Store {
 
     var query = ""
     var searchScope = Derived.SearchScope.all
-    /// Bumped by ⌘F; the search field takes focus when it changes.
-    var searchFocus = 0
+    var showSearch = false
+    /// The part of the gauge, or its row, that the pointer is on: both light up.
+    var pointed: String?
+    /// The needle has made its opening sweep.
+    @ObservationIgnored var ignited = false
     var showCustomise = false
     /// First launch on a Mac with no vault: the Welcome screen.
     var showWelcome = false
@@ -118,8 +121,6 @@ final class Store {
     init(prefs: Preferences? = nil, isSnapshot: Bool = false, demoVault: URL = DemoVault.url, calendar: CalendarSource? = nil) {
         self.prefs = prefs ?? Preferences(defaults: nil)
         self.isSnapshot = isSnapshot
-        // Snapshots show the app as it ships: with the slim sidebar.
-        if isSnapshot { self.prefs.slimSidebar = true }
         self.demoVault = demoVault
         self.calendar = calendar
         showWelcome = !isSnapshot && !self.prefs.onboarded && !self.prefs.vaultExists
@@ -340,6 +341,12 @@ final class Store {
     func show(_ tab: Tab) {
         self.tab = tab
         inspectorOpen = false
+        pointed = nil
+    }
+
+    /// The pointer came to a row that has its place on the gauge, or left it.
+    func point(_ id: String, _ on: Bool) {
+        if on { pointed = id } else if pointed == id { pointed = nil }
     }
 
     /// Space: ticks the highlighted item, if it can be ticked.

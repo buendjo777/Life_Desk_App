@@ -26,6 +26,25 @@ public struct StatCard<Content: View>: View {
     }
 
     public var body: some View {
+        if t.isInstrument { readout } else { slab }
+    }
+
+    /// The instrument look: no card. A hairline, the name, the figures.
+    private var readout: some View {
+        VStack(alignment: .leading, spacing: t.sp6) {
+            HStack(alignment: .firstTextBaseline, spacing: t.sp8) {
+                Text(verbatim: title).style(\.cardTitle, \.ink).lineLimit(1)
+                if let subtitle { Text(verbatim: subtitle).style(\.small, \.inkMuted).lineLimit(1) }
+            }
+            content
+        }
+        .foregroundStyle(t.ink)
+        .block()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+    }
+
+    @ViewBuilder private var slab: some View {
         let outline = RoundedRectangle(cornerRadius: t.radiusCard)
         // Where the light falls, 0…1 across the card: the top corner at rest, the pointer on hover.
         let light = UnitPoint(x: t.lightRest.x + pointer.width * t.lightTravel, y: t.lightRest.y + pointer.height * t.lightTravel)
@@ -68,8 +87,8 @@ public struct StatCard<Content: View>: View {
 /// A big number with an uppercase caption. Units ("d", "h", "km") are drawn smaller.
 public struct Figure: View {
     public struct Part: Hashable {
-        let text: String
-        var unit = false
+        public let text: String
+        public var unit = false
 
         public init(text: String, unit: Bool = false) {
             self.text = text
@@ -95,7 +114,7 @@ public struct Figure: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: t.sp4 - t.hairline) {
+        VStack(alignment: .leading, spacing: t.isInstrument ? 0 : t.sp4 - t.hairline) {
             HStack(alignment: .firstTextBaseline, spacing: t.sp2) {
                 ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
                     // Digits roll to their new value when the number changes.
@@ -123,10 +142,14 @@ public struct SurfaceCard<Content: View>: View {
     public init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     public var body: some View {
-        content
-            .padding(t.sp20)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .glass()
+        if t.isInstrument {
+            content.block()
+        } else {
+            content
+                .padding(t.sp20)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .glass()
+        }
     }
 }
 
@@ -138,6 +161,28 @@ public enum RowLeading {
     case hue(String, Color)
     /// A tick circle; tapping it calls `toggle`.
     case tick(done: Bool, toggle: (() -> Void)?)
+    /// Nothing: the title starts at the edge.
+    case plain
+}
+
+/// Behind a row in the instrument look: a hairline on top and, under the pointer or when the row is chosen, a plate.
+/// The text keeps to the column's edge and the plate reaches a little past it.
+public struct RowPlate: View {
+    @Environment(\.theme) private var t
+    let selected: Bool
+    let hovering: Bool
+
+    public init(selected: Bool = false, hovering: Bool = false) {
+        self.selected = selected
+        self.hovering = hovering
+    }
+
+    public var body: some View {
+        ZStack(alignment: .top) {
+            Rectangle().fill(t.line).frame(height: t.hairline).frame(maxHeight: .infinity, alignment: .top)
+            RoundedRectangle(cornerRadius: t.radiusRow).fill(selected ? t.selection : hovering ? t.raised : .clear).padding(.horizontal, -t.sp10)
+        }
+    }
 }
 
 /// A list row: icon badge, semibold title, muted subtitle, chip on the right.
@@ -153,16 +198,19 @@ public struct ListRow<Trailing: View>: View {
     let title: String
     var subtitle: String?
     var selected = false
+    /// Lit from elsewhere, as if the pointer were on it.
+    var lit = false
     var done = false
     var action: (() -> Void)?
     @ViewBuilder var trailing: (_ selected: Bool) -> Trailing
 
-    public init(leading: RowLeading, title: String, subtitle: String? = nil, selected: Bool = false, done: Bool = false,
+    public init(leading: RowLeading, title: String, subtitle: String? = nil, selected: Bool = false, lit: Bool = false, done: Bool = false,
                 action: (() -> Void)? = nil, @ViewBuilder trailing: @escaping (_ selected: Bool) -> Trailing) {
         self.leading = leading
         self.title = title
         self.subtitle = subtitle
         self.selected = selected
+        self.lit = lit
         self.done = done
         self.action = action
         self.trailing = trailing
@@ -173,12 +221,12 @@ public struct ListRow<Trailing: View>: View {
             leadingView
             VStack(alignment: .leading, spacing: t.sp2) {
                 Text(verbatim: title)
-                    .style(\.rowTitle, selected ? \.onAccent : \.ink)
+                    .style(\.rowTitle, selected ? \.onSelection : \.ink)
                     .strikethrough(done)
                     .lineLimit(1)
                 if let subtitle, !subtitle.isEmpty {
                     Text(verbatim: subtitle)
-                        .style(\.small, selected ? \.onAccent : \.inkMuted)
+                        .style(\.small, selected ? \.onSelection : \.inkMuted)
                         .opacity(selected ? t.captionOpacity : 1)
                         .lineLimit(1)
                 }
@@ -187,11 +235,10 @@ public struct ListRow<Trailing: View>: View {
             Spacer(minLength: t.sp4)
             trailing(selected)
         }
-        .padding(.leading, t.sp8 + t.hairline)
-        .padding(.trailing, t.sp12)
+        .padding(.leading, t.isInstrument ? 0 : t.sp8 + t.hairline)
+        .padding(.trailing, t.isInstrument ? 0 : t.sp12)
         .frame(height: t.rowHeight)
-        .background(selected ? t.selection : hovering && action != nil ? t.raised : t.surface, in: RoundedRectangle(cornerRadius: t.radiusRow))
-        .overlay(RoundedRectangle(cornerRadius: t.radiusRow).strokeBorder(selected ? t.focus : .clear, lineWidth: t.hairline))
+        .background { plate }
         .contentShape(RoundedRectangle(cornerRadius: t.radiusRow))
         .onHover { hovering = $0 }
         .deskAnimation(hovering)
@@ -202,8 +249,19 @@ public struct ListRow<Trailing: View>: View {
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
+    @ViewBuilder private var plate: some View {
+        let shape = RoundedRectangle(cornerRadius: t.radiusRow)
+        if t.isInstrument {
+            RowPlate(selected: selected, hovering: lit || (hovering && action != nil))
+        } else {
+            shape.fill(selected ? t.selection : hovering && action != nil ? t.raised : t.surface)
+                .overlay(shape.strokeBorder(selected ? t.focus : .clear, lineWidth: t.hairline))
+        }
+    }
+
     @ViewBuilder private var leadingView: some View {
         switch leading {
+        case .plain: EmptyView()
         case .symbol(let name, let accent):
             Badge(content: .symbol(name), accent: accent, onAccent: selected)
         case .initials(let text, let accent):

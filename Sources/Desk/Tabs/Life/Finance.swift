@@ -1,32 +1,22 @@
 import SwiftUI
 
-/// The four Finance figures: balance, spent and received this month, and a usual month.
+/// The balance, what came in this month, and a usual month. What was spent is on the gauge.
 struct FinanceStat: View {
-    enum Kind: String { case balance, spent, received, usual }
+    enum Kind: String { case balance, received, usual }
     @Environment(Store.self) private var store
     let kind: Kind
 
     var body: some View {
         let d = store.d
-        let month = d.moneyThisMonth
         switch kind {
         case .balance:
             let balances = d.balances
-            StatCard(title: "Balance", accent: .info) {
-                Figure(balances.first ?? "—", caption: balances.count > 1 ? "and " + balances.dropFirst().joined(separator: ", ") : "In the bank")
-            }
-        case .spent:
-            StatCard(title: "Spent", subtitle: d.monthName(month.key, pattern: "LLLL"), accent: .caution) {
-                Figure(d.money(month.spent), caption: "So far this month")
-            }
+            Readout(title: "Balance", note: balances.count > 1 ? "and " + balances.dropFirst().joined(separator: ", ") : "In the bank",
+                    value: balances.first.map(Derived.moneyParts) ?? [.init(text: "—")])
         case .received:
-            StatCard(title: "Received", subtitle: d.monthName(month.key, pattern: "LLLL"), accent: .good) {
-                Figure(d.money(month.received), caption: "So far this month")
-            }
+            Readout(title: "Received", note: "In \(d.monthName(d.currentMonth, pattern: "LLLL")) so far", value: Derived.moneyParts(d.money(d.moneyThisMonth.received)))
         case .usual:
-            StatCard(title: "Usual month", accent: .info) {
-                Figure(d.usualSpending.map { d.money($0.rounded()) } ?? "—", caption: "Average spent")
-            }
+            Readout(title: "Usual month", note: "Average spent", value: d.usualSpending.map { Derived.moneyParts(d.money($0.rounded())) } ?? [.init(text: "—")])
         }
     }
 }
@@ -53,7 +43,7 @@ struct TopPlaces: View {
         let d = store.d
         let rows = d.topPlaces
         let shown = expanded ? min(rows.count, t.listRows * 5) : min(rows.count, t.listRows)
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Where it goes", subtitle: "Last 12 months")
             if rows.isEmpty { EmptyState(line: "No payments yet.") }
             ForEach(rows.prefix(shown)) { place in
@@ -81,7 +71,7 @@ struct RecentPayments: View {
         let d = store.d
         let rows = d.recentPayments
         let shown = min(rows.count, pages == 1 ? t.listRows : t.listRows * 5 * (pages - 1))
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Payments", subtitle: d.bankStatus)
             ForEach(rows.prefix(shown)) { item in
                 let when = Parse.day(item.date, d.cal).map { d.cal.format($0, "d MMM yyyy") } ?? item.date
