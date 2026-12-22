@@ -91,16 +91,12 @@ struct ContactsBoard: View {
             if let people = d.data.people {
                 let rows = status.map(d.people) ?? d.sortedPeople
                 let shown = expanded ? rows.count : min(rows.count, t.listRows - 2)
-                SectionHeader(title: "Contacts") {
-                    ViewThatFits(in: .horizontal) {
-                        CountedTabs(items: [.init(id: PersonStatus?.none, title: "All", count: people.count)]
-                            + PersonStatus.allCases.map { .init(id: PersonStatus?.some($0), title: $0.label, count: d.people(status: $0).count) },
-                            selection: $status)
-                        // In a narrow column the statuses go into a menu.
-                        StatusMenu(label: status?.label ?? "All", accent: .neutral, words: ["All"] + PersonStatus.allCases.map(\.label), editable: true) { word in
-                            status = PersonStatus.allCases.first { $0.label == word }
-                        }
-                    }
+                let filters = [CountedTabs.Item(id: PersonStatus?.none, title: "All", count: people.count)]
+                    + PersonStatus.allCases.map { .init(id: PersonStatus?.some($0), title: $0.label, count: d.people(status: $0).count) }
+                // In a narrow column the statuses go into a menu beside the title.
+                ViewThatFits(in: .horizontal) {
+                    SectionHeader(title: "Contacts") { CountedTabs(items: filters, selection: $status) }
+                    SectionHeader(title: "Contacts") { CountedMenu(items: filters, selection: $status) }
                 }
                 if rows.isEmpty { EmptyState(line: "Nobody with this status.", hint: d.data.hint(VaultData.contactsBoardFile)) }
                 ForEach(rows.prefix(shown)) { person in

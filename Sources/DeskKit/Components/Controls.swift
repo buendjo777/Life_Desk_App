@@ -217,6 +217,44 @@ public struct CountedTabs<ID: Hashable>: View {
     }
 }
 
+/// The choice of `CountedTabs` where they do not fit: the chosen one, which opens the rest.
+public struct CountedMenu<ID: Hashable>: View {
+    @Environment(\.theme) private var t
+    @Environment(\.offscreen) private var offscreen
+    let items: [CountedTabs<ID>.Item]
+    @Binding var selection: ID
+
+    public init(items: [CountedTabs<ID>.Item], selection: Binding<ID>) {
+        self.items = items
+        _selection = selection
+    }
+
+    public var body: some View {
+        let chosen = items.first { $0.id == selection }
+        let face = HStack(spacing: t.sp4) {
+            Text(verbatim: chosen?.title ?? "")
+            if let count = chosen?.count { Text(verbatim: String(count)).opacity(t.captionOpacity) }
+            Image(systemName: "chevron.down").font(.system(size: t.symbolSmall, weight: .bold)).foregroundStyle(t.inkMuted)
+        }
+        .style(\.chip, \.ink)
+        .contentShape(Rectangle())
+        if offscreen {
+            face
+        } else {
+            Menu {
+                ForEach(items) { item in
+                    let words = item.count.map { "\(item.title), \($0)" } ?? item.title
+                    Button { selection = item.id } label: {
+                        if item.id == selection { Label(words, systemImage: "checkmark") } else { Text(verbatim: words) }
+                    }
+                }
+            } label: { face }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+            .accessibilityLabel(Text(verbatim: "Showing \(chosen?.title ?? "nothing"). Change it"))
+        }
+    }
+}
+
 /// A round badge: a symbol or initials on an accent tint.
 public struct Badge: View {
     public enum Content {

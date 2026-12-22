@@ -425,6 +425,22 @@ final class ClickTests: XCTestCase {
         XCTAssertNil(store.yearDay)
     }
 
+    /// In a narrow column the filters are one word beside the title, not a row under it.
+    func testTheContactsFilterInANarrowWindow() throws {
+        let store = Store()
+        store.tab = .uni
+        let window = makeWindow(store)
+        defer { window.close() }
+        XCTAssertTrue(heard(window).contains { $0.words.hasPrefix("Not contacted, ") }, "a wide window has room for all of them")
+        window.setContentSize(NSSize(width: 1100, height: 600))
+        settle()
+        let all = heard(window)
+        XCTAssertFalse(all.contains { $0.words.hasPrefix("Not contacted, ") })
+        let title = try XCTUnwrap(all.first { $0.words == "Contacts" }).frame, filter = try XCTUnwrap(all.first { $0.words == "Showing All. Change it" }).frame
+        XCTAssertEqual(title.midY, filter.midY, accuracy: 6)
+        XCTAssertGreaterThan(filter.minX, title.maxX + 100)
+    }
+
     func testATickInTheStepGrid() throws {
         let store = Store()
         store.tab = .uni

@@ -47,6 +47,15 @@ final class BlocksTests: XCTestCase {
 
     // MARK: Step grid
 
+    func testTheScansLogIsNoNextStep() throws {
+        var target = try XCTUnwrap(data.targets?.first { $0.next != nil })
+        XCTAssertEqual(target.nextStep, target.next)
+        target.next = "[scan 2026-11-05] Added. Closes soon."
+        XCTAssertNil(target.nextStep)
+        target.next = nil
+        XCTAssertNil(target.nextStep)
+    }
+
     func testLongStepNamesBreakInTheMiddle() {
         XCTAssertEqual(StepGridBlock.twoLines("Statement / motivation letter"), "Statement /\nmotivation letter")
         XCTAssertEqual(StepGridBlock.twoLines("Referees confirmed (0/3)"), "Referees\nconfirmed (0/3)")

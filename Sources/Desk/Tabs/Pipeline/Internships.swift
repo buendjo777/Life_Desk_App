@@ -72,7 +72,7 @@ struct TargetRow: View {
         ListRow(leading: .initials(initials(of: target.company), target.status.accent), title: target.company,
                 subtitle: [target.role, place.isEmpty ? nil : place].compactMap { $0 }.joined(separator: ", "),
                 selected: store.selection == .target(target.id), faded: d.lapsed(target), action: { store.open(.target(target.id)) }) { selected in
-            if let next = target.next {
+            if let next = target.nextStep {
                 Text(verbatim: next).style(\.small, selected ? \.onSelection : \.inkMuted).lineLimit(1)
                     .frame(maxWidth: t.railWidth - t.sp32, alignment: .trailing)
             }

@@ -280,6 +280,9 @@ struct Target: Identifiable, Hashable {
     /// Its place in this week's ten, and whether a check found the posting gone.
     var shortlist: Int?
     var gone = false
+
+    /// What its row says next. The scan's own log ("[scan 2026-11-05] Added.") is no step: it stands in the details, and the role gets the room.
+    var nextStep: String? { next?.hasPrefix("[scan ") == true ? nil : next }
 }
 
 struct Person: Identifiable, Hashable {
