@@ -544,6 +544,20 @@ final class SafeEditTests: XCTestCase {
         await store.settle()
     }
 
+    /// In Demo an added event is on its day at once, and Undo takes it off again.
+    @MainActor
+    func testAnAddedEventShowsInDemo() throws {
+        let store = Store()
+        let row = try XCTUnwrap(store.d.toConfirm.first { $0.action == "add_event" }), day = try XCTUnwrap(row.event).start.date
+        func shown() -> Bool { store.d.events(on: day).contains { $0.id == "added-\(row.id)" } }
+        XCTAssertFalse(shown())
+        store.accept(row)
+        XCTAssertTrue(shown())
+        store.reopenLast()
+        XCTAssertFalse(shown())
+        XCTAssertEqual(store.d.toConfirm.count, 2)
+    }
+
     /// The click could not be recorded: the proposal stays, and the calendar is as it was.
     @MainActor
     func testAProposalStaysWhenItsClickIsNotSaved() async throws {

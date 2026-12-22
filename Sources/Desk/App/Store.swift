@@ -615,7 +615,7 @@ final class Store {
             takeBack(done, of: row.id)
             return
         }
-        refreshCalendar()
+        calendarChanged()
         undo = done
         lastDecided = row.id
     }
@@ -630,7 +630,7 @@ final class Store {
     func reopenLast() {
         guard let id = lastDecided, takeBack(undo, of: id) else { return }
         decide(id, .reopen)
-        refreshCalendar()
+        calendarChanged()
         undo = Undo()
         lastDecided = nil
     }
@@ -835,6 +835,11 @@ final class Store {
             try await git.pull()
         }
         refreshCalendar()
+    }
+
+    /// After Add or Undo. Demo has no Mac calendar: what was added there is in memory and comes in with a full read.
+    private func calendarChanged() {
+        if mode == .live { refreshCalendar() } else { reload() }
     }
 
     /// Live: asks for calendar access once, then loads events around today.
