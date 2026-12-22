@@ -79,8 +79,8 @@ final class Preferences {
     /// Read the Mac's calendar in Live mode. Off: Desk never asks for calendar access.
     var wantsCalendar: Bool { didSet { defaults?.set(wantsCalendar, forKey: "wantsCalendar") } }
     var dayMoves: DayMoves? { didSet { defaults?.set(try? JSONEncoder().encode(dayMoves), forKey: "dayMoves") } }
-    /// The three dials of the cockpit, left to right.
-    var cockpit: [Tab] { didSet { defaults?.set(cockpit.map(\.rawValue), forKey: "cockpit") } }
+    /// The three dials of the cockpit, left to right; `nil` until he picks one.
+    var cockpit: [Tab]? { didSet { defaults?.set(cockpit?.map(\.rawValue), forKey: "cockpit") } }
     var dayStart: DayStart? { didSet { defaults?.set(try? JSONEncoder().encode(dayStart), forKey: "dayStart") } }
     var layouts: [String: TabPrefs] {
         didSet { defaults?.set(try? JSONEncoder().encode(layouts), forKey: "layouts") }
@@ -105,8 +105,7 @@ final class Preferences {
         ownTabs = defaults?.dictionary(forKey: "ownTabs") as? [String: String] ?? [:]
         wantsCalendar = defaults.map { $0.object(forKey: "wantsCalendar") as? Bool ?? true } ?? true
         dayMoves = defaults?.data(forKey: "dayMoves").flatMap { try? JSONDecoder().decode(DayMoves.self, from: $0) }
-        let dials = (defaults?.stringArray(forKey: "cockpit") ?? []).compactMap(Tab.init)
-        cockpit = dials.count == 3 ? dials : [.studying, .today, .finance]
+        cockpit = Self.dials(defaults?.stringArray(forKey: "cockpit") ?? [])
         dayStart = defaults?.data(forKey: "dayStart").flatMap { try? JSONDecoder().decode(DayStart.self, from: $0) }
         setups = defaults?.data(forKey: "setups").flatMap { try? JSONDecoder().decode([Setup].self, from: $0) } ?? []
         layouts = defaults?.data(forKey: "layouts").flatMap { try? JSONDecoder().decode([String: TabPrefs].self, from: $0) } ?? [:]
@@ -161,11 +160,16 @@ final class Preferences {
         layouts[tab.rawValue] = nil
     }
 
+    private static func dials(_ names: [String]) -> [Tab]? {
+        let tabs = names.compactMap(Tab.init)
+        return tabs.count == 3 ? tabs : nil
+    }
+
     /// Desk as it stands now, under a name.
     private func current(_ name: String) -> Setup {
         // A tab that only went back to its defaults is no difference.
         Setup(name: name, look: look.rawValue, palette: palette.rawValue, density: density.rawValue, hiddenTabs: hiddenTabs, ownTabs: ownTabs,
-              cockpit: cockpit.map(\.rawValue), layouts: layouts.filter { $0.value != TabPrefs() })
+              cockpit: (cockpit ?? []).map(\.rawValue), layouts: layouts.filter { $0.value != TabPrefs() })
     }
 
     func isOn(_ setup: Setup) -> Bool { current(setup.name) == setup }
@@ -187,8 +191,7 @@ final class Preferences {
         density = Density(rawValue: setup.density) ?? density
         hiddenTabs = setup.hiddenTabs
         ownTabs = setup.ownTabs
-        let dials = setup.cockpit.compactMap(Tab.init)
-        cockpit = dials.count == 3 ? dials : cockpit
+        cockpit = Self.dials(setup.cockpit)
         layouts = setup.layouts
     }
 

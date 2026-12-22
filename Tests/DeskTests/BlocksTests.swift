@@ -47,6 +47,12 @@ final class BlocksTests: XCTestCase {
 
     // MARK: Step grid
 
+    func testLongStepNamesBreakInTheMiddle() {
+        XCTAssertEqual(StepGridBlock.twoLines("Statement / motivation letter"), "Statement /\nmotivation letter")
+        XCTAssertEqual(StepGridBlock.twoLines("Referees confirmed (0/3)"), "Referees\nconfirmed (0/3)")
+        XCTAssertEqual(["Transcript", ""].map(StepGridBlock.twoLines), ["Transcript", ""])
+    }
+
     func testTheGridHoldsWhatTheChecklistsSay() {
         let grid = d.stepGrid
         XCTAssertEqual(grid.rows.map(\.id), d.uniCards.map(\.id))
@@ -61,8 +67,21 @@ final class BlocksTests: XCTestCase {
             XCTAssertEqual(row.cells.count, grid.steps.count)
             for cell in row.cells.compactMap({ $0 }) { XCTAssertTrue(row.card.programme.items.contains(cell), "a tick lands on the right line") }
         }
-        let steps = Set(d.uniCards.flatMap { $0.programme.items.map { Derived.key($0.title) } })
+        let steps = Set(d.uniCards.flatMap { card in card.programme.items.map { Derived.key(card.stepName($0)) } })
         XCTAssertEqual(grid.steps.count + grid.more, steps.count, "what is left out is counted")
+        XCTAssertEqual(grid.steps.filter { $0.title.hasPrefix("Letters") }.map(\.title), ["Letters"], "(0/3) and (0/2) are notes, not other steps")
+    }
+
+    func testANoteBehindAStepIsNotPartOfItsName() throws {
+        func names(_ steps: [String]) throws -> [String] {
+            let path = try XCTUnwrap(d.uniCards.first).programme.path, note = try XCTUnwrap(VaultReader(root: DemoVault.url, overlay: [:]).text(path))
+            let lines = note.components(separatedBy: "\n"), first = try XCTUnwrap(lines.firstIndex { $0.hasPrefix("- [") })
+            let text = (lines[..<first] + steps.map { "- [ ] \($0)" } + lines[first...].filter { !$0.hasPrefix("- [") }).joined(separator: "\n")
+            let card = try XCTUnwrap(Derived(data: VaultData.load(VaultReader(root: DemoVault.url, overlay: [path: text])), now: now).uniCards.first { $0.programme.path == path })
+            return card.programme.items.map(card.stepName)
+        }
+        XCTAssertEqual(try names(["Letters (0/3)", "Fee paid — waived", "Pre-check", "(optional) Essay"]), ["Letters", "Fee paid", "Pre-check", "(optional) Essay"])
+        XCTAssertEqual(try names(["Letter (thesis)", "Letter (work)", "CV - one page"]), ["Letter (thesis)", "Letter (work)", "CV"])
     }
 
     // MARK: The year
@@ -81,6 +100,11 @@ final class BlocksTests: XCTestCase {
         XCTAssertTrue(year.filter { $0.date > d.today }.allSatisfy { $0.spent == 0 && $0.taught == 0 && $0.trained == 0 })
         XCTAssertLessThanOrEqual(d.firstYear, 2026)
         XCTAssertEqual(Derived(data: VaultData(), now: now).firstYear, 2026)
+        // Without a watch there is no training to show, which is not the same as none.
+        XCTAssertEqual(d.yearRings, [.spent, .taught, .trained])
+        var without = data
+        without.activities = []
+        XCTAssertEqual(Derived(data: without, now: now).yearRings, [.spent, .taught])
         XCTAssertTrue(d.dayLines(d.today).contains { $0.title == "Morning run" })
     }
 
@@ -213,7 +237,7 @@ final class LayoutTests: XCTestCase {
         defaults.set(Data(#"{"today":{"order":["today.emails","today.list"],"hidden":["today.drafts"]}}"#.utf8), forKey: "layouts")
         let prefs = Preferences(defaults: defaults)
         XCTAssertEqual(prefs.layouts["today"]?.hidden, ["today.drafts"])
-        XCTAssertEqual(ids(.today, .main, prefs).prefix(2), ["today.emails", "today.list"])
+        XCTAssertEqual(ids(.today, .main, prefs).filter { ["today.emails", "today.list"].contains($0) }, ["today.emails", "today.list"])
         XCTAssertTrue(ids(.today, .main, prefs).contains("today.three"), "a new block shows up in an old layout")
         XCTAssertEqual(prefs.gauge(on: .today), .today)
         // What is saved now is there after a restart.
@@ -228,6 +252,30 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(again.gauge(on: own), .studying)
         XCTAssertEqual(again.look, .glass)
         XCTAssertEqual(again.cockpit, [.health, .today, .year])
+    }
+
+    /// An order saved before "Today's three" was made: the block stands where it does by default, not at the foot of the page.
+    func testANewBlockKeepsItsNeighbourInASavedOrder() {
+        let prefs = Preferences(defaults: nil)
+        prefs.layouts["today"] = TabPrefs(order: ["today.deadlines", "today.today", "today.inbox", "today.health", "today.list", "today.emails", "today.drafts",
+                                                  "today.waiting", "today.calendar", "today.confirm", "today.study", "today.timeline"])
+        XCTAssertEqual(ids(.today, .main, prefs), ["today.three", "today.list", "today.emails", "today.drafts", "today.waiting"])
+        XCTAssertEqual(ids(.today, .rail, prefs), ["today.health", "today.calendar", "today.confirm", "today.study"], "the rest stays as he put it")
+        // Whatever he put first, the new block leads it; a block from another tab goes last.
+        prefs.layouts["today"]?.order = ["today.waiting", "today.emails", "today.drafts", "today.list"]
+        prefs.place("study.target", at: .main, tab: .today)
+        XCTAssertEqual(ids(.today, .main, prefs), ["today.three", "today.waiting", "today.emails", "today.drafts", "today.list", "study.target"])
+    }
+
+    func testTheCockpitsDials() throws {
+        let store = Store()
+        XCTAssertEqual(store.dials, [.studying, .today, .finance])
+        let later = try XCTUnwrap(Parse.day("2026-12-22", store.cal))
+        XCTAssertEqual(Derived(data: store.data, now: later).usualDials, [.uni, .today, .finance], "the exam is over, so the next deadline takes its place")
+        XCTAssertEqual(Derived(data: VaultData(), now: later).usualDials.count, 3)
+        store.setDial(0, .health)
+        XCTAssertEqual(store.dials, [.health, .today, .finance])
+        XCTAssertEqual(store.prefs.cockpit, store.dials, "his from now on")
     }
 
     func testABlockGoesToAnyPlaceOnAnyTab() {

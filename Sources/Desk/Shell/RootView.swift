@@ -26,13 +26,14 @@ struct RootView: View {
             if store.showSearch { SearchPanel().transition(.opacity) }
         }
         .deskAnimation(store.showSearch)
+        // Under the cockpit and the Welcome screen the desk cannot be used, so the keyboard and VoiceOver skip it too.
+        // Said once for both: a second "not hidden" around the first would bring the page back.
+        .disabled(store.showCockpit || store.showWelcome)
+        .accessibilityHidden(store.showCockpit || store.showWelcome)
         .overlay {
-            if store.showCockpit { Cockpit().transition(.opacity) }
+            if store.showCockpit, !store.showWelcome { Cockpit().transition(.opacity) }
         }
         .deskAnimation(store.showCockpit)
-        // Under the Welcome screen the desk cannot be used, so the keyboard and VoiceOver skip it too.
-        .disabled(store.showWelcome)
-        .accessibilityHidden(store.showWelcome)
         .overlay {
             if store.showWelcome { WelcomeView().transition(.opacity) }
         }
@@ -88,13 +89,14 @@ struct RootView: View {
             return .handled
         }
         // These two hear a key before the text field that has the keyboard does, so they leave it what is typed.
+        // Under the cockpit the chosen row is out of sight, so they leave it alone.
         .onKeyPress(.space) {
-            guard !typing else { return .ignored }
+            guard !typing, !store.showCockpit else { return .ignored }
             store.tickSelection()
             return .handled
         }
         .onKeyPress(.return) {
-            guard !typing, let item = store.selection else { return .ignored }
+            guard !typing, !store.showCockpit, let item = store.selection else { return .ignored }
             store.open(item)
             return .handled
         }
@@ -233,7 +235,11 @@ struct TabHost: View {
                 }
                 // The page goes under the bar with a soft edge.
                 .mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: t.sp12); Color.black } }
-                .onChange(of: store.tab) { scroll.scrollTo(Self.top, anchor: .top) }
+                .onChange(of: store.tab) {
+                    scroll.scrollTo(Self.top, anchor: .top)
+                    // The new page is laid out after this jump, and could still open at its end. So once more when it stands.
+                    DispatchQueue.main.async { scroll.scrollTo(Self.top, anchor: .top) }
+                }
             }
         }
         .overlayPreferenceValue(OpenRowFrame.self) { rows in

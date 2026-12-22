@@ -90,19 +90,26 @@ final class Store {
 
     var query = ""
     var searchScope = Derived.SearchScope.all
-    var showSearch = false
+    var showSearch = false { didSet { if showSearch { showCockpit = false } } }
     /// Counts ⌘F: each one puts the cursor in the search field, also when the panel is already open.
     private(set) var searchAsked = 0
     /// The part of the gauge, or its row, that the pointer is on: both light up.
     var pointed: String?
     /// The needle has made its opening sweep.
     @ObservationIgnored var ignited = false
-    /// ⌘D: the window as three dials.
-    var showCockpit = false
+    /// ⌘D: the window as three dials. It covers everything, so whatever is opened on the page leaves it.
+    var showCockpit = false { didSet { if showCockpit { (showSearch, showCustomise, inspectorOpen) = (false, false, false) } } }
+    /// Its dials, left to right.
+    var dials: [Tab] { prefs.cockpit ?? d.usualDials }
+    func setDial(_ index: Int, _ tab: Tab) {
+        var chosen = dials
+        chosen[index] = tab
+        prefs.cockpit = chosen
+    }
     /// The year's dial: the year on it, and the day under the pointer. `nil` is this year and today.
     var yearShown: Int?
     var yearDay: Date?
-    var showCustomise = false { didSet { if showCustomise { inspectorOpen = false } } }
+    var showCustomise = false { didSet { if showCustomise { (inspectorOpen, showCockpit) = (false, false) } } }
     /// First launch on a Mac with no vault: the Welcome screen.
     var showWelcome = false
     /// Which of Welcome's three steps is on screen.
@@ -340,6 +347,7 @@ final class Store {
         openRow.id = nil
         // The details and Customise stand in the same place: the last one asked for is there.
         showCustomise = false
+        showCockpit = false
         inspectorOpen = true
     }
 
@@ -408,6 +416,7 @@ final class Store {
         if tab != self.tab { selection = tab == .today ? d.focus.first.map { .row($0.id) } : nil }
         self.tab = tab
         inspectorOpen = false
+        showCockpit = false
         pointed = nil
     }
 

@@ -228,7 +228,7 @@ struct GaugeView: View {
             if let line = reading.foot {
                 ViewThatFits(in: .horizontal) {
                     Text(verbatim: line).style(\.small, \.inkMuted).fixedSize()
-                    Text(verbatim: reading.footShort ?? line).style(\.small, \.inkMuted).fixedSize()
+                    Text(verbatim: reading.footShort ?? line).style(\.small, \.inkMuted).lineLimit(1).minimumScaleFactor(t.tightScale)
                 }
                 .frame(width: footWidth)
             }

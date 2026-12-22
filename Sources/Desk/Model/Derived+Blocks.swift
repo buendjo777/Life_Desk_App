@@ -51,12 +51,12 @@ extension Derived {
     /// Of the steps that come next somewhere, the one most programmes still need; of two, the one due first.
     private func sharedStep(_ fresh: (Move) -> Bool) -> Move? {
         let cards = openCards
-        let needs = Dictionary(cards.flatMap { $0.programme.items.filter { !$0.done }.map { (Self.key($0.title), 1) } }, uniquingKeysWith: +)
+        let needs = Dictionary(cards.flatMap { card in card.programme.items.filter { !$0.done }.map { (Self.key(card.stepName($0)), 1) } }, uniquingKeysWith: +)
         var best: (count: Int, move: Move)?
         // The cards come nearest deadline first, and the first of the best is kept.
         for card in cards {
             guard let item = card.programme.items.first(where: { !$0.done }) else { continue }
-            let count = needs[Self.key(item.title)] ?? 1
+            let count = needs[Self.key(card.stepName(item))] ?? 1
             let due = card.daysLeft.map { "Due in \(Self.plural($0, "day"))" } ?? "No deadline yet"
             let move = Move(id: "step.\(card.id).\(item.line)", kind: .step, title: item.title, detail: card.school,
                             why: count > 1 ? "\(count) programmes still need it" : due, opens: .check(path: card.programme.path, line: item.line))
@@ -94,14 +94,15 @@ extension Derived {
         var places: [String: (title: String, at: [Double])] = [:]
         for card in cards {
             for (index, item) in card.programme.items.enumerated() {
-                places[Self.key(item.title), default: (item.title, [])].at.append(Double(index) / Double(max(1, card.programme.items.count - 1)))
+                let name = card.stepName(item)
+                places[Self.key(name), default: (name, [])].at.append(Double(index) / Double(max(1, card.programme.items.count - 1)))
             }
         }
         // The most shared ones stay when there are too many.
         let kept = places.sorted { ($1.value.at.count, $0.key) < ($0.value.at.count, $1.key) }.prefix(Self.gridSteps)
             .sorted { ($0.value.at.reduce(0, +) / Double($0.value.at.count), $0.key) < ($1.value.at.reduce(0, +) / Double($1.value.at.count), $1.key) }
         let rows = cards.map { card in
-            StepGrid.Row(card: card, cells: kept.map { step in card.programme.items.first { Self.key($0.title) == step.key } })
+            StepGrid.Row(card: card, cells: kept.map { step in card.programme.items.first { Self.key(card.stepName($0)) == step.key } })
         }
         return StepGrid(steps: kept.enumerated().map { index, step in
             let cells = rows.compactMap { $0.cells[index] }
@@ -158,6 +159,17 @@ extension Derived {
                 LessonDate(date: cal.add(days: index * 7 % 28 + index / 4, to: first), initials: row.initials, hours: row.hours / Double(row.lessons))
             }
         }.filter { $0.date <= today }
+    }
+
+    /// The rings that hold anything, in any year. Without his watch Desk knows of no training, which is not the same as 0 h.
+    var yearRings: [YearRing] {
+        YearRing.allCases.filter { ring in
+            switch ring {
+            case .spent: !spentByDay.isEmpty
+            case .taught: !taughtByDay.isEmpty
+            case .trained: !trainedByDay.isEmpty
+            }
+        }
     }
 
     private func lifeDay(_ date: Date) -> LifeDay {
@@ -441,4 +453,17 @@ struct GarminExport: Decodable {
     var updated: Stamp?
     var days: [BodyDay]
     var activities: [Activity]
+}
+
+extension Derived.UniCard {
+    /// What a step is called across the programmes: without the note behind it, so "Letters (0/3)" and "Letters — both asked" are one step.
+    /// Two steps of one checklist that differ only in the note keep their full names.
+    func stepName(_ item: Check) -> String {
+        func plain(_ title: String) -> String {
+            let end = [" (", " — ", " – ", " - "].compactMap { title.range(of: $0)?.lowerBound }.min() ?? title.endIndex
+            return end == title.startIndex ? title : String(title[..<end])
+        }
+        let name = plain(item.title)
+        return programme.items.filter { plain($0.title) == name }.count > 1 ? item.title : name
+    }
 }

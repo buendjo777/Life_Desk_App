@@ -349,6 +349,66 @@ final class ClickTests: XCTestCase {
         XCTAssertTrue(heard(window).contains { $0.words.hasPrefix("Today's target") })
     }
 
+    /// The cockpit covers the page: nothing under it answers, and what is asked for on the page comes into view.
+    func testTheCockpitCoversThePage() throws {
+        let store = Store()
+        let window = makeWindow(store)
+        defer { window.close() }
+        window.setContentSize(NSSize(width: 1100, height: 600))
+        store.showCockpit = true
+        settle()
+        let all = heard(window)
+        XCTAssertFalse(all.contains { $0.words.hasPrefix("Customise") }, "VoiceOver does not hear the page under it")
+        for word in ["Applied", "Written", "Done"] {
+            let button = try XCTUnwrap(all.first { $0.words == word }, word)
+            XCTAssertLessThanOrEqual(button.frame.maxY, 600, "\(word) is in view in the smallest window")
+        }
+        let ticked = store.d.focus.map(store.d.isDone)
+        type(window, " ")
+        XCTAssertEqual(store.d.focus.map(store.d.isDone), ticked, "Space does not tick a row that is out of sight")
+        type(window, "\u{1B}")
+        XCTAssertFalse(store.showCockpit, "Esc leaves it")
+        type(window, " ")
+        XCTAssertNotEqual(store.d.focus.map(store.d.isDone), ticked, "and the page has the keyboard again")
+        store.showCockpit = true
+        store.search()
+        XCTAssertEqual([store.showCockpit, store.showSearch], [false, true])
+        settle { window.firstResponder is NSTextView }
+        XCTAssertTrue(window.firstResponder is NSTextView, "the search field has the keyboard, not the page")
+        store.showCockpit = true
+        XCTAssertFalse(store.showSearch)
+        store.showCustomise = true
+        XCTAssertFalse(store.showCockpit)
+        store.showCockpit = true
+        store.open(store.moves[0].shows)
+        XCTAssertEqual([store.showCockpit, store.inspector != nil], [false, true])
+        store.showCockpit = true
+        store.show(.uni)
+        XCTAssertFalse(store.showCockpit)
+    }
+
+    /// A tab opens at its top, also when the page before it was scrolled down. The wheel does not reach a window off screen, so this scrolls from code;
+    /// with the wheel, from the end of Finance to Today, it was tried in the app.
+    func testATabOpensAtItsTop() throws {
+        let store = Store()
+        store.prefs.motion = true
+        let window = makeWindow(store)
+        defer { window.close() }
+        window.setContentSize(NSSize(width: 1100, height: 600))
+        settle()
+        let page = try XCTUnwrap(scrollViews(in: window.contentView).max { $0.frame.width < $1.frame.width })
+        let top = page.documentVisibleRect.minY
+        for tab in [Tab.finance, .today, .year] {
+            page.contentView.scroll(to: NSPoint(x: 0, y: max(0, (page.documentView?.frame.height ?? 0) - page.contentView.bounds.height)))
+            page.reflectScrolledClipView(page.contentView)
+            settle()
+            XCTAssertGreaterThan(page.documentVisibleRect.minY, top + 50, "\(store.tab) can be scrolled")
+            store.show(tab)
+            settle { abs(page.documentVisibleRect.minY - top) < 1 }
+            XCTAssertEqual(page.documentVisibleRect.minY, top, accuracy: 1, "\(tab)")
+        }
+    }
+
     /// The day under the pointer is the one on the page.
     func testThePointerReadsTheYear() throws {
         let store = Store()

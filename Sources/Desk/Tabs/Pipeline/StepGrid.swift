@@ -23,28 +23,44 @@ struct StepGridBlock: View {
             if grid.rows.isEmpty {
                 EmptyState(line: "No programmes yet.")
             } else {
-                // Where the columns are too narrow for their names, the names stand upright.
+                // Names too long for their columns take two lines; where that is too wide as well, they stand upright.
                 ViewThatFits(in: .horizontal) {
-                    table(grid, upright: false)
-                    table(grid, upright: true)
+                    table(grid, .oneLine)
+                    table(grid, .twoLines)
+                    table(grid, .upright)
                 }
             }
         }
         .deskAnimation(over)
     }
 
-    private func table(_ grid: Derived.StepGrid, upright: Bool) -> some View {
-        VStack(spacing: 0) {
+    private enum Names { case oneLine, twoLines, upright }
+
+    /// A name on two lines, broken where the longer of them is shortest.
+    static func twoLines(_ name: String) -> String {
+        let words = name.split(separator: " ")
+        let lines = (1..<max(1, words.count)).map { (words.prefix($0).joined(separator: " "), words.dropFirst($0).joined(separator: " ")) }
+        return lines.min { max($0.0.count, $0.1.count) < max($1.0.count, $1.1.count) }.map { "\($0.0)\n\($0.1)" } ?? name
+    }
+
+    private func table(_ grid: Derived.StepGrid, _ names: Names) -> some View {
+        let titles = grid.steps.map { names == .oneLine ? $0.title : Self.twoLines($0.title) }
+        return VStack(spacing: 0) {
             HStack(alignment: .bottom, spacing: 0) {
                 Color.clear.frame(width: t.stepNames, height: 0)
                 ForEach(grid.steps.indices, id: \.self) { index in
                     let step = grid.steps[index]
                     VStack(spacing: t.sp2) {
-                        let title = Text(verbatim: step.title).style(\.micro, over == index ? \.ink : \.inkMuted).lineLimit(1)
-                        if upright {
-                            title.frame(width: t.stepNames / 2, alignment: .leading).fixedSize().rotationEffect(.degrees(-90)).frame(width: t.sp12, height: t.stepNames / 2)
+                        let title = Text(verbatim: titles[index]).style(\.micro, over == index ? \.ink : \.inkMuted)
+                        if names == .upright {
+                            title.lineLimit(2).frame(width: t.stepNames * 0.6, alignment: .leading).fixedSize().rotationEffect(.degrees(-90))
+                                .frame(width: t.sp20 + t.sp6, height: t.stepNames * 0.6)
                         } else {
-                            title
+                            // The columns are equally wide, so each asks for the room of the longest name.
+                            ZStack(alignment: .bottom) {
+                                ForEach(titles.indices, id: \.self) { Text(verbatim: titles[$0]).style(\.micro, \.inkMuted).fixedSize().frame(height: 0).hidden() }
+                                title.multilineTextAlignment(.center).fixedSize()
+                            }
                         }
                         Text(verbatim: "\(step.done)/\(step.of)").style(\.micro, step.done == step.of ? \.inkMuted : \.ink)
                     }

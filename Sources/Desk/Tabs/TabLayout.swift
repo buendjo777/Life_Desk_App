@@ -186,14 +186,25 @@ enum TabLayout {
         ordered(tab, prefs: prefs).filter { $0.slot == slot && prefs?.hidden.contains($0.id) != true }
     }
 
-    /// All of the tab's sections in the saved order; sections added since the order was saved go last.
+    /// All of the tab's sections in the saved order. One that is newer than the order stands next to the neighbour it has by default,
+    /// so that it is not lost at the foot of the page. A block he took from another tab goes last.
     @MainActor static func ordered(_ tab: Tab, prefs: TabPrefs?) -> [DeskSection] {
         let all = placed(tab, prefs?.places ?? [:])
         guard let order = prefs?.order, !order.isEmpty else { return all }
         let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        return all.enumerated().sorted { a, b in
-            (rank[a.element.id] ?? order.count + a.offset) < (rank[b.element.id] ?? order.count + b.offset)
-        }.map(\.element)
+        let own = Set(sections(for: tab).map(\.id))
+        var result = all.filter { rank[$0.id] != nil }.sorted { rank[$0.id, default: 0] < rank[$1.id, default: 0] }
+        for (index, section) in all.enumerated() where rank[section.id] == nil {
+            let before = all[..<index].last { $0.slot == section.slot }?.id
+            if !own.contains(section.id) {
+                result.append(section)
+            } else if let before, let place = result.firstIndex(where: { $0.id == before }) {
+                result.insert(section, at: place + 1)
+            } else {
+                result.insert(section, at: result.firstIndex { $0.slot == section.slot } ?? result.count)
+            }
+        }
+        return result
     }
 
     /// The tab's own blocks where he moved them, then the ones he took from other tabs.

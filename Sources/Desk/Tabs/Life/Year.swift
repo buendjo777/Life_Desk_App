@@ -181,7 +181,7 @@ struct YearTotalsList: View {
                 IconButton(symbol: "chevron.right", label: "The year after") { store.yearShown = year + 1 == d.thisYear ? nil : year + 1 }.disabled(year >= d.thisYear)
             }
             .padding(.bottom, t.sp6)
-            ForEach(Derived.YearRing.allCases) { ring in
+            ForEach(d.yearRings) { ring in
                 // A few lessons in the note have no date: the year's hours come from the months, as in History.
                 let total = ring == .taught ? d.earnings(inYear: String(year)).hours : days.map(ring.value).reduce(0, +), best = days.max { ring.value($0) < ring.value($1) }
                 Readout(title: ring.rawValue, note: ring.place + (total > 0 ? best.map { ", most on \(d.cal.format($0.date, "d MMMM"))" } ?? "" : ""),

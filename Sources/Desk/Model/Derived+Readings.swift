@@ -95,6 +95,12 @@ extension Derived {
         }
     }
 
+    /// The cockpit until he picks his own dials: what comes next, the day, the money. One with nothing to show, such as an exam that is over, gives way.
+    var usualDials: [Tab] {
+        func first(_ tabs: Tab...) -> Tab { tabs.first { reading(for: $0) != nil } ?? tabs[0] }
+        return [first(.studying, .uni, .projects), .today, first(.finance, .tutoring, .history)]
+    }
+
     // MARK: Today: the hours
 
     private func dayReading(_ day: Date) -> GaugeReading {

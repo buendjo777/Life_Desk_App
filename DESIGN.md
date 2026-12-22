@@ -74,7 +74,7 @@ No uppercase labels, no dots between words in Desk's own text. Titles from the v
 - **Rows** are 50 pt (60 in Comfortable): an icon, initials or a tick, a title, a second line, and on the right a figure or a word.
 - **Details** stand beside the row they belong to, on the side with room, level with it, never on it (`DetailsPlace`). From search or a key they stand in the top right corner. Esc or the cross closes them.
 - **Find** (⌘F) is a panel over the page: one field, scopes, results. Arrows choose, Return opens. An answer is one large figure, what it counts, its time, and a few lines behind it. Another month rolls the digits; another question is another figure.
-- **Cockpit** (⌘D) covers the window: three gauges, the middle one larger, a menu under each, and today's three.
+- **Cockpit** (⌘D) covers the window: three gauges, the middle one larger, a menu under each, and today's three. A panel, a tab or an item's details leave it. Until he picks his own gauges, one with nothing to show gives way to the next.
 - **Customise** (⌘K) is a panel on the right edge; the page behind it changes at once. Look, tabs, the blocks of the tab on screen, and setups. Blocks are saved by id: never change one.
 - **Welcome** uses the gauge to count its three steps.
 
