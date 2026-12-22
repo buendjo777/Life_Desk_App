@@ -41,7 +41,7 @@ struct TodayList: View {
             MoreLine(phrases: [.init(text: "+ "), .init(text: String(d.focus.count - limit(d.focus.count)), strong: true), .init(text: d.focus.count - limit(d.focus.count) == 1 ? " more focus item" : " more focus items")]) { expanded = true }
         } else if !d.dueList.isEmpty || !d.leftovers.isEmpty {
             MoreLine(phrases: [
-                .init(text: "+ "), .init(text: String(d.dueList.count), strong: true), .init(text: " more due today · "),
+                .init(text: "+ "), .init(text: String(d.dueList.count), strong: true), .init(text: " more due today, "),
                 .init(text: String(d.leftovers.count), strong: true), .init(text: " \(d.leftovers.count == 1 ? "leftover" : "leftovers") from earlier days"),
             ]) { tab = d.dueList.isEmpty ? .leftovers : .due }
         }
@@ -94,7 +94,7 @@ struct TaskRow: View {
         let d = store.d
         let late = task.due.map { d.cal.days(from: $0, to: d.today) } ?? 0
         ListRow(leading: .tick(done: task.done, toggle: { store.toggle(task) }), title: task.title,
-                subtitle: [task.section, task.due.map { "due \(d.cal.shortDay($0))" }].compactMap { $0 }.joined(separator: " · "),
+                subtitle: [task.section, task.due.map { "due \(d.cal.shortDay($0))" }].compactMap { $0 }.joined(separator: ", "),
                 selected: store.selection == .task(task.line), done: task.done, action: { store.open(.task(task.line)) }) { selected in
             if late > 0 && !task.done {
                 Chip(text: "\(late) d late", accent: .alert, onAccent: selected)
@@ -133,7 +133,7 @@ struct EmailList: View {
                 let allFYI = hidden.allSatisfy { $0.tag == Derived.EmailTag.fyi.rawValue }
                 MoreLine(phrases: [
                     .init(text: "+ "), .init(text: String(hidden.count), strong: true),
-                    .init(text: " \(allFYI ? "FYI" : "more") · scanned at \(d.runStatus.lastRunText ?? "—")"),
+                    .init(text: " \(allFYI ? "FYI" : "more"), scanned at \(d.runStatus.lastRunText ?? "—")"),
                 ]) { expanded = true }
             }
         }
@@ -201,7 +201,7 @@ struct DraftList: View {
                 }
                 ForEach(d.draftRows) { row in
                     ListRow(leading: .symbol("square.and.pencil", .info), title: row.title,
-                            subtitle: d.draft(for: row).map { "\($0.status.capitalized) · \($0.to)" },
+                            subtitle: d.draft(for: row).map { "\($0.status.capitalized), \($0.to)" },
                             selected: store.selection == .row(row.id), action: { store.open(.row(row.id)) }) { selected in
                         Chip(text: "Draft", accent: .info, onAccent: selected)
                     }

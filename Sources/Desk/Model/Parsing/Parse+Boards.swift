@@ -17,9 +17,9 @@ extension Parse {
             guard let company = string(doc, "company", "name", "organisation", "organization", "org", "lab") else { return nil }
             let raw = string(doc, "status")
             let notes = string(doc, "notes", "note")
-            // A target has no job title: its track and kind ("MedTech · Company") say what it is.
+            // A target has no job title: its track and kind ("MedTech, Company") say what it is.
             let role = string(doc, "title", "role", "position")
-                ?? [string(doc, "track"), string(doc, "kind")].compactMap { $0 }.joined(separator: " · ").nilIfEmpty
+                ?? [string(doc, "track"), string(doc, "kind")].compactMap { $0 }.joined(separator: ", ").nilIfEmpty
             return Target(
                 id: "\(list.rawValue)-\(string(doc, "id") ?? String(index))", company: company,
                 role: role, city: string(doc, "location", "place", "city"), country: string(doc, "country"),

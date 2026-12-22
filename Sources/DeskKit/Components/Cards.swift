@@ -194,6 +194,7 @@ public struct ListRow<Trailing: View>: View {
     @State private var ticks = 0
     @Environment(\.motionOn) private var motionOn
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.selectionOpen) private var selectionOpen
     let leading: RowLeading
     let title: String
     var subtitle: String?
@@ -216,24 +217,27 @@ public struct ListRow<Trailing: View>: View {
         self.trailing = trailing
     }
 
+    /// Drawn inverted: chosen, and in the instrument look also open.
+    private var strong: Bool { selected && (selectionOpen || !t.isInstrument) }
+
     public var body: some View {
         HStack(spacing: t.sp10 + t.hairline) {
             leadingView
             VStack(alignment: .leading, spacing: t.sp2) {
                 Text(verbatim: title)
-                    .style(\.rowTitle, selected ? \.onSelection : \.ink)
+                    .style(\.rowTitle, strong ? \.onSelection : \.ink)
                     .strikethrough(done)
                     .lineLimit(1)
                 if let subtitle, !subtitle.isEmpty {
                     Text(verbatim: subtitle)
-                        .style(\.small, selected ? \.onSelection : \.inkMuted)
-                        .opacity(selected ? t.captionOpacity : 1)
+                        .style(\.small, strong ? \.onSelection : \.inkMuted)
+                        .opacity(strong ? t.captionOpacity : 1)
                         .lineLimit(1)
                 }
             }
             .opacity(done ? t.pastOpacity : 1)
             Spacer(minLength: t.sp4)
-            trailing(selected)
+            trailing(strong)
         }
         .padding(.leading, t.isInstrument ? 0 : t.sp8 + t.hairline)
         .padding(.trailing, t.isInstrument ? 0 : t.sp12)
@@ -252,7 +256,7 @@ public struct ListRow<Trailing: View>: View {
     @ViewBuilder private var plate: some View {
         let shape = RoundedRectangle(cornerRadius: t.radiusRow)
         if t.isInstrument {
-            RowPlate(selected: selected, hovering: lit || (hovering && action != nil))
+            RowPlate(selected: strong, hovering: selected || lit || (hovering && action != nil))
         } else {
             shape.fill(selected ? t.selection : hovering && action != nil ? t.raised : t.surface)
                 .overlay(shape.strokeBorder(selected ? t.focus : .clear, lineWidth: t.hairline))
@@ -263,17 +267,17 @@ public struct ListRow<Trailing: View>: View {
         switch leading {
         case .plain: EmptyView()
         case .symbol(let name, let accent):
-            Badge(content: .symbol(name), accent: accent, onAccent: selected)
+            Badge(content: .symbol(name), accent: accent, onAccent: strong)
         case .initials(let text, let accent):
-            Badge(content: .initials(text), accent: accent, onAccent: selected)
+            Badge(content: .initials(text), accent: accent, onAccent: strong)
         case .hue(let name, let color):
-            Badge(content: .symbol(name), onAccent: selected, hue: color)
+            Badge(content: .symbol(name), onAccent: strong, hue: color)
         case .tick(let isDone, let toggle):
             Button {
                 if !isDone, motionOn, !reduceMotion { ticks += 1 }
                 toggle?()
             } label: {
-                Badge(content: .symbol(isDone ? "checkmark.circle.fill" : "circle"), accent: isDone ? .good : .neutral, onAccent: selected)
+                Badge(content: .symbol(isDone ? "checkmark.circle.fill" : "circle"), accent: isDone ? .good : .neutral, onAccent: strong)
                     .symbolEffect(.bounce, value: ticks)
                     .background(Sparks(trigger: ticks))
             }

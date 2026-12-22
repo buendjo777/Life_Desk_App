@@ -28,7 +28,7 @@ struct SpendingBars: View {
     var body: some View {
         let d = store.d
         let bars = d.moneyBars
-        MonthBars(caption: "Spent per month · \(d.money(bars.map(\.spent).reduce(0, +))) in all",
+        MonthBars(caption: "Spent per month, \(d.money(bars.map(\.spent).reduce(0, +))) in all",
                   bars: bars.map { .init(key: $0.key, amount: $0.spent, detail: "\(d.money($0.received)) received") })
     }
 }
@@ -76,7 +76,7 @@ struct RecentPayments: View {
             ForEach(rows.prefix(shown)) { item in
                 let when = Parse.day(item.date, d.cal).map { d.cal.format($0, "d MMM yyyy") } ?? item.date
                 ListRow(leading: item.own == true ? .symbol("arrow.left.arrow.right", .neutral) : item.amount < 0 ? .hue(item.category.symbol, t.hue(item.category.hue)) : .symbol("arrow.down.left", .good),
-                        title: item.name, subtitle: item.orig.map { "\(when) · paid in \($0)" } ?? when) { _ in
+                        title: item.name, subtitle: item.orig.map { "\(when), paid in \($0)" } ?? when) { _ in
                     if item.amount < 0 && item.own != true { CategoryMenu(name: item.name, category: item.category) }
                     Text(verbatim: (item.amount < 0 ? "−" : "+") + d.money(abs(item.amount), in: item.currency)).style(\.bodyStrong, \.ink)
                 }

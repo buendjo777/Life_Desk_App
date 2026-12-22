@@ -66,18 +66,15 @@ extension Derived {
         var parts = [activity.type, Self.durationText(activity.durationS)]
         if let metres = activity.distanceM { parts.append("\(Self.kilometres(metres)) km") }
         if let hr = activity.avgHr { parts.append("\(hr) bpm") }
-        return parts.joined(separator: " · ")
+        return parts.joined(separator: ", ")
     }
 
     var healthSummary: [Phrase] {
         guard !data.activities.isEmpty else { return [] }
-        var phrases = [
-            Phrase(text: "\(Self.plural(weekActivities.count, "session")) this week", strong: true),
-            Phrase(text: ", \(Self.durationText(weekSeconds)) and \(Self.kilometres(weekMetres)) km. "),
-        ]
+        var phrases: [Phrase] = []
         if let last = lastActivity {
             let days = cal.days(from: last.date.date, to: today)
-            phrases.append(Phrase(text: "Last: \(last.name), \(days == 0 ? "today" : days == 1 ? "yesterday" : "\(days) days ago"). "))
+            phrases.append(Phrase(text: "Last: \(last.name), \(days == 0 ? "today" : days == 1 ? "yesterday" : "\(days) days ago"). ", strong: true))
         }
         phrases.append(Phrase(text: "As of the last run, not live."))
         return phrases
@@ -136,7 +133,7 @@ extension Derived {
     static func modelsText(_ run: Run) -> String {
         Dictionary(grouping: run.agents ?? [], by: \.model)
             .sorted { ($0.value.count, $1.key) > ($1.value.count, $0.key) }
-            .map { "\($0.key) ×\($0.value.count)" }.joined(separator: " · ")
+            .map { "\($0.key) ×\($0.value.count)" }.joined(separator: ", ")
     }
 
     var failedRuns: [Run] { data.runs.filter { !$0.isOK } }
@@ -151,8 +148,8 @@ extension Derived {
         return [
             Phrase(text: "\(ok) of \(data.runs.count) runs succeeded", strong: true),
             Phrase(text: " since \(cal.shortDay(data.runs[0].startedAt.date)). "),
-            Phrase(text: runSentence),
-            Phrase(text: " Scheduled daily at \(data.settings.scheduledRunLocal)."),
+            Phrase(text: runStatus.level == .green ? "" : runSentence + " "),
+            Phrase(text: "Scheduled daily at \(data.settings.scheduledRunLocal)."),
         ]
     }
 }

@@ -28,14 +28,13 @@ struct TabPicker: View {
                         Spacer(minLength: 0)
                         Image(systemName: on ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: t.symbol, weight: .medium))
-                            .foregroundStyle(on ? t.focus : t.inkMuted)
+                            .foregroundStyle(on ? t.ink : t.inkMuted)
                     }
                     .foregroundStyle(t.ink.opacity(on ? 1 : t.navIdleOpacity))
                     .padding(.horizontal, t.sp12)
                     .padding(.vertical, detailed ? t.sp10 : t.sp8)
                     .frame(maxWidth: .infinity, minHeight: t.navRow, alignment: .leading)
-                    .background(t.ink.opacity(on ? t.navSelectedFill : t.panelBoxFill), in: RoundedRectangle(cornerRadius: t.radiusNav))
-                    .overlay(RoundedRectangle(cornerRadius: t.radiusNav).strokeBorder(on ? t.focus.opacity(t.rimLight) : .clear, lineWidth: t.hairline))
+                    .background(on ? t.raised : t.surface, in: RoundedRectangle(cornerRadius: t.radiusNav))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

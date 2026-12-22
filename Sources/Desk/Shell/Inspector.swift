@@ -241,7 +241,7 @@ struct RowInspector: View {
             InspectorTitle(text: row.title)
             if let detail = row.detail { InspectorField(label: "Status", value: detail) }
             if let since = row.when?.date {
-                InspectorField(label: "Waiting since", value: "\(d.cal.weekdayDay(since)) · \(d.cal.days(from: since, to: d.today)) days")
+                InspectorField(label: "Waiting since", value: "\(d.cal.weekdayDay(since)), \(d.cal.days(from: since, to: d.today)) days")
             }
             LinkButton(title: "Open in Gmail", url: gmail, primary: true)
         case .confirm:

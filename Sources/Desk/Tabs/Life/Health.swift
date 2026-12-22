@@ -57,41 +57,16 @@ struct StreakGrid: View {
 /// Training time per week for the last 12 weeks (good bars).
 struct WeekBarsCard: View {
     @Environment(Store.self) private var store
-    @Environment(\.theme) private var t
 
     var body: some View {
         let d = store.d
         let bars = d.weekBars
         let top = max(bars.map(\.seconds).max() ?? 0, 1)
-        SurfaceCard {
-            VStack(alignment: .leading, spacing: t.sp12) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(verbatim: "Last \(Derived.healthWeeks) weeks").style(\.cardTitle, \.ink)
-                    Spacer()
-                    Text(verbatim: "Hours per week · best \(Derived.durationText(top))").style(\.small, \.inkMuted)
-                }
-                // The bars grow with the card, so the chart fills the row beside the activity list.
-                GeometryReader { proxy in
-                    let room = max(t.sp2, proxy.size.height - t.sp32)
-                    HStack(alignment: .bottom, spacing: t.sp6) {
-                        ForEach(bars) { bar in
-                            VStack(spacing: t.sp4) {
-                                Text(verbatim: String(format: "%.1f", Double(bar.seconds) / 3600)).style(\.micro, bar.isCurrent ? \.ink : \.inkMuted)
-                                RoundedRectangle(cornerRadius: t.radiusSmall)
-                                    .fill(bar.isCurrent ? t.focus : t.ink.opacity(t.dimInk))
-                                    .frame(height: max(t.sp2, CGFloat(bar.seconds) / CGFloat(top) * room))
-                                Text(verbatim: "W\(d.cal.weekNumber(bar.start))").style(\.micro, bar.isCurrent ? \.ink : \.inkMuted)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .accessibilityElement()
-                            .accessibilityLabel(Text(verbatim: "Week \(d.cal.weekNumber(bar.start)): \(Derived.durationText(bar.seconds)), \(Derived.plural(bar.sessions, "session"))"))
-                        }
-                    }
-                    .frame(height: proxy.size.height, alignment: .bottom)
-                }
-                .frame(minHeight: t.chartHeight + t.sp32, maxHeight: .infinity)
-            }
-        }
+        ColumnChart(title: "Last \(Derived.healthWeeks) weeks", caption: "Hours per week, best \(Derived.durationText(top))", columns: bars.map { bar in
+            let week = "\(d.cal.weekNumber(bar.start))"
+            return .init(id: week, share: Double(bar.seconds) / Double(top), value: String(format: "%.1f", Double(bar.seconds) / 3600), name: "W" + week,
+                         current: bar.isCurrent, spoken: "Week \(week): \(Derived.durationText(bar.seconds)), \(Derived.plural(bar.sessions, "session"))")
+        })
     }
 }
 
@@ -109,8 +84,8 @@ struct ActivityList: View {
             SectionHeader(title: "Activities", subtitle: "Last \(Derived.healthWeeks) weeks")
             if rows.isEmpty { EmptyState(line: "No activities exported yet.", hint: d.data.hint(VaultData.stravaFile)) }
             ForEach(rows.prefix(shown)) { activity in
-                ListRow(leading: .symbol(Derived.activitySymbol(activity.type), .good), title: activity.name, subtitle: d.activityDetail(activity)) { _ in
-                    Chip(text: d.cal.weekdayDay(activity.date.date), accent: d.cal.isSameDay(activity.date.date, d.today) ? .good : .neutral)
+                ListRow(leading: .symbol(Derived.activitySymbol(activity.type), .info), title: activity.name, subtitle: d.activityDetail(activity)) { _ in
+                    Text(verbatim: d.cal.isSameDay(activity.date.date, d.today) ? "Today" : d.cal.weekdayDay(activity.date.date)).style(\.small, d.cal.isSameDay(activity.date.date, d.today) ? \.ink : \.inkMuted)
                 }
             }
             if rows.count > shown {

@@ -165,7 +165,7 @@ struct CustomiseView: View {
             }
             Spacer(minLength: 0)
             Toggle(isOn: isOn) { EmptyView() }
-                .toggleStyle(.switch).controlSize(.small).labelsHidden()
+                .toggleStyle(PlateSwitch()).labelsHidden()
                 .accessibilityLabel(title)
         }
         .padding(.horizontal, t.sp12)

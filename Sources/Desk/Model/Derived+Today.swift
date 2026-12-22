@@ -42,12 +42,6 @@ extension Derived {
 
     var lastRun: Run? { data.runs.last }
 
-    /// "23 scanned · 06:34": as of the last run, not live.
-    var scannedText: String? {
-        guard let run = data.runs.last(where: \.isOK), let scanned = run.messagesScanned else { return nil }
-        return "\(scanned) scanned · \(runStatus.lastRunText ?? "")"
-    }
-
     // MARK: Health (this week)
 
     func activities(inWeekOf date: Date) -> [Activity] {
@@ -149,10 +143,11 @@ extension Derived {
         "\(cal.time(start))–\(cal.time(end))"
     }
 
-    /// "Retiro park · 07:00–07:45".
+    /// "Retiro park, until 07:45": the row already says when it starts.
     func eventSubtitle(_ event: CalEvent) -> String {
-        let range = event.allDay ? "All day" : timeRange(event.start, event.end)
-        return [event.location, range].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let end = event.allDay ? nil : "until \(cal.time(event.end))"
+        guard let place = event.location, !place.isEmpty else { return end.map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? "All day" }
+        return [place, end].compactMap { $0 }.joined(separator: ", ")
     }
 
     /// The calendars that appear on `day`, for the timeline filter.

@@ -76,24 +76,16 @@ struct StudyTargetCard: View {
     }
 
     private var card: some View {
-        SurfaceCard {
-            VStack(alignment: .leading, spacing: t.sp8) {
-                Text(verbatim: label).style(\.label, \.inkMuted)
-                if let target = store.d.studyTarget {
-                    Text(verbatim: target.headline).style(\.section, \.ink)
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title: label)
+            if let target = store.d.studyTarget {
+                VStack(alignment: .leading, spacing: t.sp8) {
+                    Text(verbatim: target.headline).style(\.rowTitle, \.ink)
                     Text(verbatim: target.detail).style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
-                    ForEach(target.items, id: \.self) { item in
-                        HStack(spacing: t.sp8) {
-                            Circle().fill(t.caution).frame(width: t.dot, height: t.dot)
-                            Text(verbatim: item).style(\.rowTitle, \.ink).lineLimit(1)
-                        }
-                    }
+                    ForEach(target.items, id: \.self) { Text(verbatim: $0).style(\.rowTitle, \.ink).lineLimit(1) }
                     if let path = store.d.data.settings.exam?.file {
-                        ForEach(target.checks) { check in
-                            CheckLine(path: path, check: check)
-                        }
+                        VStack(spacing: 0) { ForEach(target.checks) { CheckLine(path: path, check: $0) } }
                     }
-                    Spacer(minLength: 0)
                     if onToday {
                         Button("Open Studying") { store.show(.studying) }.buttonStyle(.deskSecondary)
                     } else {
@@ -102,6 +94,9 @@ struct StudyTargetCard: View {
                         })
                     }
                 }
+                .block()
+            } else {
+                EmptyState(line: "Nothing planned for today.")
             }
         }
     }
@@ -117,7 +112,7 @@ struct StudyReview: View {
         if let path = d.data.settings.exam?.file, let review = d.study?.review, !review.isEmpty {
             let half = (review.count + 1) / 2
             VStack(alignment: .leading, spacing: t.rowGap) {
-                SectionHeader(title: "Review", subtitle: "\(d.reviewProgress.text) solid · practise in the papers · not in the meter")
+                SectionHeader(title: "Review", subtitle: "\(d.reviewProgress.text) solid, practise in the papers, not in the meter")
                 SurfaceCard {
                     HStack(alignment: .top, spacing: t.sp16) {
                         column(review.prefix(half), path)
@@ -290,9 +285,9 @@ struct CheckLine: View {
                 .lineLimit(2)
             Spacer(minLength: 0)
         }
-        .padding(.vertical, t.sp2)
-        .padding(.horizontal, t.sp6)
-        .background(selected ? t.selection : .clear, in: RoundedRectangle(cornerRadius: t.radiusSmall))
+        .padding(.vertical, t.sp4)
+        // The tick keeps to the column's edge; the plate reaches past it.
+        .background { RoundedRectangle(cornerRadius: t.radiusSmall).fill(selected ? t.raised : .clear).padding(.horizontal, -t.sp6) }
         .contentShape(Rectangle())
         .onTapGesture { if !inInspector { store.selection = item } }
         .accessibilityAction { if !inInspector { store.selection = item } }
@@ -408,6 +403,6 @@ struct PaperList: View {
         if paper.done { return paper.date.map { "Done \(d.cal.weekdayDay($0))" } ?? "Done" }
         guard let day = d.plannedDay(paper) else { return "Not done yet" }
         if d.cal.startOfDay(day) == d.today { return "Planned today" }
-        return "Planned \(d.cal.weekdayDay(day))" + (day < d.today ? " · late" : "")
+        return "Planned \(d.cal.weekdayDay(day))" + (day < d.today ? ", late" : "")
     }
 }

@@ -98,7 +98,6 @@ enum TabLayout {
             DeskSection("tutoring.payments", "Payments") { PaymentsTable() },
         ]
         case .history: [
-            DeskSection("history.lastYear", "Last year", slot: .lead) { HistoryStat(kind: .lastYear) },
             DeskSection("history.allTime", "All time", slot: .lead) { HistoryStat(kind: .allTime) },
             DeskSection("history.best", "Best month", slot: .lead) { HistoryStat(kind: .best) },
             DeskSection(gauge: "history.thisYear", "This year"),

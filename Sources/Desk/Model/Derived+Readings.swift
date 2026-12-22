@@ -57,7 +57,7 @@ struct GaugeReading: Equatable {
 
     /// Round steps along a scale that ends at `full`, with the number at every fifth.
     static func round(to full: Double) -> [Tick] {
-        guard full > 0 else { return [] }
+        guard full > 0, full.isFinite else { return [] }
         let power: Double = pow(10, log10(full / 5).rounded(.down))
         let rounds: [Double] = [1, 2, 5]
         let step: Double = (rounds.first { $0 * power * 5 >= full } ?? 10) * power / 5
@@ -184,13 +184,13 @@ extension Derived {
     func seasonDates(_ tab: Tab) -> [SeasonDate] {
         let all: [SeasonDate] = switch tab {
         case .projects: ProjectStatus.allCases.flatMap(projects).compactMap { project in
-            project.nextDate.map { .init(id: project.path, title: project.title, detail: project.next, date: $0, opens: .project(project.path)) }
+            project.nextDate.map { .init(id: project.path, title: project.title, detail: cal.weekdayDay($0), date: $0, opens: .project(project.path)) }
         }
         case .internships: applyNow.filter { $0.status == .open && !lapsed($0) }.compactMap { target in
-            target.deadline.map { .init(id: target.id, title: target.company, detail: target.role, date: closing($0), opens: .target(target.id)) }
+            target.deadline.map { .init(id: target.id, title: target.company, detail: cal.weekdayDay(closing($0)), date: closing($0), opens: .target(target.id)) }
         }
         case .uni: uniCards.compactMap { card in
-            card.deadline.map { .init(id: card.id, title: card.school, detail: card.next ?? card.degree, date: $0, done: card.isSubmitted, opens: .uni(card.id)) }
+            card.deadline.map { .init(id: card.id, title: card.school, detail: cal.weekdayDay($0), date: $0, done: card.isSubmitted, opens: .uni(card.id)) }
         }
         default: []
         }

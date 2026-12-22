@@ -80,10 +80,19 @@ extension Derived {
     }
 
     var financeSummary: [Phrase] {
-        let month = moneyThisMonth
-        var phrases = [Phrase(text: "\(money(month.spent)) spent", strong: true),
-                       Phrase(text: " and \(money(month.received)) received in \(monthName(month.key, pattern: "LLLL")). ")]
-        if let usual = usualSpending { phrases.append(Phrase(text: "A usual month is \(money(usual.rounded())).")) }
+        let count = spending.filter { $0.month == currentMonth }.count
+        var phrases = [Phrase(text: "\(Self.plural(count, "payment")) in \(monthName(currentMonth, pattern: "LLLL")) so far.")]
+        if let end = projectedSpending { phrases.append(Phrase(text: " At this pace the month ends near \(money(Self.roundUp(end))).", strong: true)) }
         return phrases
+    }
+
+    /// What this month will have cost at the pace so far. `nil` in its first days, when it says nothing yet, or without a
+    /// usual month to compare with. Fixed costs are due once whatever the day; only the rest is spread over the month.
+    var projectedSpending: Double? {
+        let pace = monthPace
+        guard usualSpending != nil, pace > 0.15 else { return nil }
+        let fixedNames = Set(fixedCosts.map { $0.name.lowercased() })
+        let variable = spending.filter { $0.month == currentMonth && !fixedNames.contains($0.name.lowercased()) }.map { -$0.amount }.reduce(0, +)
+        return fixedTotal + variable / pace
     }
 }

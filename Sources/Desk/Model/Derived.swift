@@ -267,26 +267,18 @@ struct Derived {
     }
 
     /// "Wednesday 11 November. 4 due today, 3 leftovers and 2 to confirm. 16 days to the exam, 19 to Alpine. Last run 06:34, all green."
+    /// What waits today. The deadlines, the date and the last run have their own places on the page; the run is
+    /// mentioned here only when it needs a look.
     var todaySummary: [Phrase] {
-        var phrases = [Phrase(text: cal.format(now, "EEEE d MMMM") + ". ")]
-        phrases += [
+        var phrases = [
             Phrase(text: "\(dueToday.count) due today", strong: true), Phrase(text: ", "),
             Phrase(text: Self.plural(leftovers.count, "leftover"), strong: true), Phrase(text: " and "),
-            Phrase(text: "\(toConfirm.count) to confirm", strong: true), Phrase(text: ". "),
+            Phrase(text: "\(toConfirm.count) to confirm", strong: true), Phrase(text: "."),
         ]
         if let target = studyTarget, !target.checks.isEmpty {
-            phrases += [Phrase(text: "\(Self.plural(target.checks.count, "study item")) today", strong: true), Phrase(text: ". ")]
+            phrases += [Phrase(text: " \(Self.plural(target.checks.count, "study item")) today", strong: true), Phrase(text: ".")]
         }
-        let nearest = distinctDeadlines.prefix(2)
-        if let first = nearest.first {
-            let name = first.isExam ? "the exam" : first.short
-            var text = "\(Self.plural(first.daysLeft, "day")) to \(name)"
-            if nearest.count > 1, let second = nearest.last {
-                text += ", \(second.daysLeft) to \(second.isExam ? "the exam" : second.short)"
-            }
-            phrases.append(Phrase(text: text + ". "))
-        }
-        phrases.append(Phrase(text: runSentence))
+        if runStatus.level != .green { phrases.append(Phrase(text: " " + runSentence)) }
         return phrases
     }
 

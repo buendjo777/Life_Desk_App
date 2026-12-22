@@ -167,14 +167,20 @@ struct GaugeView: View {
 
     private func middle(_ words: GaugeReading.Face) -> some View {
         VStack(spacing: t.sp2) {
-            FigureText(parts: words.value, style: \.bigFigure, unit: \.figureUnit, scale: scale)
-                .minimumScaleFactor(0.5)
+            FigureText(parts: words.value, style: \.bigFigure, unit: \.figureUnit, scale: scale * Self.fit(words.value))
+                .foregroundStyle(t.ink)
             Text(verbatim: words.title).style(\.smallStrong, \.ink).multilineTextAlignment(.center).lineLimit(2)
             if let note = words.note { Text(verbatim: note).style(\.small, \.inkMuted).lineLimit(1).minimumScaleFactor(t.tightScale) }
         }
         .frame(width: radius * Part.middle)
         .offset(y: -radius * 0.03)
         .allowsHitTesting(false)
+    }
+
+    /// Long figures are set smaller, so that they stay clear of the scale's numbers.
+    static func fit(_ value: [Figure.Part]) -> CGFloat {
+        let length = value.reduce(0.0) { $0 + Double($1.text.count) * ($1.unit ? 0.45 : 1) }
+        return length <= 3.5 ? 1 : max(0.5, 3.5 / length)
     }
 
     private var foot: some View {

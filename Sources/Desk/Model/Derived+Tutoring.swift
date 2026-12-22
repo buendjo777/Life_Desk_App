@@ -143,7 +143,7 @@ extension Derived {
     func studentHistory(_ initials: String) -> String? {
         let rows = data.tutoring.lessons.filter { $0.initials == initials }
         guard let first = rows.map(\.month).min() else { return nil }
-        return "Since \(monthName(first, pattern: "MMM yyyy")) · \(Self.plural(rows.map(\.lessons).reduce(0, +), "lesson")) · \(money(rows.compactMap(\.amount).reduce(0, +)))"
+        return "Since \(monthName(first, pattern: "MMM yyyy")), \(Self.plural(rows.map(\.lessons).reduce(0, +), "lesson")), \(money(rows.compactMap(\.amount).reduce(0, +)))"
     }
 
     func student(_ initials: String) -> Student? { data.tutoring.students.first { $0.initials == initials } }
@@ -222,18 +222,17 @@ extension Derived {
 
     func lastNote(_ initials: String) -> LessonNote? { data.tutoring.notes[initials]?.last }
 
+    /// The next lesson, and the messages that wait. The hours and the money are on the gauge and beside it.
     var tutoringSummary: [Phrase] {
-        let month = thisMonth
-        let hours = month.map(\.hours).reduce(0, +)
-        let amount = month.map(\.amount).reduce(0, +)
-        var phrases = [
-            Phrase(text: "\(Self.hoursText(hours)) taught in \(monthName(currentMonth, pattern: "LLLL"))", strong: true),
-            Phrase(text: ", worth \(money(amount)). "),
-        ]
-        let waiting = waitingForPayment
-        phrases.append(waiting.isEmpty ? Phrase(text: "Nobody owes anything.")
-                       : Phrase(text: "\(Self.plural(waiting.count, "payment")) pending: \(money(pendingAmount)).", strong: true))
-        if !monthEnd.isEmpty { phrases.append(Phrase(text: " \(Self.plural(monthEnd.count, "month-end message")) to send.")) }
+        var phrases: [Phrase] = []
+        if let next = weekLessons.first(where: { !$0.past }) {
+            let days = cal.days(from: today, to: next.start)
+            let day = days == 0 ? "today" : days == 1 ? "tomorrow" : cal.format(next.start, "EEEE")
+            phrases += [Phrase(text: "Next lesson: \(studentName(next.initials))", strong: true), Phrase(text: ", \(day), \(next.detail).")]
+        } else {
+            phrases.append(Phrase(text: "No more lessons this week."))
+        }
+        if !monthEnd.isEmpty { phrases.append(Phrase(text: " \(Self.plural(monthEnd.count, "month-end message")) to send.", strong: true)) }
         return phrases
     }
 }

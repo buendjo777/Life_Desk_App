@@ -33,7 +33,7 @@ struct TargetsTable: View {
                 let rows = filter.map { d.filteredTargets(status: $0) } ?? (all ? d.allTargets : d.applyNow)
                 // This week's ten show in full.
                 let shown = min(rows.count, max(t.listRows + 1, rows.prefix { $0.shortlist != nil && !d.lapsed($0) }.count) + extra)
-                SectionHeader(title: filter.map { "\($0.label) · \(rows.count)" } ?? "Targets") {
+                SectionHeader(title: filter?.label ?? "Targets", subtitle: filter.map { _ in String(rows.count) }) {
                     if filter != nil {
                         Button("Show all") { store.targetFilter = nil }.buttonStyle(.deskSecondary)
                     } else {
@@ -53,7 +53,7 @@ struct TargetsTable: View {
                 }
                 if rows.count > shown {
                     MoreLine(phrases: [.init(text: "+ "), .init(text: String(rows.count - shown), strong: true),
-                                       .init(text: rows.count - shown > 30 ? " more · show 30" : " more")]) { extra += 30 }
+                                       .init(text: rows.count - shown > 30 ? " more, show 30" : " more")]) { extra += 30 }
                 }
             }
         }
@@ -70,7 +70,7 @@ struct TargetRow: View {
         let d = store.d
         let place = [target.city, target.country].compactMap { $0 }.joined(separator: ", ")
         ListRow(leading: .initials(initials(of: target.company), target.status.accent), title: target.company,
-                subtitle: [target.role, place.isEmpty ? nil : place].compactMap { $0 }.joined(separator: " · "),
+                subtitle: [target.role, place.isEmpty ? nil : place].compactMap { $0 }.joined(separator: ", "),
                 selected: store.selection == .target(target.id), action: { store.open(.target(target.id)) }) { selected in
             if let next = target.next {
                 Text(verbatim: next).style(\.small, selected ? \.onAccent : \.inkMuted).lineLimit(1)
@@ -121,14 +121,14 @@ struct TargetInspector: View {
         if let role = target.role { InspectorField(label: "Role", value: role) }
         InspectorField(label: "Where", value: [target.city, target.country].compactMap { $0 }.joined(separator: ", "))
         InspectorField(label: "List", value: target.list.label)
-        let when = [target.start, target.duration].compactMap { $0 }.joined(separator: " · ")
+        let when = [target.start, target.duration].compactMap { $0 }.joined(separator: ", ")
         if !when.isEmpty { InspectorField(label: "When", value: when) }
         if let language = target.language { InspectorField(label: "Language", value: language) }
         if let graduate = target.graduateOk { InspectorField(label: "Open to graduates", value: graduate ? "Yes" : "Needs a convenio") }
         if let eligibility = target.eligibility { InspectorField(label: "Eligibility", value: eligibility) }
         if let fit = target.fit { InspectorField(label: "Fit", value: fit) }
         if let deadline = target.deadline, let days = d.daysLeft(deadline) {
-            InspectorField(label: "Deadline", value: "\(d.cal.weekdayDay(deadline.date)) · \(days < 0 ? "closed" : Derived.plural(days, "day"))")
+            InspectorField(label: "Deadline", value: "\(d.cal.weekdayDay(deadline.date)), \(days < 0 ? "closed" : Derived.plural(days, "day"))")
         }
         if let notes = target.notes { InspectorField(label: "Notes", value: notes) } else if let next = target.next { InspectorField(label: "Next step", value: next) }
         LinkButton(title: target.list == .applyNow ? "Apply" : "Open posting", url: Links.web(target.url), primary: true)

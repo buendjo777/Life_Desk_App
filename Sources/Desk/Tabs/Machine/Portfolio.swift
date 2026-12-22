@@ -33,8 +33,8 @@ extension Derived {
 
     static let architecture: [(title: String, detail: String, accent: Accent)] = [
         ("Nightly agents", "Read mail and calendar in the cloud", .deep),
-        ("Vault (git)", "snapshot.json · runs.jsonl · drafts · Jose's notes", .caution),
-        ("Desk for Mac", "git pull · pure parsers · nine tabs", .focus),
+        ("Vault (git)", "snapshot.json, runs.jsonl, drafts, Jose's notes", .caution),
+        ("Desk for Mac", "git pull, pure parsers, \(Tab.allCases.count - 1) tabs", .focus),
         ("Jose", "Ticks, Add, Dismiss → decisions.jsonl", .good),
     ]
 }
@@ -102,7 +102,7 @@ struct ArchitectureDiagram: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(verbatim: "Architecture").style(\.cardTitle, \.ink)
                     Spacer()
-                    Text(verbatim: "One writer per file · no server · no tokens in the app").style(\.small, \.inkMuted)
+                    Text(verbatim: "One writer per file, no server, no tokens in the app").style(\.small, \.inkMuted)
                 }
                 HStack(spacing: t.sp8) {
                     ForEach(Array(Derived.architecture.enumerated()), id: \.offset) { index, box in
@@ -114,10 +114,10 @@ struct ArchitectureDiagram: View {
                             Text(verbatim: box.title).style(\.bodyStrong)
                             Text(verbatim: box.detail).style(\.small).opacity(t.onAccentBlock).fixedSize(horizontal: false, vertical: true)
                         }
-                        .foregroundStyle(t.on(box.accent))
+                        .foregroundStyle(box.accent == .focus ? t.onSelection : t.ink)
                         .padding(t.sp12)
                         .frame(maxWidth: .infinity, minHeight: t.boardCardMin, alignment: .topLeading)
-                        .background(t.fill(box.accent), in: RoundedRectangle(cornerRadius: t.radiusRow))
+                        .background(box.accent == .focus ? t.selection : t.raised, in: RoundedRectangle(cornerRadius: t.radiusRow))
                     }
                 }
                 HStack(spacing: t.sp8) {
@@ -170,7 +170,7 @@ struct PortfolioCosts: View {
             ForEach(Array(d.failureLog.enumerated()), id: \.offset) { _, entry in
                 // Agent-written lines: ListRow draws them verbatim.
                 ListRow(leading: .symbol(entry.run.isOK ? "exclamationmark" : "xmark", entry.run.isOK ? .caution : .alert),
-                        title: entry.text, subtitle: d.cal.format(entry.run.startedAt.date, "EEE d MMM · HH:mm")) { _ in
+                        title: entry.text, subtitle: d.cal.format(entry.run.startedAt.date, "EEE d MMM, HH:mm")) { _ in
                     Chip(text: entry.run.isOK ? "Recovered" : "Failed", accent: entry.run.isOK ? .caution : .alert)
                 }
             }

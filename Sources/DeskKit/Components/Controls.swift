@@ -277,10 +277,10 @@ public struct ProgressBar: View {
     public var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(t.isInstrument ? t.inkFaint : onCard ? t.onAccent.opacity(t.onAccentWash + t.onAccentWash) : t.line)
+                Capsule().fill(t.isInstrument ? (onCard ? t.onSelection.opacity(t.onAccentWash) : t.inkFaint) : onCard ? t.onAccent.opacity(t.onAccentWash + t.onAccentWash) : t.line)
                 FilledIn(max(0, min(1, value))) { shown in
                     Capsule()
-                        .fill(t.isInstrument ? (accent == .alert ? t.alert : t.ink) : onCard ? t.onAccent.opacity(t.onAccentBlock) : t.fill(accent))
+                        .fill(t.isInstrument ? (onCard ? t.onSelection : accent == .alert ? t.alert : t.ink) : onCard ? t.onAccent.opacity(t.onAccentBlock) : t.fill(accent))
                         .frame(width: shown * proxy.size.width)
                 }
             }

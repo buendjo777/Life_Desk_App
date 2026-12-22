@@ -22,10 +22,6 @@ extension Derived {
             phrases.append(Phrase(text: "\(Self.plural(stale, "project"))", strong: true))
             phrases.append(Phrase(text: stale == 1 ? " needs a new next step. " : " need a new next step. "))
         }
-        if let next = data.projects.filter({ $0.nextDate.map { $0 >= today } == true }).min(by: { ($0.nextDate ?? now) < ($1.nextDate ?? now) }),
-           let date = next.nextDate {
-            phrases.append(Phrase(text: "Next up: \(next.title), \(cal.weekdayDay(date))."))
-        }
         return phrases
     }
 
@@ -94,15 +90,11 @@ extension Derived {
     func lapsed(_ target: Target) -> Bool { target.status == .open && (target.gone || (daysLeft(target.deadline) ?? 0) < 0) }
 
     var internshipsSummary: [Phrase] {
-        guard let targets = data.targets else { return [] }
-        // Still to do: what was applied to, or reached an interview, has its own card.
+        guard data.targets != nil else { return [] }
+        // Still to do: what was applied to, or reached an interview, is counted on its own.
         let live = applyNow.filter { $0.status == .open && !lapsed($0) }.count
-        var phrases = [Phrase(text: "\(Self.plural(live, "opening")) to apply to", strong: true),
-                       Phrase(text: ", across \(Self.plural(allTargets.count, "target")). ")]
-        if let next = sortedTargets(targets.filter { $0.status == .open && (daysLeft($0.deadline) ?? -1) >= 0 }).first, let days = daysLeft(next.deadline) {
-            phrases.append(Phrase(text: "Nearest open deadline: \(next.company) in \(Self.plural(days, "day"))."))
-        }
-        return phrases
+        return [Phrase(text: "\(Self.plural(live, "opening")) to apply to", strong: true),
+                Phrase(text: ", across \(Self.plural(allTargets.count, "target")).")]
     }
 
     // MARK: Uni apps
@@ -157,11 +149,9 @@ extension Derived {
 
     var uniSummary: [Phrase] {
         let cards = uniCards
-        var phrases = [Phrase(text: Self.plural(cards.count, "programme"), strong: true),
-                       Phrase(text: ", \(cards.filter(\.isSubmitted).count) submitted. ")]
-        if let first = cards.first(where: { ($0.daysLeft ?? -1) >= 0 && !$0.isSubmitted }), let days = first.daysLeft {
-            phrases += [Phrase(text: "\(Self.plural(days, "day")) to \(first.school)", strong: true),
-                        Phrase(text: first.next.map { ": next, \($0.lowercased())." } ?? ".")]
+        var phrases = [Phrase(text: "\(Self.plural(cards.count, "programme")).", strong: true)]
+        if let first = cards.first(where: { ($0.daysLeft ?? -1) >= 0 && !$0.isSubmitted }), let next = first.next {
+            phrases.append(Phrase(text: " Next for \(first.school): \(next.lowercased())."))
         }
         return phrases
     }

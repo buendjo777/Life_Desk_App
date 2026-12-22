@@ -361,13 +361,12 @@ public struct Theme {
     public var ringLine: CGFloat { by(12, 6) }
     public let chartHeight: CGFloat = 150
     public var boardCardMin: CGFloat { by(96, 76) }
-    public let uniColumns = 3
     public let lightSize: CGFloat = 12
     public let lightGap: CGFloat = 8
     public let summaryWidth: CGFloat = 700
     public let settingsWidth: CGFloat = 520
     public let customiseWidth: CGFloat = 372
-    public let welcomeWidth: CGFloat = 560
+    public let welcomeText: CGFloat = 460
     public let swatch: CGFloat = 18
 
     // MARK: The instrument (Desk/Shell/Gauge.swift, TopBar.swift)
@@ -380,6 +379,8 @@ public struct Theme {
     /// and the width under which two columns take the place of three.
     public let margin: CGFloat = 40
     public let gutter: CGFloat = 40
+    public let columnMax: CGFloat = 28
+    public let programmeMin: CGFloat = 260
     public let sectionGap: CGFloat = 36
     public let pageMax: CGFloat = 1680
     public let narrowPage: CGFloat = 1240
@@ -548,6 +549,10 @@ public extension View {
         modifier(Styled(style: style, color: color))
     }
 
+    /// Whether the chosen row's details are open (or about to be): then its plate is inverted. Otherwise the row is
+    /// only where the keyboard stands, and its plate stays soft. The instrument look alone tells them apart.
+    func selectionOpen(_ open: Bool) -> some View { environment(\.selectionOpen, open) }
+
     /// 180 ms ease-out on selection changes; nothing when Reduce Motion is on.
     func deskAnimation<V: Equatable>(_ value: V) -> some View {
         modifier(DeskAnimation(value: value))
@@ -561,5 +566,14 @@ private struct DeskAnimation<V: Equatable>: ViewModifier {
 
     func body(content: Content) -> some View {
         content.animation(reduceMotion ? nil : .easeOut(duration: t.motion), value: value)
+    }
+}
+
+private struct SelectionOpenKey: EnvironmentKey { static let defaultValue = true }
+
+public extension EnvironmentValues {
+    var selectionOpen: Bool {
+        get { self[SelectionOpenKey.self] }
+        set { self[SelectionOpenKey.self] = newValue }
     }
 }

@@ -18,16 +18,16 @@ struct CategoryMenu: View {
 private struct MiniFigure: View {
     @Environment(\.theme) private var t
     let label: String
-    let value: String
+    let value: [Figure.Part]
 
     var body: some View {
         VStack(alignment: .leading, spacing: t.sp2) {
             Text(verbatim: label).style(\.small, \.inkMuted).lineLimit(1)
-            Text(verbatim: value).style(\.cardTitle, \.ink).lineLimit(1).minimumScaleFactor(t.tightScale)
+            FigureText(parts: value).foregroundStyle(t.ink).minimumScaleFactor(t.tightScale)
         }
-        .padding(t.sp12)
+        .padding(.vertical, t.sp10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(t.surface, in: RoundedRectangle(cornerRadius: t.radiusRow))
+        .background { RowPlate() }
     }
 }
 
@@ -41,14 +41,14 @@ private struct ShareBar: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(t.line)
+                Capsule().fill(t.inkFaint)
                 Capsule().fill(color).frame(width: max(t.sp4, proxy.size.width * min(1, max(0, share))))
-                if let marker {
-                    Rectangle().fill(t.ink).frame(width: t.sp2, height: t.sp16).offset(x: proxy.size.width * min(1, marker) - t.sp2 / 2)
-                }
+            }
+            .overlay(alignment: .leading) {
+                if let marker { Capsule().fill(t.focus).frame(width: t.sp2, height: t.sp12).offset(x: proxy.size.width * min(1, max(0, marker)) - t.hairline) }
             }
         }
-        .frame(height: t.sp8)
+        .frame(height: t.track)
     }
 }
 
@@ -132,18 +132,18 @@ struct InsightGrid: View {
         VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Insights", subtitle: "What stands out") { EmptyView() }
             if items.isEmpty { EmptyState(line: "Not enough history yet.") }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: t.sp12), GridItem(.flexible())], spacing: t.sp12) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: t.gutter), GridItem(.flexible())], spacing: 0) {
                 ForEach(items) { item in
-                    VStack(alignment: .leading, spacing: t.sp6) {
-                        HStack(spacing: t.sp8) {
-                            Badge(content: .symbol(item.symbol), small: true, hue: t.hue(item.hue))
+                    HStack(alignment: .top, spacing: t.sp10) {
+                        Badge(content: .symbol(item.symbol), small: true)
+                        VStack(alignment: .leading, spacing: t.sp2) {
                             Text(verbatim: item.title).style(\.rowTitle, \.ink).lineLimit(1).minimumScaleFactor(t.tightScale)
+                            Text(verbatim: item.detail).style(\.small, \.inkMuted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         }
-                        Text(verbatim: item.detail).style(\.small, \.inkMuted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(t.sp12)
-                    .frame(maxWidth: .infinity, minHeight: t.insightHeight, alignment: .topLeading)
-                    .glass()
+                    .padding(.vertical, t.sp10)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .background { RowPlate() }
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -163,14 +163,12 @@ struct FixedCosts: View {
         let items = d.fixedCosts
         VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Fixed costs", subtitle: "Every month") { EmptyView() }
-            HStack(spacing: t.sp8) {
-                MiniFigure(label: "Each month", value: d.money(d.fixedTotal.rounded()))
-                MiniFigure(label: "Of a usual month", value: d.usualSpending.map { "\(Int((d.fixedTotal / max($0, 1) * 100).rounded()))%" } ?? "—")
-            }
+            Readout(title: "Each month", note: d.usualSpending.map { "\(Int((d.fixedTotal / max($0, 1) * 100).rounded()))% of a usual month" },
+                    value: Derived.moneyParts(d.money(d.fixedTotal.rounded())))
             if items.isEmpty { EmptyState(line: "No monthly charges found yet.") }
             ForEach(items) { item in
                 ListRow(leading: .hue(item.category.symbol, t.hue(item.category.hue)), title: item.name,
-                        subtitle: "The \(Self.ordinal(item.day))" + (item.next.map { " · next \(d.cal.format($0, "d MMM"))" } ?? "")) { _ in
+                        subtitle: "The \(Self.ordinal(item.day))" + (item.next.map { ", next \(d.cal.format($0, "d MMM"))" } ?? "")) { _ in
                     Text(verbatim: d.money(item.amount)).style(\.bodyStrong, \.ink)
                 }
             }
@@ -202,16 +200,17 @@ struct Budgets: View {
                 let status: (String, Accent) = budget.share > 1 ? ("Over", .alert) : budget.share > due + 0.15 ? ("Ahead", .caution) : ("On track", .good)
                 VStack(alignment: .leading, spacing: t.sp6) {
                     HStack(spacing: t.sp8) {
-                        Badge(content: .symbol(budget.category.symbol), small: true, hue: t.hue(budget.category.hue))
+                        Badge(content: .symbol(budget.category.symbol), small: true)
                         Text(verbatim: budget.category.title).style(\.rowTitle, \.ink)
                         Spacer()
-                        Text(verbatim: d.money(budget.spent.rounded())).style(\.bodyStrong, \.ink)
+                        FigureText(parts: Derived.moneyParts(d.money(budget.spent.rounded())), style: \.rowFigure).foregroundStyle(t.ink)
                         limitMenu(budget, d: d)
                         Chip(text: status.0, accent: status.1)
                     }
-                    ShareBar(share: budget.share, color: t.hue(budget.category.hue), marker: due)
+                    ShareBar(share: budget.share, color: budget.share > 1 ? t.alert : t.ink, marker: due)
                 }
-                .padding(.vertical, t.sp4)
+                .padding(.vertical, t.sp10)
+                .background { RowPlate() }
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -347,11 +346,11 @@ struct TripsCard: View {
         let shown = expanded ? trips : Array(trips.prefix(3))
         VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Trips", subtitle: "From your calendar") { EmptyView() }
-            HStack(spacing: t.sp8) {
-                MiniFigure(label: "Trips this year", value: String(year.count))
-                MiniFigure(label: "Days away", value: String(year.days))
-                MiniFigure(label: "Spent away", value: d.money(year.spent.rounded()))
-                MiniFigure(label: "Next trip", value: next.map { d.cal.format($0.start, "d MMM") } ?? "None planned")
+            HStack(spacing: t.gutter) {
+                MiniFigure(label: "Trips this year", value: [.init(text: String(year.count))])
+                MiniFigure(label: "Days away", value: [.init(text: String(year.days))])
+                MiniFigure(label: "Spent away", value: Derived.moneyParts(d.money(year.spent.rounded())))
+                MiniFigure(label: "Next trip", value: [.init(text: next.map { d.cal.format($0.start, "d MMM") } ?? "None")])
             }
             if trips.isEmpty {
                 EmptyState(line: "No trips in your calendar yet.", hint: "Add each trip as an all-day event, two days or more, in an iCloud calendar.")
@@ -375,9 +374,9 @@ struct TripsCard: View {
                 open = isOpen ? nil : trip.id
             } label: {
                 HStack(spacing: t.sp12) {
-                    Badge(content: .symbol("airplane"), hue: t.hue(SpendCategory.travel.hue))
+                    Badge(content: .symbol("airplane"))
                     VStack(alignment: .leading, spacing: t.sp4) {
-                        Text(verbatim: "\(trip.title) · \(dates)").style(\.rowTitle, \.ink).lineLimit(1)
+                        Text(verbatim: "\(trip.title), \(dates)").style(\.rowTitle, \.ink).lineLimit(1)
                         HStack(spacing: t.sp6) {
                             if trip.upcoming { Chip(text: "Upcoming") } else if trip.ongoing { Chip(text: "Now") }
                             Chip(text: trip.days == 1 ? "1 day" : "\(trip.days) days")
@@ -387,7 +386,7 @@ struct TripsCard: View {
                         }
                     }
                     Spacer()
-                    if paid { Text(verbatim: d.money(trip.total.rounded())).style(\.cardTitle, \.ink) }
+                    if paid { FigureText(parts: Derived.moneyParts(d.money(trip.total.rounded())), style: \.rowFigure).foregroundStyle(t.ink) }
                     if paid { Image(systemName: isOpen ? "chevron.up" : "chevron.down").style(\.small, \.inkMuted) }
                 }
                 .contentShape(Rectangle())
@@ -401,8 +400,8 @@ struct TripsCard: View {
                 if !trip.during.isEmpty { paymentList(trip.ongoing ? "Away so far" : "While away", trip.during, d: d) }
             }
         }
-        .padding(t.sp12)
-        .background(t.surface, in: RoundedRectangle(cornerRadius: t.radiusRow))
+        .padding(.vertical, t.sp10)
+        .background { RowPlate() }
     }
 
     @ViewBuilder private func paymentList(_ title: String, _ items: [Transaction], d: Derived) -> some View {

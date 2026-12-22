@@ -58,10 +58,10 @@ struct RunHistory: View {
             ForEach(runs.prefix(shown)) { run in
                 let failures = run.failures ?? []
                 ListRow(leading: .symbol(run.isOK ? (failures.isEmpty ? "checkmark" : "exclamationmark") : "xmark", run.isOK ? (failures.isEmpty ? .good : .caution) : .alert),
-                        title: "\(d.cal.format(run.startedAt.date, "EEE d MMM · HH:mm")) · \(Derived.runDuration(run))",
+                        title: "\(d.cal.format(run.startedAt.date, "EEE d MMM, HH:mm")), \(Derived.runDuration(run))",
                         // Failure lines and usage notes are agent-written: ListRow draws them verbatim.
-                        subtitle: failures.isEmpty ? [Derived.modelsText(run), run.usageNote].compactMap { $0 }.joined(separator: " · ") : failures.joined(separator: " · ")) { _ in
-                    Text(verbatim: "\(run.messagesScanned ?? 0) scanned · \(Derived.plural(run.drafts ?? 0, "draft"))").style(\.small, \.inkMuted)
+                        subtitle: failures.isEmpty ? [Derived.modelsText(run), run.usageNote].compactMap { $0 }.joined(separator: ", ") : failures.joined(separator: ", ")) { _ in
+                    Text(verbatim: "\(run.messagesScanned ?? 0) scanned, \(Derived.plural(run.drafts ?? 0, "draft"))").style(\.small, \.inkMuted)
                     if run.mode == "manual" { Chip(text: "Manual", accent: .caution) }
                     Chip(text: run.isOK ? "OK" : Derived.label(run.status), accent: run.isOK ? .good : .alert)
                 }

@@ -93,10 +93,7 @@ extension Derived {
         guard let first = all.months.min() else {
             return [Phrase(text: "No lessons yet.", strong: true), Phrase(text: " Desk reads them from the Classes note in Notes.")]
         }
-        return [
-            Phrase(text: "\(money(all.amount)) earned", strong: true),
-            Phrase(text: " since \(monthName(first)): \(Self.plural(all.lessons, "lesson")) with \(Self.plural(all.students.count, "student")). "),
-            Phrase(text: "\(money(earnings(inYear: currentYear).amount)) so far in \(currentYear).", strong: true),
-        ]
+        return [Phrase(text: Self.plural(all.lessons, "lesson"), strong: true),
+                Phrase(text: " with \(Self.plural(all.students.count, "student")) since \(monthName(first)).")]
     }
 }

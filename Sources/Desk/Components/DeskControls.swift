@@ -127,3 +127,77 @@ struct SeasonList: View {
         }
     }
 }
+
+/// Columns over time, the current one in the needle's colour. The pointer reads a column out in the caption.
+struct ColumnChart: View {
+    struct Column: Identifiable {
+        let id: String
+        /// 0…1 of the tallest.
+        let share: Double
+        let value: String
+        let name: String
+        /// Under the name: the year, where one begins.
+        var under: String?
+        let current: Bool
+        /// The column in words, for the caption and VoiceOver.
+        let spoken: String
+    }
+
+    @Environment(\.theme) private var t
+    @State private var pointed: String?
+    let title: String
+    let caption: String
+    let columns: [Column]
+
+    var body: some View {
+        let lit = columns.first { $0.id == pointed }
+        VStack(alignment: .leading, spacing: t.sp12) {
+            SectionHeader(title: title) {
+                Text(verbatim: lit?.spoken ?? caption).style(\.small, lit == nil ? \.inkMuted : \.ink).lineLimit(1)
+            }
+            HStack(alignment: .bottom, spacing: 0) {
+                ForEach(columns) { column in
+                    let bright = column.current || column.id == pointed
+                    VStack(spacing: t.sp4) {
+                        Text(verbatim: column.value).style(\.micro, bright ? \.ink : \.inkMuted).lineLimit(1).minimumScaleFactor(t.tightScale)
+                        RoundedRectangle(cornerRadius: t.radiusSmall / 2)
+                            .fill(column.current ? t.focus : t.ink.opacity(bright ? 1 : t.dimInk))
+                            .frame(maxWidth: t.columnMax)
+                            .frame(height: column.share > 0 ? max(t.sp2, column.share * t.chartHeight) : t.hairline)
+                        Text(verbatim: column.name).style(\.micro, bright ? \.ink : \.inkMuted)
+                        if columns.contains(where: { $0.under != nil }) { Text(verbatim: column.under ?? " ").style(\.micro, \.inkMuted).fixedSize() }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                    .onHover { on in
+                        if on { pointed = column.id } else if pointed == column.id { pointed = nil }
+                    }
+                    .accessibilityElement()
+                    .accessibilityLabel(Text(verbatim: column.spoken))
+                }
+            }
+            .padding(.horizontal, -t.sp6)
+        }
+        .deskAnimation(pointed)
+    }
+}
+
+/// A switch in the theme's own colours. (The system's draws in the Mac's accent colour, which would be a second loud one.)
+struct PlateSwitch: ToggleStyle {
+    @Environment(\.theme) private var t
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            Capsule().fill(configuration.isOn ? t.ink : t.inkFaint)
+                .frame(width: t.sp32 + t.sp2, height: t.sp20)
+                .overlay(alignment: configuration.isOn ? .trailing : .leading) { Circle().fill(t.canvas).padding(t.sp2) }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .deskAnimation(configuration.isOn)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityValue(configuration.isOn ? "On" : "Off")
+    }
+}

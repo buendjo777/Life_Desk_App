@@ -105,14 +105,18 @@ struct ConfirmCard: View {
                 if let done {
                     Label(done, systemImage: "checkmark.circle.fill").font(t.label.font).foregroundStyle(t.good).transition(.opacity)
                 } else {
-                    Text(verbatim: "Needs confirmation · \(pending.count)").style(\.label, \.inkMuted).transition(.opacity)
+                    HStack(alignment: .firstTextBaseline, spacing: t.sp8) {
+                        Text(verbatim: "Needs confirmation").style(\.section, \.ink)
+                        if !pending.isEmpty { Text(verbatim: String(pending.count)).style(\.small, \.inkMuted) }
+                    }
+                    .transition(.opacity)
                 }
                 Spacer()
                 if pending.count > 1 {
                     Button {
                         index += 1
                     } label: {
-                        Text(verbatim: "\(pending.count - 1) more ›").style(\.chip, \.inkMuted)
+                        Text(verbatim: "\(pending.count - 1) more").style(\.chip, \.inkMuted)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Next proposal")
@@ -195,7 +199,7 @@ struct ProposalView: View {
             parts.append(detail)
         }
         if row.gmailThread != nil { parts.append("found in Gmail") }
-        return parts.joined(separator: " · ")
+        return parts.joined(separator: ", ")
     }
 }
 

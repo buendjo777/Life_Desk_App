@@ -19,33 +19,34 @@ struct WelcomeView: View {
 
     var body: some View {
         let step = store.welcomeStep
-        VStack(alignment: .leading, spacing: t.sp20) {
-            HStack(spacing: t.sp6) {
-                ForEach(0..<Self.steps, id: \.self) { index in
-                    Capsule().fill(index <= step ? t.focus : t.line).frame(width: index == step ? t.sp24 : t.sp10, height: t.sp4)
+        HStack(spacing: t.gutter + t.sp24) {
+            GaugeView(reading: Self.reading(step, clock: store.cal.time(store.now)), size: t.gaugeMax)
+            VStack(alignment: .leading, spacing: t.sp20) {
+                switch step {
+                case 0: start
+                case 1: chooseTabs
+                default: connect
                 }
-                Spacer()
-                Text(verbatim: "Step \(step + 1) of \(Self.steps)").style(\.small, \.inkMuted)
+                if let problem {
+                    Text(verbatim: problem).style(\.small, \.alert).fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "Step \(step + 1) of \(Self.steps)"))
-            switch step {
-            case 0: start
-            case 1: chooseTabs
-            default: connect
-            }
-            if let problem {
-                Text(verbatim: problem).style(\.small, \.alert).fixedSize(horizontal: false, vertical: true)
-            }
+            .frame(width: t.welcomeText)
         }
-        .padding(t.sp24 + t.sp8)
-        .frame(width: t.welcomeWidth)
-        .glass(lifts: false)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { Backdrop() }
         .background(t.canvas)
         .onAppear { nameFocused = true }
         .deskAnimation(step)
+    }
+
+    /// The steps on the gauge: the needle stands on this one, the finished ones are lit.
+    static func reading(_ step: Int, clock: String) -> GaugeReading {
+        let names = ["Your name", "Your tabs", "Your calendar"], part = 1 / Double(steps)
+        func face(_ index: Int) -> GaugeReading.Face { .init(value: [.init(text: "\(index + 1)"), .init(text: "of \(steps)", unit: true)], title: names[index]) }
+        return GaugeReading(id: "welcome", face: face(step), arcs: (0..<steps).map { index in
+            .init(id: "welcome-\(index)", start: Double(index) * part, end: Double(index + 1) * part, tone: index < step ? .bright : .faint, face: face(index))
+        }, needle: (Double(step) + 0.5) * part, ticks: GaugeReading.even(steps * 10, longEvery: 10), clock: clock)
     }
 
     // MARK: Step 1
@@ -55,21 +56,12 @@ struct WelcomeView: View {
             header("Welcome to Desk", "One calm window for your day. Everything lives in a folder of plain text files that belongs to you.")
             VStack(alignment: .leading, spacing: t.sp6) {
                 Text(verbatim: "What should Desk call you?").style(\.smallStrong, \.ink)
-                TextField("Your first name", text: $name)
-                    .textFieldStyle(.plain)
-                    .font(t.body.font)
-                    .foregroundStyle(t.ink)
-                    .focused($nameFocused)
-                    .onSubmit { store.welcomeStep = 1 }
-                    .padding(.horizontal, t.sp12 + t.sp2)
-                    .frame(height: t.searchHeight)
-                    .background(t.surface, in: Capsule())
-                    .overlay(Capsule().strokeBorder(t.line, lineWidth: t.hairline))
+                nameField.frame(height: t.rowHeight).background(alignment: .bottom) { Rectangle().fill(t.inkFaint).frame(height: t.hairline) }
             }
-            VStack(spacing: t.sp8) {
-                choice("sparkles", "Set up my own desk", "Two quick choices, then it is ready.", accent: .focus) { store.welcomeStep = 1 }
-                choice("folder", "Open a folder I already have", "A Desk vault, or a copy of one from GitHub.", accent: .info, action: open)
-                choice("eye", "Look around first", "A demo with invented data. Nothing is saved.", accent: .neutral) { store.leaveWelcome() }
+            VStack(spacing: 0) {
+                choice("square.and.pencil", "Set up my own desk", "Two quick choices, then it is ready.") { store.welcomeStep = 1 }
+                choice("folder", "Open a folder I already have", "A Desk vault, or a copy of one from GitHub.", action: open)
+                choice("eye", "Look around first", "A demo with invented data. Nothing is saved.") { store.leaveWelcome() }
             }
         }
     }
@@ -91,7 +83,7 @@ struct WelcomeView: View {
     private var connect: some View {
         Group {
             header("What may Desk connect to?", "Both are optional. Desk never stores a password or a token.")
-            VStack(spacing: t.sp8) {
+            VStack(spacing: 0) {
                 option("calendar", "My Mac's calendar", "Shows today's events. macOS asks for permission once.", $calendar)
                 option("bubble.left.and.text.bubble.right", "Fill it in with Claude",
                        "Opens claude.ai with a ready request: Claude asks about your studies, projects and deadlines, and gives you each file to save.", $askClaude)
@@ -105,6 +97,20 @@ struct WelcomeView: View {
     }
 
     // MARK: Pieces
+
+    /// Offscreen, a text field cannot be drawn: the snapshots show its prompt.
+    @ViewBuilder private var nameField: some View {
+        if store.isSnapshot {
+            Text(verbatim: "Your first name").font(t.readout.font).foregroundStyle(t.inkMuted).frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            TextField("Your first name", text: $name)
+                .textFieldStyle(.plain)
+                .font(t.readout.font)
+                .foregroundStyle(t.ink)
+                .focused($nameFocused)
+                .onSubmit { store.welcomeStep = 1 }
+        }
+    }
 
     private func header(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: t.sp8) {
@@ -124,7 +130,7 @@ struct WelcomeView: View {
     private func option(_ symbol: String, _ title: String, _ hint: String, _ isOn: Binding<Bool>) -> some View {
         Button { isOn.wrappedValue.toggle() } label: {
             HStack(spacing: t.sp12) {
-                badge(symbol, accent: isOn.wrappedValue ? .focus : .neutral)
+                Badge(content: .symbol(symbol))
                 VStack(alignment: .leading, spacing: t.sp2) {
                     Text(verbatim: title).style(\.bodyStrong, \.ink)
                     Text(verbatim: hint).style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
@@ -132,7 +138,7 @@ struct WelcomeView: View {
                 Spacer(minLength: 0)
                 Image(systemName: isOn.wrappedValue ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: t.symbol, weight: .medium))
-                    .foregroundStyle(isOn.wrappedValue ? t.focus : t.inkMuted)
+                    .foregroundStyle(isOn.wrappedValue ? t.ink : t.inkMuted)
             }
             .modifier(Row())
         }
@@ -141,10 +147,10 @@ struct WelcomeView: View {
         .accessibilityAddTraits(isOn.wrappedValue ? .isSelected : [])
     }
 
-    private func choice(_ symbol: String, _ title: String, _ hint: String, accent: Accent, action: @escaping () -> Void) -> some View {
+    private func choice(_ symbol: String, _ title: String, _ hint: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: t.sp12) {
-                badge(symbol, accent: accent)
+                Badge(content: .symbol(symbol))
                 VStack(alignment: .leading, spacing: t.sp2) {
                     Text(verbatim: title).style(\.bodyStrong, \.ink)
                     Text(verbatim: hint).style(\.small, \.inkMuted)
@@ -158,23 +164,16 @@ struct WelcomeView: View {
         .accessibilityLabel(Text(verbatim: "\(title). \(hint)"))
     }
 
-    private func badge(_ symbol: String, accent: Accent) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: t.symbol, weight: .semibold))
-            .foregroundStyle(t.ink)
-            .frame(width: t.iconButton, height: t.iconButton)
-            .background(t.tint(accent), in: Circle())
-    }
-
     private struct Row: ViewModifier {
         @Environment(\.theme) private var t
+        @State private var hovering = false
+
         func body(content: Content) -> some View {
             content
-                .padding(.horizontal, t.sp12)
                 .padding(.vertical, t.sp10)
-                .background(t.surface, in: RoundedRectangle(cornerRadius: t.radiusRow))
-                .overlay(RoundedRectangle(cornerRadius: t.radiusRow).strokeBorder(t.line, lineWidth: t.hairline))
+                .background { RowPlate(hovering: hovering) }
                 .contentShape(Rectangle())
+                .onHover { hovering = $0 }
         }
     }
 

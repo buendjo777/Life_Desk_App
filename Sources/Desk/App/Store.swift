@@ -805,7 +805,7 @@ final class Store {
             } else {
                 if self.bannerKind == .notes { self.banner = nil }
                 self.importStatus = "Read from Notes at \(time)"
-                    + (outcome.checks > 0 ? " · \(outcome.checks) to check in \(ClassesImport.reviewFile)" : "")
+                    + (outcome.checks > 0 ? ", \(outcome.checks) to check in \(ClassesImport.reviewFile)" : "")
             }
             self.reload()
         }

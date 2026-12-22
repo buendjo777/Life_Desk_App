@@ -336,11 +336,7 @@ extension Derived {
             found.append(Insight(symbol: "repeat", hue: SpendCategory.subscriptions.hue, title: "A new monthly charge",
                                  detail: "\(charge.name), \(money(charge.amount)), for the second month running."))
         }
-        if let usual = usualSpending, pace > 0.15 {
-            // Fixed costs are due once whatever the day; only the rest is spread over the month.
-            let fixedNames = Set(fixedCosts.map { $0.name.lowercased() })
-            let variable = spending.filter { $0.month == currentMonth && !fixedNames.contains($0.name.lowercased()) }.map { -$0.amount }.reduce(0, +)
-            let projected = fixedTotal + variable / pace
+        if let usual = usualSpending, let projected = projectedSpending {
             let change = projected / max(usual, 1) - 1
             found.append(Insight(symbol: change > 0 ? "gauge.with.dots.needle.67percent" : "leaf", hue: change > 0 ? 0 : 1,
                                  title: "\(monthName(currentMonth, pattern: "LLLL")) is \(Int(abs(change * 100).rounded()))% \(change > 0 ? "over" : "under") usual",

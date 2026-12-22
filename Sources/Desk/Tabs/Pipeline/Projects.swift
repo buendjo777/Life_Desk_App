@@ -40,7 +40,8 @@ struct ProjectCard: View {
 
     var body: some View {
         let d = store.d
-        let selected = store.selection == .project(project.path)
+        let highlighted = store.selection == .project(project.path)
+        let selected = highlighted && store.inspectorOpen
         let progress = Derived.progress(project.items)
         VStack(alignment: .leading, spacing: t.sp6) {
             Text(verbatim: project.title)
@@ -69,7 +70,7 @@ struct ProjectCard: View {
         .padding(.vertical, t.sp12)
         .frame(maxWidth: .infinity, minHeight: t.boardCardMin, alignment: .topLeading)
         .fixedSize(horizontal: false, vertical: true)
-        .background { RowPlate(selected: selected, hovering: hovering || store.pointed == project.path) }
+        .background { RowPlate(selected: selected, hovering: highlighted || hovering || store.pointed == project.path) }
         .contentShape(Rectangle())
         .onHover {
             hovering = $0
@@ -77,7 +78,7 @@ struct ProjectCard: View {
         }
         .onTapGesture { store.open(.project(project.path)) }
         .accessibilityAction { store.open(.project(project.path)) }
-        .deskAnimation(selected)
+        .deskAnimation(highlighted)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }

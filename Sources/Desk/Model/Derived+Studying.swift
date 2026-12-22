@@ -235,9 +235,9 @@ extension Derived {
     func listSubtitle(_ list: StudyList) -> String {
         let left = list.open.count
         guard let due = list.due, let days = daysLeft(list) else { return left == 0 ? "All done" : "\(left) to go" }
-        if left == 0 { return "All done · due \(cal.weekdayDay(due))" }
+        if left == 0 { return "All done, due \(cal.weekdayDay(due))" }
         let when = days < 1 ? "\(Self.plural(1 - days, "day")) late" : days == 1 ? "due today" : "\(Self.plural(days, "day")) left"
-        return "Due \(cal.weekdayDay(due)) · \(when) · \(left) to go"
+        return "Due \(cal.weekdayDay(due)), \(when), \(left) to go"
     }
 
     struct StudyTarget {
@@ -262,7 +262,7 @@ extension Derived {
             }
             return StudyTarget(
                 headline: "\(Self.plural(share.count, "item")) today",
-                detail: "\(list.open.count) left, due \(cal.format(due, "EEEE"))" + (video > 0 ? " · \(Self.durationText(video * 60)) of video today." : "."),
+                detail: "\(list.open.count) left, due \(cal.format(due, "EEEE"))" + (video > 0 ? ", \(Self.durationText(video * 60)) of video today." : "."),
                 checks: share
             )
         }
@@ -287,7 +287,7 @@ extension Derived {
     private func listTarget(_ study: StudyFile) -> StudyTarget {
         guard let list = openLists.first else {
             return StudyTarget(headline: "All done", detail: "Every list is ticked. Review the weakest topics.",
-                               items: Array(study.theory.filter { !$0.done }.prefix(3).map { "Theory · \($0.title)" }))
+                               items: Array(study.theory.filter { !$0.done }.prefix(3).map { "Theory: \($0.title)" }))
         }
         return StudyTarget(headline: "\(list.open.count) to go", detail: "\(list.title), with no due day.",
                            checks: Array(list.open.prefix(Self.overdueShown)))
@@ -302,7 +302,7 @@ extension Derived {
     /// The paper plan's target; before `plan_start`, the next open topics.
     private func paperTarget(_ study: StudyFile) -> StudyTarget {
         let openPapers = study.papers.filter { !$0.done }
-        let openTopics = (study.theory.filter { !$0.done }.map { "Theory · \($0.title)" })
+        let openTopics = (study.theory.filter { !$0.done }.map { "Theory: \($0.title)" })
         if let start = study.planStart, today < start {
             return StudyTarget(
                 headline: "Plan starts \(cal.weekdayDay(start))",
@@ -345,17 +345,11 @@ extension Derived {
                     Phrase(text: (study.expected.map { ", about \($0)." } ?? ".") + " Nothing else to study yet.")]
         }
         var phrases: [Phrase] = []
-        if let days = examDaysLeft, let date = examDate {
-            phrases += [Phrase(text: "\(Self.plural(days, "day")) to the exam", strong: true),
-                        Phrase(text: " on \(examText(date)). ")]
-        }
         if let list = openLists.first {
             phrases += [Phrase(text: "\(list.title): \(list.items.count - list.open.count) of \(list.items.count) done", strong: true),
                         Phrase(text: list.due.map { " (due \(cal.format($0, "EEEE d MMM"))). " } ?? ". ")]
         }
-        phrases += [Phrase(text: "\(theoryProgress.done + problemsProgress.done) of \(theoryProgress.total + problemsProgress.total) topic ticks", strong: true),
-                    Phrase(text: " and "),
-                    Phrase(text: "\(papersProgress.done) of \(papersProgress.total) papers", strong: true), Phrase(text: " done. ")]
+        if let date = examDate { phrases.append(Phrase(text: "The exam is on \(examText(date)). ")) }
         if examMode {
             phrases.append(Phrase(text: "Exam mode is on."))
         } else if let start = Parse.day(data.settings.exam?.modeStarts, cal), start > now {

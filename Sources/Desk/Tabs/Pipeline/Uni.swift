@@ -1,61 +1,58 @@
 import SwiftUI
 
-/// The programme cards, three to a row, nearest deadline first; closed ones behind, faded.
+/// The programmes, as many to a row as fit.
 struct UniGrid: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
 
     var body: some View {
         let cards = store.d.uniCards
-        let perRow = t.uniColumns
         if cards.isEmpty {
             EmptyState(line: "No programmes yet.", hint: "Add one file per programme in uni/.")
         }
-        VStack(spacing: t.sp24) {
-            ForEach(Array(stride(from: 0, to: cards.count, by: perRow)), id: \.self) { start in
-                HStack(spacing: t.gutter) {
-                    ForEach(start..<start + perRow, id: \.self) { index in
-                        if index < cards.count {
-                            UniCardView(path: cards[index].id)
-                        } else {
-                            Color.clear.frame(maxWidth: .infinity, maxHeight: t.hairline)
-                        }
-                    }
-                }
-            }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: t.programmeMin), spacing: t.gutter)], spacing: t.sp12) {
+            ForEach(cards) { UniCardView(path: $0.id) }
         }
     }
 }
 
-/// One programme card (info): days left, checklist progress and status.
+/// One programme: how much of its checklist is done, and what comes next. Its deadline is on the gauge and beside it.
 struct UniCardView: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
+    @State private var hovering = false
     let path: String
 
     var body: some View {
         if let card = store.d.uniCards.first(where: { $0.id == path }) {
             let selected = store.selection == .uni(path)
-            StatCard(title: card.school, accent: selected ? .focus : .info) {
-                Text(verbatim: card.degree).style(\.small).opacity(t.captionOpacity).lineLimit(1).padding(.top, -t.sp12)
-                HStack(alignment: .top, spacing: t.sp20) {
-                    if let days = card.daysLeft {
-                        Figure(days < 0 ? "—" : String(days), unit: days < 0 ? nil : "d",
-                               caption: days < 0 ? "Closed" : card.deadline.map(store.d.cal.shortDay) ?? "")
+            let strong = selected && store.inspectorOpen
+            let ink: KeyPath<Theme, Color> = strong ? \.onSelection : \.ink, muted: KeyPath<Theme, Color> = strong ? \.onSelection : \.inkMuted
+            VStack(alignment: .leading, spacing: t.sp12) {
+                HStack(alignment: .top, spacing: t.sp12) {
+                    VStack(alignment: .leading, spacing: t.sp2) {
+                        Text(verbatim: card.school).style(\.rowTitle, ink).lineLimit(1)
+                        Text(verbatim: card.degree).style(\.small, muted).lineLimit(1)
                     }
-                    Figure(card.progress.text, caption: "Checklist")
+                    Spacer(minLength: 0)
+                    FigureText(parts: [.init(text: String(card.progress.done)), .init(text: "of \(card.progress.total)", unit: true)])
+                        .foregroundStyle(t[keyPath: ink]).fixedSize()
                 }
-                ProgressBar(value: card.progress.fraction, onCard: true)
-                HStack(spacing: t.sp6) {
-                    Text(verbatim: card.status).style(\.smallStrong)
-                    if let next = card.next {
-                        Text(verbatim: "· next: \(next)").style(\.small).opacity(t.captionOpacity).lineLimit(1)
-                    }
-                }
+                ProgressBar(value: card.progress.fraction, onCard: strong)
+                Text(verbatim: card.next.map { "\(card.status). Next: \($0)" } ?? card.status).style(\.small, muted).lineLimit(1)
             }
+            .foregroundStyle(t[keyPath: ink])
+            .padding(.vertical, t.sp12)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background { RowPlate(selected: strong, hovering: selected || hovering || store.pointed == path) }
             .opacity(card.isClosed && !selected ? t.pastOpacity : 1)
-            .contentShape(RoundedRectangle(cornerRadius: t.radiusCard))
+            .contentShape(Rectangle())
+            .onHover {
+                hovering = $0
+                store.point(path, $0)
+            }
             .onTapGesture { store.open(.uni(path)) }
+            .accessibilityElement(children: .combine)
             .accessibilityAction { store.open(.uni(path)) }
             .accessibilityAddTraits(.isButton)
         }
@@ -74,9 +71,9 @@ struct UniInspector: View {
         Text(verbatim: card.degree).style(\.small, \.inkMuted)
         Chip(text: card.status, accent: card.isSubmitted ? .good : .info)
         if let deadline = card.deadline, let days = card.daysLeft {
-            InspectorField(label: "Deadline", value: "\(d.cal.format(deadline, "EEE d MMM yyyy, HH:mm")) · \(days < 0 ? "closed" : Derived.plural(days, "day"))")
+            InspectorField(label: "Deadline", value: "\(d.cal.format(deadline, "EEE d MMM yyyy, HH:mm")), \(days < 0 ? "closed" : Derived.plural(days, "day"))")
         }
-        Text(verbatim: "Checklist · \(card.progress.text)").style(\.caption, \.inkMuted)
+        Text(verbatim: "Checklist, \(card.progress.text)").style(\.caption, \.inkMuted)
         VStack(alignment: .leading, spacing: 0) {
             ForEach(card.programme.items) { CheckLine(path: card.programme.path, check: $0) }
         }
@@ -115,7 +112,7 @@ struct ContactsBoard: View {
                 if rows.isEmpty { EmptyState(line: "Nobody with this status.", hint: d.data.hint(VaultData.contactsBoardFile)) }
                 ForEach(rows.prefix(shown)) { person in
                     ListRow(leading: .initials(initials(of: person.name), .info), title: person.name,
-                            subtitle: [person.role, person.programme].compactMap { $0 }.joined(separator: " · "),
+                            subtitle: [person.role, person.programme].compactMap { $0 }.joined(separator: ", "),
                             selected: store.selection == .person(person.id), action: { store.open(.person(person.id)) }) { selected in
                         if let next = person.next {
                             Text(verbatim: next).style(\.small, selected ? \.onAccent : \.inkMuted).lineLimit(1)
@@ -159,7 +156,7 @@ struct PersonInspector: View {
         PersonStatusMenu(person: person)
         if let role = person.role { InspectorField(label: "Role", value: role) }
         if let programme = person.programme { InspectorField(label: "Programme", value: programme) }
-        let place = [person.lab, person.university].compactMap { $0 }.joined(separator: " · ")
+        let place = [person.lab, person.university].compactMap { $0 }.joined(separator: ", ")
         if !place.isEmpty { InspectorField(label: "Where", value: place) }
         if let why = person.why { InspectorField(label: "Why", value: why) }
         if let paper = person.paper { InspectorField(label: "Paper", value: paper) }
@@ -167,7 +164,7 @@ struct PersonInspector: View {
         if let notes = person.notes { InspectorField(label: "Notes", value: notes) }
         if let url = Links.web(person.url) { LinkButton(title: "Open profile", url: url) }
         if let last = person.lastContact?.date {
-            InspectorField(label: "Last contact", value: "\(d.cal.weekdayDay(last)) · \(Derived.plural(d.cal.days(from: last, to: d.today), "day")) ago")
+            InspectorField(label: "Last contact", value: "\(d.cal.weekdayDay(last)), \(Derived.plural(d.cal.days(from: last, to: d.today), "day")) ago")
         }
         if person.notes == nil, let next = person.next { InspectorField(label: "Next step", value: next) }
         LinkButton(title: "Open in Claude", url: Links.safeID(person.id).flatMap { Links.claude(seed: "Help me plan my next message to contact \($0) in \(VaultData.contactsBoardFile) in my vault.") }, primary: true)

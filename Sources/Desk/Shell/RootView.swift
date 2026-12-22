@@ -18,6 +18,7 @@ struct RootView: View {
             }
             TabHost()
         }
+        .selectionOpen(store.inspectorOpen)
         .overlay { SidePanels() }
         .overlay {
             if store.showSearch { SearchPanel().transition(.opacity) }
@@ -220,7 +221,7 @@ struct TabHeader: View {
         VStack(alignment: .leading, spacing: t.sp12) {
             Text(verbatim: store.tab == .today ? store.d.greeting : store.tab.title).style(\.display, \.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            PhraseText(phrases: store.d.summary(for: store.tab))
+            PhraseText(phrases: store.d.summary(for: store.tab).map { .init(text: $0.text.replacingOccurrences(of: " €", with: "\u{A0}€"), strong: $0.strong) })
                 .lineSpacing(t.sp4)
                 .frame(maxWidth: t.summaryWidth, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
