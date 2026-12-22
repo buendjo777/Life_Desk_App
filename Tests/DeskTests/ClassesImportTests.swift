@@ -224,4 +224,100 @@ final class ClassesImportTests: XCTestCase {
         XCTAssertNil(ClassesImport.refusal(for: repo))
         XCTAssertNotNil(ClassesImport.refusal(for: DemoVault.url))
     }
+
+    // MARK: What an import must never lose
+
+    /// A throwaway vault with one import in it.
+    private func imported(_ note: String? = nil, settings: String? = nil, today: Date? = nil) throws -> URL {
+        let vault = FileManager.default.temporaryDirectory.appendingPathComponent("desk-classes-\(UUID().uuidString)")
+        try again(note ?? self.note, settings: settings ?? settingsJSON, in: vault, today: today ?? self.today)
+        return vault
+    }
+
+    /// Reads `note` as the app does: with the initials the vault already has.
+    private func again(_ note: String, settings: String, in vault: URL, today: Date) throws {
+        let settings = ClassesImport.Settings.load(settings)
+        let known = ClassesImport.knownCodes(VaultReader(root: vault), cal)
+        try ClassesImport.write(ClassesImport.sort(ClassesImport.parse(note), settings: settings, today: today, cal: cal, known: known),
+                                settings: settings, to: vault, today: today, cal: cal)
+    }
+
+    private func files(_ vault: URL) throws -> [String: Data] {
+        let folder = vault.appendingPathComponent("tutoring")
+        return try FileManager.default.contentsOfDirectory(atPath: folder.path).reduce(into: [:]) { $0[$1] = try Data(contentsOf: folder.appendingPathComponent($1)) }
+    }
+
+    private func payments(_ vault: URL) -> [Payment] {
+        let reader = VaultReader(root: vault)
+        return [ClassesImport.paymentsArchiveFile, VaultData.paymentsFile].flatMap { Parse.payments(reader.text($0) ?? "", cal) }
+    }
+
+    func testALockedOrEmptyNoteChangesNothing() throws {
+        let vault = try imported()
+        defer { try? FileManager.default.removeItem(at: vault) }
+        let before = try files(vault)
+        XCTAssertThrowsError(try again("Classes\n", settings: settingsJSON, in: vault, today: today))
+        XCTAssertEqual(try files(vault), before)
+        // Locked: Notes gives no text and no title, so another note that starts with "Classes" must not stand in for it.
+        XCTAssertThrowsError(try ClassesImport.text(of: .init(notes: [], locked: 1)))
+        XCTAssertThrowsError(try ClassesImport.text(of: .init(notes: [.init(title: "Classes 2023", body: "x")], locked: 1)))
+        XCTAssertEqual(try ClassesImport.text(of: .init(notes: [.init(title: "Classes 2023", body: "x"), .init(title: "Clases", body: "y")], locked: 1)), "y")
+        XCTAssertEqual(try ClassesImport.text(of: .init(notes: [.init(title: "Classes 2023", body: "x")], locked: 0)), "x")
+    }
+
+    func testPaymentsOutliveTheMonthsCutFromTheNote() throws {
+        let vault = try imported()
+        defer { try? FileManager.default.removeItem(at: vault) }
+        let before = payments(vault)
+        XCTAssertEqual(before.count, 10)
+        // Jose keeps only this term in the note.
+        try again("2025:\nDecember:\nLucas Moreno (50): (03/12)\n2026:\nJanuary:\nNora (40): (08/01)x1.5", settings: settingsJSON, in: vault, today: today)
+        XCTAssertEqual(Set(payments(vault).map(\.id)), Set(before.map(\.id)))
+        XCTAssertEqual(payments(vault).first { $0.id == "2025-10-IV" }?.paid, before.first { $0.id == "2025-10-IV" }?.paid)
+    }
+
+    func testInitialsStayWithTheirStudent() throws {
+        let day = try XCTUnwrap(Parse.day("2026-01-20", cal))
+        let vault = try imported("2025:\nNovember:\nMarta (30): (04/11)\nMarc (30): (05/11)\n2026:\nJanuary:\nMarc (30): (08/01)", settings: "{}", today: day)
+        defer { try? FileManager.default.removeItem(at: vault) }
+        let codes = ClassesImport.knownCodes(VaultReader(root: vault), cal)
+        let marta = try XCTUnwrap(codes["marta"]), marc = try XCTUnwrap(codes["marc"])
+        XCTAssertNotEqual(marta, marc)
+        // Marta leaves the note, and Mario arrives: Marc keeps his initials and nobody gets hers.
+        try again("2026:\nJanuary:\nMario (30): (07/01)\nMarc (30): (08/01)", settings: "{}", in: vault, today: day)
+        let after = ClassesImport.knownCodes(VaultReader(root: vault), cal)
+        XCTAssertEqual(after["marc"], marc)
+        XCTAssertFalse([marta, marc, nil].contains(after["mario"]))
+        // Written with a surname from now on, he is still the same student.
+        try again("2026:\nJanuary:\nMario (30): (07/01)\nMarc Soler (30): (08/01)", settings: "{}", in: vault, today: day)
+        XCTAssertEqual(ClassesImport.knownCodes(VaultReader(root: vault), cal)["marc soler"], marc)
+    }
+
+    func testNextMonthCanBeWrittenAhead() throws {
+        func months(_ note: String, _ today: String) throws -> [String] {
+            ClassesImport.sort(ClassesImport.parse(note), settings: .load(#"{"rates": {"Ana": 40}}"#), today: try XCTUnwrap(Parse.day(today, cal)), cal: cal).rows.map(\.month)
+        }
+        let autumn = "November:\nAna: (05/11)\nDecember:\nAna: (03/12)\nJanuary:\n"
+        XCTAssertEqual(try months(autumn, "2026-12-28"), ["2026-11", "2026-12"], "an empty heading moves nothing")
+        XCTAssertEqual(try months(autumn + "Ana: (07/01)", "2026-12-28"), ["2026-11", "2026-12", "2027-01"])
+        // With no month in between, January is the one that has been.
+        XCTAssertEqual(try months("January:\nAna: (07/01)", "2026-12-28"), ["2026-01"])
+    }
+
+    func testFilesWithAMistakeStopTheImport() throws {
+        let vault = try imported()
+        defer { try? FileManager.default.removeItem(at: vault) }
+        try #"{"NO": {"parent": "Marta", "student": "Nora" "phone": "+34 600 000 000"}}"#
+            .write(to: vault.appendingPathComponent(VaultData.tutoringContactsFile), atomically: true, encoding: .utf8)
+        let before = try files(vault)
+        XCTAssertThrowsError(try again(note, settings: settingsJSON, in: vault, today: today)) { XCTAssertTrue($0.localizedDescription.contains("contacts.json")) }
+        XCTAssertEqual(try files(vault), before, "the phone numbers are still in it")
+        XCTAssertThrowsError(try ClassesImport.Settings.read(#"{"ignore": ["Tom",]"#))
+        XCTAssertNoThrow(try ClassesImport.Settings.read(nil))
+    }
+
+    func testNamesWithHyphensAndApostrophes() {
+        let entries = ClassesImport.parse("October:\nJean-Luc: (05/10)\nJean-Paul: (06/10)\nO'Neil (40): (07/10)").blocks.first?.entries
+        XCTAssertEqual(entries?.map(\.name), ["Jean-Luc", "Jean-Paul", "O'Neil"])
+    }
 }

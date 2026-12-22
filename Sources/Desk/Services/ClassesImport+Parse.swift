@@ -117,7 +117,8 @@ extension ClassesImport {
     /// "Nora (50): 4 lessons", "Hugo Brand: 2 classes (23/09, 29/09) 50€". `nil` for anything else.
     static func entry(from line: String) -> Entry? {
         let text = line.replacing(/\((\d{1,2}),(\d{1,2})\)/) { "(\($0.1)/\($0.2))" }
-        let pattern = /(\p{L}[\p{L} ]*\p{L})\s*(?:\((\d{2,3})(?:\/(\d{2,3}))?\)(?=\s*:))?\s*:?\s*(?:\((\d{2,3})(?:\/(\d{2,3}))?\)\s*:)?\s*(.*)/
+        // Letters, spaces, and what joins them in "Jean-Luc" and "O'Neil".
+        let pattern = /(\p{L}[\p{L} '’\-]*\p{L})\s*(?:\((\d{2,3})(?:\/(\d{2,3}))?\)(?=\s*:))?\s*:?\s*(?:\((\d{2,3})(?:\/(\d{2,3}))?\)\s*:)?\s*(.*)/
         guard let m = text.wholeMatch(of: pattern), m.1.split(separator: " ").count <= 3 else { return nil }
         let rest = String(m.6)
         var entry = Entry(name: String(m.1).trimmingCharacters(in: .whitespaces))

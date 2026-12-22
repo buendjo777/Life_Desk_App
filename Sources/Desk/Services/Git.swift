@@ -17,42 +17,34 @@ struct Git: Sendable {
         var errorDescription: String? { message }
 
         /// The Mac could not reach GitHub, as happens for a few seconds after it wakes: worth another try.
+        /// "The requested URL returned error: 403" is GitHub answering no, so trying again changes nothing.
         var isOffline: Bool {
-            ["could not resolve host", "unable to access", "failed to connect", "couldn't connect", "connection", "network is", "timed out"]
-                .contains { message.lowercased().contains($0) }
+            let text = message.lowercased()
+            guard !text.contains("returned error: 4") else { return false }
+            return ["could not resolve host", "unable to access", "failed to connect", "couldn't connect", "connection", "network is", "timed out"]
+                .contains { text.contains($0) }
         }
     }
 
     @discardableResult
     func run(_ arguments: [String]) throws -> String {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
-        process.arguments = ["-C", root.path] + arguments
         var environment = ProcessInfo.processInfo.environment
         // Never stop to ask for a password: a missing credential is a failure, shown in the banner.
         environment["GIT_TERMINAL_PROMPT"] = "0"
-        process.environment = environment
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        process.standardInput = FileHandle.nullDevice
+        let result: Command.Output
         do {
-            try process.run()
+            // A git that waits for a passphrase or a dead network must not block the queue for ever.
+            result = try Command.run("/usr/bin/git", ["-C", root.path] + arguments, environment: environment, merged: true, timeout: Self.timeout)
         } catch {
             throw Failure(message: "git could not start: \(error.localizedDescription)")
         }
-        // A git that waits for a passphrase or a dead network must not block the queue for ever.
-        let watchdog = DispatchWorkItem { if process.isRunning { process.terminate() } }
-        DispatchQueue.global().asyncAfter(deadline: .now() + Self.timeout, execute: watchdog)
-        let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-        process.waitUntilExit()
-        watchdog.cancel()
-        if process.terminationReason == .uncaughtSignal {
+        guard !result.timedOut else {
             throw Failure(message: "git \(arguments.first ?? "") timed out after \(Int(Self.timeout)) s")
         }
-        guard process.terminationStatus == 0 else {
+        let output = String(data: result.out, encoding: .utf8) ?? ""
+        guard result.status == 0 else {
             let lines = output.split(whereSeparator: \.isNewline).map(String.init)
-            let reason = lines.last { $0.hasPrefix("fatal:") || $0.hasPrefix("error:") } ?? lines.last ?? "exit \(process.terminationStatus)"
+            let reason = lines.last { $0.hasPrefix("fatal:") || $0.hasPrefix("error:") } ?? lines.last ?? "exit \(result.status)"
             throw Failure(message: "git \(arguments.first ?? ""): \(reason)")
         }
         return output

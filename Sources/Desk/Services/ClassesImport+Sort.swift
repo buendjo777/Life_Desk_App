@@ -39,7 +39,9 @@ extension ClassesImport {
 
     static let candidates: [Double] = [25, 30, 35, 40, 45, 50, 60, 65, 70]
 
-    static func sort(_ parsed: (blocks: [Block], ignored: Int), settings: Settings, today: Date, cal: DeskCalendar) -> Result {
+    /// `known`: the initials students already have (`knownCodes`).
+    static func sort(_ parsed: (blocks: [Block], ignored: Int), settings: Settings, today: Date, cal: DeskCalendar,
+                     known: [String: String] = [:]) -> Result {
         var result = Result(ignored: parsed.ignored)
         let ignore = Set(settings.ignore.map(fold))
         func ignored(_ name: String) -> Bool {
@@ -64,8 +66,19 @@ extension ClassesImport {
         }
         func canon(_ name: String) -> String { alias[fold(name)] ?? fold(name) }
         var codes: [String: String] = [:]
-        var used = Set<String>()
-        for key in keys.map({ alias[$0] ?? $0 }) where codes[key] == nil {
+        let students = keys.map { alias[$0] ?? $0 }
+        func firstName(_ key: String) -> Substring { key.prefix { $0 != " " } }
+        for key in students where codes[key] == nil {
+            var code = known[key]
+            if code == nil, Set(students.filter { firstName($0) == firstName(key) }).count == 1 {
+                // "Hugo" is now written "Hugo Brand", or the other way round: the same student while only one is called Hugo.
+                let same = Set(known.filter { $0.key.hasPrefix(key + " ") || key.hasPrefix($0.key + " ") }.values)
+                code = same.count == 1 ? same.first : nil
+            }
+            if let code, !codes.values.contains(code) { codes[key] = code }
+        }
+        var used = Set(known.values).union(codes.values)
+        for key in students where codes[key] == nil {
             let parts = key.split(separator: " ").map { $0.uppercased() }
             let first = parts.first ?? "XX"
             var options = parts.count > 1 ? [String([first.first ?? "X", parts[1].first ?? "X"])] : []
@@ -93,13 +106,17 @@ extension ClassesImport {
                 counted.append(block)
             }
         }
-        blocks = counted
+        // A heading with nothing under it yet says nothing about the year.
+        blocks = counted.filter { !$0.entries.isEmpty }
         guard !blocks.isEmpty else { return result }
 
         // Years: the newest month is this one or the last one passed; going back, a higher month is a year earlier.
         let nowYear = cal.calendar.component(.year, from: today)
         let nowMonth = cal.calendar.component(.month, from: today)
         var year = (blocks.last?.month ?? 1) <= nowMonth ? nowYear : nowYear - 1
+        // Next month's lessons are written down ahead: it follows this month's, or carries its own year.
+        let next = nowMonth % 12 + 1, nextYear = next == 1 ? nowYear + 1 : nowYear
+        if let last = blocks.last, last.month == next, last.year == nextYear || blocks.dropLast().last?.month == nowMonth { year = nextYear }
         var years = [Int](repeating: 0, count: blocks.count)
         for i in blocks.indices.reversed() {
             if i < blocks.count - 1, blocks[i].month > blocks[i + 1].month { year -= 1 }

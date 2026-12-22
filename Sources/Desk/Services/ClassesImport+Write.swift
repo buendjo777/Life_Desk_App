@@ -26,6 +26,13 @@ extension ClassesImport {
     /// numbers, parents, subjects and how each student pays.
     static func write(_ result: Result, settings: Settings, to vault: URL, today: Date, cal: DeskCalendar) throws {
         let reader = VaultReader(root: vault)
+        // Everything that could stop the import is checked before the first file is written.
+        guard !result.rows.isEmpty else {
+            throw NotesReader.Failure(message: "There are no lessons in the Classes note, so nothing in tutoring/ was changed.")
+        }
+        guard var contacts = Parse.editable(TutoringContact.self, reader.text(VaultData.tutoringContactsFile) ?? "", cal) else {
+            throw unreadable(VaultData.tutoringContactsFile)
+        }
         func save(_ path: String, _ text: String) throws {
             let url = vault.appendingPathComponent(path)
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -57,15 +64,24 @@ extension ClassesImport {
         let recorded = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var term: [Payment] = []
         var archive: [Payment] = []
+        var kept = Set<String>()
+        func keep(_ payment: Payment) {
+            kept.insert(payment.id)
+            if recent.contains(payment.month), current.contains(payment.initials) { term.append(payment) } else { archive.append(payment) }
+        }
         for row in result.rows where row.month < thisMonth {
-            guard let amount = row.amount else { continue }
             let id = "\(row.month)-\(row.code)"
+            guard let amount = row.amount ?? recorded[id]?.amount else { continue }
             let paid = settings.paidThrough.map { row.month <= $0 } == true ? monthEnd(row.month, cal: cal) : nil
             // A settled month keeps the invoice Desk already has.
             let payment = (rewriteAll || row.month >= firstOpen ? nil : recorded[id])
                 ?? Payment(month: row.month, initials: row.code, lessons: row.lessons, hours: row.hours, amount: amount,
                            sent: recorded[id]?.sent ?? paid, paid: recorded[id]?.paid ?? paid)
-            if recent.contains(row.month), current.contains(row.code) { term.append(payment) } else { archive.append(payment) }
+            keep(payment)
+        }
+        // A month or a student cut from the note keeps the invoice Desk has, once it is settled, sent or paid.
+        for payment in existing where payment.month < thisMonth && !kept.contains(payment.id) && (payment.month < firstOpen || payment.sent != nil || payment.paid != nil) {
+            keep(payment)
         }
         // This month's invoices belong to Desk's month-end flow until the month is over.
         term += recorded.values.filter { $0.month >= thisMonth }.sorted { $0.id < $1.id }
@@ -93,7 +109,6 @@ extension ClassesImport {
         try save(studentsArchiveFile, former.joined(separator: "\n") + "\n")
 
         // contacts.json: names for the invoices; parents and phones already there are kept.
-        var contacts = Parse.json([String: TutoringContact].self, reader.text(VaultData.tutoringContactsFile) ?? "", cal) ?? [:]
         for c in result.current {
             let name = result.names[c] ?? c
             let first = String(name.split(separator: " ").first ?? Substring(name))
