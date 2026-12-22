@@ -26,6 +26,12 @@ final class ClickTests: XCTestCase {
         RunLoop.main.run(until: Date().addingTimeInterval(0.4))
     }
 
+    /// Waits until something is so, as long as a busy Mac may need for it.
+    private func settle(until done: () -> Bool) {
+        for _ in 0..<25 where !done() { settle() }
+        settle()
+    }
+
     /// Clicks at a point given in design coordinates (origin top-left, as in the mockup).
     private func click(_ window: NSWindow, x: CGFloat, y: CGFloat) {
         let point = NSPoint(x: x, y: (window.contentView?.bounds.height ?? 0) - y)
@@ -34,6 +40,28 @@ final class ClickTests: XCTestCase {
                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
             if let event { window.sendEvent(event) }
         }
+        settle()
+    }
+
+    /// The pointer is over the window.
+    private var inside = false
+
+    /// Moves the pointer to a point given in design coordinates, as the system reports it; with `nil` it leaves the window.
+    private func move(_ window: NSWindow, to spot: CGPoint?) {
+        guard let view = window.contentView, let area = view.trackingAreas.first else { return }
+        let point = spot.map { NSPoint(x: $0.x, y: view.bounds.height - $0.y) } ?? NSPoint(x: -10, y: -10), time = ProcessInfo.processInfo.systemUptime
+        func crossing(_ type: NSEvent.EventType) -> NSEvent? {
+            NSEvent.enterExitEvent(with: type, location: point, modifierFlags: [], timestamp: time, windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                   trackingNumber: Int(bitPattern: Unmanaged.passUnretained(area).toOpaque()), userData: nil)
+        }
+        if spot == nil {
+            if let event = crossing(.mouseExited) { view.mouseExited(with: event) }
+        } else {
+            if !inside, let event = crossing(.mouseEntered) { view.mouseEntered(with: event) }
+            if let event = NSEvent.mouseEvent(with: .mouseMoved, location: point, modifierFlags: [], timestamp: time, windowNumber: window.windowNumber,
+                                              context: nil, eventNumber: 0, clickCount: 0, pressure: 0) { view.mouseMoved(with: event) }
+        }
+        inside = spot != nil
         settle()
     }
 
@@ -86,6 +114,7 @@ final class ClickTests: XCTestCase {
         store.showSearch = true
         settle()
         type(window, "a b\u{1B}")
+        settle { !(window.firstResponder is NSTextView) }
         XCTAssertFalse(store.showSearch)
         XCTAssertTrue(store.query.isEmpty)
         type(window, " ")
@@ -126,18 +155,45 @@ final class ClickTests: XCTestCase {
         XCTAssertEqual(store.tab, .projects)
     }
 
+    /// The middle of an arc of the gauge, in design coordinates.
+    private func spot(_ arc: GaugeReading.Arc) -> CGPoint {
+        let t = Theme(look: .instrument), radius = PageGrid(CGSize(width: t.designSize.width, height: t.designSize.height - t.barHeight), t).gauge / 2
+        let angle = (t.gaugeStart + t.gaugeSweep * (arc.start + arc.end) / 2) * .pi / 180
+        return CGPoint(x: t.designSize.width / 2 + cos(angle) * radius * 0.755, y: t.barHeight + t.sp20 + radius + sin(angle) * radius * 0.755)
+    }
+
     /// A date on the gauge opens what it stands for, without the pointer having moved over it first.
     func testClickingADateOnTheGaugeOpensIt() throws {
         let store = Store()
         store.tab = .uni
         let window = makeWindow(store)
         defer { window.close() }
-        let t = Theme(look: .instrument), grid = PageGrid(CGSize(width: t.designSize.width, height: t.designSize.height - t.barHeight), t)
-        let arc = try XCTUnwrap(store.d.reading(for: .uni)?.arcs.last), radius = grid.gauge / 2
-        let angle = (t.gaugeStart + t.gaugeSweep * (arc.start + arc.end) / 2) * .pi / 180
-        click(window, x: t.designSize.width / 2 + cos(angle) * radius * 0.755, y: t.barHeight + t.sp20 + radius + sin(angle) * radius * 0.755)
+        let arc = try XCTUnwrap(store.d.reading(for: .uni)?.arcs.last)
+        click(window, x: spot(arc).x, y: spot(arc).y)
         XCTAssertEqual(store.selection, arc.opens)
         XCTAssertTrue(store.inspectorOpen)
+    }
+
+    /// The pointer reads a date on the gauge, or in the list beside it; away from both, the gauge has its own words again.
+    func testThePointerReadsTheGauge() throws {
+        let store = Store()
+        store.tab = .uni
+        let window = makeWindow(store)
+        defer { window.close() }
+        let arcs = try XCTUnwrap(store.d.reading(for: .uni)?.arcs), first = try XCTUnwrap(arcs.first), last = try XCTUnwrap(arcs.last)
+        let row = CGPoint(x: 1200, y: 130), nowhere = CGPoint(x: 20, y: 800)
+        move(window, to: spot(last))
+        XCTAssertEqual(store.pointed, last.id)
+        // Straight from the gauge to the first row: the row has the word.
+        move(window, to: row)
+        XCTAssertEqual(store.pointed, first.id)
+        move(window, to: spot(last))
+        XCTAssertEqual(store.pointed, last.id)
+        move(window, to: nowhere)
+        XCTAssertNil(store.pointed)
+        move(window, to: spot(last))
+        move(window, to: nil)
+        XCTAssertNil(store.pointed)
     }
 
     func testDismissingAProposalIsAMemoryOnlyClickInDemo() throws {

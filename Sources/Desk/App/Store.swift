@@ -93,7 +93,7 @@ final class Store {
     var pointed: String?
     /// The needle has made its opening sweep.
     @ObservationIgnored var ignited = false
-    var showCustomise = false
+    var showCustomise = false { didSet { if showCustomise { inspectorOpen = false } } }
     /// First launch on a Mac with no vault: the Welcome screen.
     var showWelcome = false
     /// Which of Welcome's three steps is on screen.
@@ -326,6 +326,8 @@ final class Store {
     func open(_ item: DeskItem, by event: NSEvent?) {
         selection = item
         openedFrom = event.flatMap { [.leftMouseUp, .leftMouseDown].contains($0.type) ? $0.locationInWindow : nil }
+        // The details and Customise stand in the same place: the last one asked for is there.
+        showCustomise = false
         inspectorOpen = true
     }
 

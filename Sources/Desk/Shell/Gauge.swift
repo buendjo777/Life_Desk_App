@@ -14,6 +14,8 @@ struct GaugeView: View {
     @State private var sweep: Double?
     /// Where the light falls on the bezel, in degrees: it follows the pointer.
     @State private var light = Double(-118)
+    /// The part of the band under the pointer.
+    @State private var under: String?
 
     // Every part is a share of the radius, from the outside in.
     private enum Part {
@@ -49,8 +51,8 @@ struct GaugeView: View {
         .contentShape(Circle())
         .onContinuousHover(coordinateSpace: .local) { phase in
             switch phase {
-            case .active(let point): follow(point)
-            case .ended: store.pointed = nil
+            case .active(let point): read(point)
+            case .ended: read(nil)
             }
         }
         .onTapGesture(coordinateSpace: .local) { point in if let item = arc(at: point)?.opens { store.open(item) } }
@@ -169,7 +171,8 @@ struct GaugeView: View {
         VStack(spacing: t.sp2) {
             FigureText(parts: words.value, style: \.bigFigure, unit: \.figureUnit, scale: scale * Self.fit(words.value))
                 .foregroundStyle(t.ink)
-            Text(verbatim: words.title).style(\.smallStrong, \.ink).multilineTextAlignment(.center).lineLimit(2)
+            // A hyphenated word stays whole: its line breaks before it.
+            Text(verbatim: words.title.replacingOccurrences(of: "-", with: "\u{2011}")).style(\.smallStrong, \.ink).multilineTextAlignment(.center).lineLimit(2)
             if let note = words.note { Text(verbatim: note).style(\.small, \.inkMuted).lineLimit(1).minimumScaleFactor(t.tightScale) }
         }
         .frame(width: radius * Part.middle)
@@ -196,11 +199,15 @@ struct GaugeView: View {
 
     // MARK: Behaviour
 
-    /// The pointer over the dial: the light on the bezel turns with it, and the band under it speaks.
-    private func follow(_ point: CGPoint) {
-        light = atan2(point.y - radius, point.x - radius) * 180 / .pi
-        let id = arc(at: point)?.id
-        if store.pointed != id { store.pointed = id }
+    /// The pointer over the dial, or `nil` when it has left: the light on the bezel turns with it, and the band under it speaks.
+    /// A row may have the word already when the dial hears that the pointer is gone, so the dial takes back only its own.
+    private func read(_ point: CGPoint?) {
+        if let point { light = atan2(point.y - radius, point.x - radius) * 180 / .pi }
+        let id = point.flatMap(arc(at:))?.id
+        guard id != under else { return }
+        if let under { store.point(under, false) }
+        if let id { store.point(id, true) }
+        under = id
     }
 
     /// The part of the band under a point of the dial. The inner half belongs to the figure.

@@ -58,7 +58,7 @@ enum TabLayout {
         ]
         case .studying: [
             DeskSection("study.parts", "Parts of the plan", slot: .lead) { WhileStudying { StudyParts() } },
-            DeskSection(gauge: "study.hero", "Exam countdown"),
+            DeskSection(gauge: "study.hero", "Days to the exam"),
             DeskSection("study.target", "Today's target", slot: .side) { WhileStudying { StudyTargetCard() } },
             DeskSection("study.done", "Finished exam") { FinishedExam() },
             DeskSection("study.lists", "Lists") { WhileStudying { StudyLists() } },
@@ -69,19 +69,19 @@ enum TabLayout {
             DeskSection("study.papers", "Past papers", width: 394) { WhileStudying { PaperList() } },
         ]
         case .projects: [
-            DeskSection(gauge: "projects.gauge", "The months ahead"),
+            DeskSection(gauge: "projects.gauge", "Dates ahead"),
             DeskSection("projects.next", "Next steps", slot: .side) { SeasonList(tab: .projects, title: "Next steps") },
         ] + ProjectStatus.allCases.map { status in
             DeskSection("projects.\(status.rawValue)", status.title, width: 197) { ProjectColumn(status: status) }
         }
         case .internships: [
-            DeskSection(gauge: "internships.gauge", "The months ahead"),
+            DeskSection(gauge: "internships.gauge", "Dates ahead"),
             DeskSection("internships.next", "Next deadlines", slot: .side) { SeasonList(tab: .internships, title: "Next deadlines") },
         ] + Derived.targetStatuses.map { status in
             DeskSection("internships.\(status.rawValue)", status.label, slot: .lead) { TargetCountCard(status: status) }
         } + [DeskSection("internships.targets", "Targets") { TargetsTable() }]
         case .uni: [
-            DeskSection(gauge: "uni.runway", "Deadline runway"),
+            DeskSection(gauge: "uni.runway", "Dates ahead"),
             DeskSection("uni.next", "Next deadlines", slot: .side) { SeasonList(tab: .uni, title: "Next deadlines") },
             DeskSection("uni.programmes", "Programmes") { UniGrid() },
             DeskSection("uni.contacts", "Contacts") { ContactsBoard() },
@@ -90,7 +90,7 @@ enum TabLayout {
             DeskSection("tutoring.thisMonth", "This month so far", slot: .lead) { MoneyCard(kind: .month) },
             DeskSection("tutoring.owed", "Owed", slot: .lead) { MoneyCard(kind: .owed) },
             DeskSection("tutoring.donut", "This year", slot: .lead) { MoneyCard(kind: .year) },
-            DeskSection(gauge: "tutoring.hours", "Hours"),
+            DeskSection(gauge: "tutoring.hours", "Hours this month"),
             DeskSection("tutoring.week", "This week's lessons", slot: .side) { WeekLessons() },
             DeskSection("tutoring.waiting", "Waiting for payment", width: 394) { WaitingPayments() },
             DeskSection("tutoring.monthEnd", "Month end", width: 394) { MonthEnd() },
@@ -100,7 +100,7 @@ enum TabLayout {
         case .history: [
             DeskSection("history.allTime", "All time", slot: .lead) { HistoryStat(kind: .allTime) },
             DeskSection("history.best", "Best month", slot: .lead) { HistoryStat(kind: .best) },
-            DeskSection(gauge: "history.thisYear", "This year"),
+            DeskSection(gauge: "history.thisYear", "Earned this year"),
             DeskSection("history.years", "By year", slot: .side) { YearTotals() },
             DeskSection("history.months", "Monthly earnings") { EarningsBars() },
             DeskSection("history.students", "By student") { StudentTotals() },
@@ -124,13 +124,13 @@ enum TabLayout {
             DeskSection("health.sessions", "Sessions", slot: .lead) { HealthStat(kind: .sessions) },
             DeskSection("health.distance", "Distance", slot: .lead) { HealthStat(kind: .distance) },
             DeskSection("health.streak", "Streak", slot: .lead) { StreakGrid() },
-            DeskSection(gauge: "health.time", "Time"),
+            DeskSection(gauge: "health.time", "Time this week"),
             DeskSection("health.activities", "Activities", slot: .side) { ActivityList() },
             DeskSection("health.weeks", "12-week bars") { WeekBarsCard() },
         ]
         case .system: [
             DeskSection("system.latest", "Latest run", slot: .lead) { LatestRunCard() },
-            DeskSection(gauge: "system.strip", "14 nights"),
+            DeskSection(gauge: "system.strip", "The last 14 nights"),
             DeskSection("system.models", "Models", slot: .side) { ModelsCard() },
             DeskSection("system.history", "Run history") { RunHistory() },
         ]

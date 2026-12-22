@@ -58,6 +58,15 @@ struct DeskSettings: Decodable {
 
 enum RowSection: String, Decodable {
     case run, deadline, today, confirm, event, draft, waiting, email, workout
+
+    /// What one row of it is, over its details.
+    var title: String {
+        switch self {
+        case .today: "Focus"
+        case .confirm: "To confirm"
+        default: rawValue.capitalized
+        }
+    }
 }
 
 /// One brief row written by the nightly agent. Its text is untrusted: draw it with `Text(verbatim:)`.

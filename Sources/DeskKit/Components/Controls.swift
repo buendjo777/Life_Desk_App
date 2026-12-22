@@ -413,8 +413,12 @@ struct RaisedPanel: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius ?? t.radiusPanel)
         // A panel with a shadow floats over other content, so it is opaque; the rest are glass.
+        // Only the plate throws the shadow: on the whole panel, every word in it would throw its own.
         content
-            .background(shadow ? t.floating : t.isInstrument ? t.surface : t.raised, in: shape)
+            .background {
+                shape.fill(shadow ? t.floating : t.isInstrument ? t.surface : t.raised)
+                    .shadow(color: .black.opacity(shadow ? t.shadowOpacity : 0), radius: shadow ? t.shadowRadius : 0, y: shadow ? t.shadowY : 0)
+            }
             .overlay {
                 if t.isInstrument {
                     shape.strokeBorder(shadow ? t.line : .clear, lineWidth: t.hairline)
@@ -422,7 +426,6 @@ struct RaisedPanel: ViewModifier {
                     shape.strokeBorder(LinearGradient(colors: [t.glassEdge, t.line], startPoint: .top, endPoint: .bottom), lineWidth: t.hairline)
                 }
             }
-            .shadow(color: .black.opacity(shadow ? t.shadowOpacity : 0), radius: shadow ? t.shadowRadius : 0, y: shadow ? t.shadowY : 0)
     }
 }
 

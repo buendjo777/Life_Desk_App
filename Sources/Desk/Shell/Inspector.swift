@@ -23,17 +23,7 @@ struct Inspector: View {
             HStack {
                 Text(verbatim: kind).style(\.label, \.inkMuted)
                 Spacer()
-                Button {
-                    store.inspectorOpen = false
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: t.symbolSmall, weight: .bold))
-                        .foregroundStyle(t.ink)
-                        .frame(width: t.sp24, height: t.sp24)
-                        .background(t.surface, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close inspector")
+                IconButton(symbol: "xmark", label: "Close details") { store.inspectorOpen = false }
             }
             .padding(.bottom, t.sp12)
             Scroller {
@@ -52,7 +42,7 @@ struct Inspector: View {
 
     private var kind: String {
         switch item {
-        case .row(let id): store.data.rows.first { $0.id == id }?.section.rawValue ?? "Row"
+        case .row(let id): store.data.rows.first { $0.id == id }?.section.title ?? "Row"
         case .task: "Task"
         case .check: "Checklist"
         case .project: "Project"
