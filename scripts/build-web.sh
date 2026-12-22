@@ -15,15 +15,10 @@ rm -rf "$OUT"
 mkdir -p "$OUT/screens"
 # The real figures from the thesis.
 cp -R about/thesis "$OUT/thesis"
-cp web/index.html "$OUT/index.html"
+cp web/index.html web/*.css web/*.js "$OUT/"
 # The title, the link preview and the story as plain text go into the page itself. SITE is where GitHub Pages serves it.
 SITE="https://buendjo777.github.io/Life_Desk_App/"
 python3 scripts/web-words.py about/story.json "$OUT/index.html" "$SITE"
-# The launch sequence, the shader it uses (with its licence), and its picture inlined so it also works opened from disk.
-cp web/intro.html "$OUT/intro.html"
-cp -R web/vendor "$OUT/vendor"
-PICTURE="$(sed -n 's/^ *"picture": "\([^"]*\)".*/\1/p' about/story.json | head -1)"
-printf 'window.INTRO_IMAGE = "data:image/jpeg;base64,%s";\n' "$(base64 < "about/$PICTURE.jpg" | tr -d '\n')" > "$OUT/intro-image.js"
 # The tab shows the app's own icon.
 DRAWN="$(mktemp -d)"
 trap 'rm -rf "$DRAWN"' EXIT

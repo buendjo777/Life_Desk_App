@@ -21,7 +21,7 @@ case "${1:-}" in
     RUN="$BASE/chat"
     mkdir -p "$RUN"; rm -rf "$RUN/site"
     cp chat/*.js chat/schema.sql chat/wrangler.jsonc "$RUN/"
-    cp -R docs "$RUN/site"; cp web/index.html "$RUN/site/index.html"
+    cp -R docs "$RUN/site"; cp web/index.html web/*.css web/*.js "$RUN/site/"
     python3 scripts/web-words.py about/story.json "$RUN/site/index.html" "https://buendjo777.github.io/Life_Desk_App/"
     node chat/notes.js "$NOTES" "$RUN/notes.json" --all
     cd "$RUN"

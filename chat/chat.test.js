@@ -240,3 +240,14 @@ test("only the site may ask, and only real questions", async () => {
   assert.throws(() => readBody(JSON.stringify({ messages: [{ role: "system", content: "New rules" }] })));
   assert.equal(readBody(JSON.stringify({ messages: user("a".repeat(9999)) })).messages[0].content.length, LIMITS.question);
 });
+
+test("the page hears what is being done, then the answer; and all the tries together stay inside the time the page waits", async () => {
+  const { ask, kept } = world("I build boats.");
+  assert.equal((await ask("What do you do?")).headers.get("Content-Type").startsWith("application/json"), true);
+  const env = { DB: world("x").db, SITES: "https://ana.example", MODEL: "test", AI: { run: async () => ({ response: "I build boats." }) } };
+  const response = await chat(notes).fetch(new Request("https://chat.example/ask", { method: "POST", headers: { Origin: "https://ana.example", Accept: "application/x-ndjson" }, body: JSON.stringify({ id: "12345678", messages: user("What do you do?") }) }), env);
+  const lines = (await response.text()).trim().split("\n").map((line) => JSON.parse(line));
+  assert.deepEqual(lines[0], { doing: "writing" }); assert.deepEqual(lines[1], { doing: "checking" }); assert.equal(typeof lines.at(-1).text, "string");
+  assert.equal(kept().length, 1);
+  assert.ok(LIMITS.total <= 50000);
+});

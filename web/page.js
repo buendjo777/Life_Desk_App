@@ -21,7 +21,7 @@
     },
 
     thesis() {
-      const t = story.thesis, [ecg, wavelet, gan, cnn] = t.stations, state = { rhythm: "af", progress: 0 };
+      const t = story.thesis, [ecg, wavelet, gan] = t.stations, state = { rhythm: "af", progress: 0 };
       // Held while the trace unfolds.
       const stage = signal.unfolding(state), note = el("p", { class: "small muted" }), beat = el("p", { class: "muted" });
       const tell = () => { beat.textContent = state.rhythm === "af" ? t.strip.afNote : t.strip.normalNote; };
@@ -57,7 +57,7 @@
         el("div", { class: "pair" }, el("div", null, el("h3", { text: words.fakes }), el("p", { class: "muted", text: gan.detail }), el("p", { class: "muted", text: g.finding })),
           el("div", null, el("div", { class: "epoch" }, shots), el("div", { class: "scrub" }, play, slider, at), el("p", { class: "small muted", text: g.caption }))),
         el("div", { class: "pair" }, el("div", null, el("h3", { text: words.trial }), el("p", { class: "muted", text: t.finding }), el("p", { class: "strong", text: c.baselineTitle }), el("p", { class: "muted", text: c.baseline })),
-          el("div", null, el("div", { class: "scores" }, rows), el("div", { class: "legend small" }, [["real", c.real], ["fake", c.synthetic], ["best", words.difference]].map(([k, name]) => el("span", null, el("i", { class: k }), name))), el("p", { class: "small muted", style: "margin-top:12px", text: cnn.detail + " " + c.caption }))),
+          el("div", null, el("div", { class: "scores" }, rows), el("div", { class: "legend small" }, [["real", c.real], ["fake", c.synthetic], ["best", words.difference]].map(([k, name]) => el("span", null, el("i", { class: k }), name))), el("p", { class: "small muted", style: "margin-top:12px", text: c.caption }))),
         el("div", { class: "verdict" }, t.figures.map((f) => figure(f, "")), link(t.repoLabel, t.repoUrl)),
       ];
     },

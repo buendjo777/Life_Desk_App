@@ -30,22 +30,24 @@ Writes `docs/`: one static page with the same six chapters, the same words (`abo
 **Live at https://buendjo777.github.io/Life_Desk_App/** (GitHub Pages, branch `main`, folder `/docs`, switched on 14 Nov 2026). To update it: change the words, run the script, commit and push to `main`. A test fails if `docs/` is older than the story.
 
 - **Shared links** show his name, the first line and a picture (`docs/share.jpg`). Without JavaScript the page shows the whole story as plain text. `scripts/web-words.py` writes both from `about/story.json`.
-- **The line:** one wire runs through all six chapters and ends as the timeline. With Reduce Motion it is simply there, and the intro and the particles do not play.
+- **One line, one colour:** the accent is the signal and nothing else. It starts as noise that the reader filters by hand, is the ECG that unfolds into the thesis' real scalogram in 3D, the trace on the three lab instruments, the night's run, a circle that becomes a sine, and the months ahead.
+- **To see changes without building:** `node scripts/preview.mjs`, then http://localhost:8790/ (add `?chat` for a pretend chat).
+- **The 3D scalogram** comes from `web/terrain.js`, which `scripts/terrain.py` makes from the two pictures in `about/thesis/`.
+- Words only the page uses are under `"page"` in `about/story.json`.
 
 ### Visitor counter (off)
 Cloudflare Web Analytics: free, no card. To turn it on, Jose does this once:
 1. In the Cloudflare dashboard open **Web Analytics**, choose **Add a site**, type `buendjo777.github.io`, then **Done**.
 2. Under **Manage site**, copy the number after `token` in the snippet. It is public: every page that counts shows it.
-3. Put it between the quotes of `const COUNT = ""` in `web/index.html`, run the script and publish.
+3. Put it between the quotes of `const COUNT = ""` in `web/page.js`, run the script and publish.
 
 It counts only on the live address, never in the Mac app. Ad blockers stop it, so the real number of visits is higher.
 
 ### The chat: known issues
 - **One free allowance a day.** Visitors and `scripts/chat.sh try` share Cloudflare's 10,000 neurons, about 60 answers. A long test switches the chat off for everyone until the next day: check the page with `try no-ai`, and the live chat with a handful of questions.
 - **The allowance can come back late.** Cloudflare says it resets at 00:00 UTC. On 15 Dec it still refused at 01:25 UTC (error 4006 in `wrangler tail`) and answered again at 07:55 UTC. If the chat says it is full after midnight, wait: the code is not the cause.
-- **American spelling.** One reply said "prioritize" (15 Dec). Nothing tells the model to write British English.
-- **Details can drop out.** The model shortens the notes. Asked how Jose prioritises, it gave the method but not his first talk in Spanish, which no live answer has mentioned yet.
-- **One reply never arrived** (15 Dec, question 46). The test waited 60 seconds and got nothing, yet the answer was saved. Cause not found; not seen on the page.
+- **Spelling and details.** The model is now told to write British English and to keep what makes a story that story. Not tried yet with the live model.
+- **One reply never arrived** (15 Dec, question 46). Likely cause: the tries for one answer could add up to 120 seconds and the page stops listening at 60. They now share 45 seconds (`LIMITS.total`).
 
 ## Ask the story
 The button at the top right takes a job ad or a question, in English, Spanish or German. For each thing it asks, the answer shows the line of the story that has it, the closest line, or "Not in the story".
@@ -68,7 +70,7 @@ Every chapter, light and dark, at 1440 × 900.
 | The app | `Sources/AboutJose/` (`Chapters/` has one file per chapter) |
 | Sizes and type only this app uses | `Sources/AboutJose/StoryTheme.swift` |
 | Colours, glass, motion, backdrop (shared with Desk) | `Sources/DeskKit/` |
-| The web page | `web/index.html` (layout and behaviour) and `web/intro.html` (the intro, shared with the app), built into `docs/` |
+| The web page | `web/`: `style.css`, `kit.js` (helpers, colours, one drawing loop), `signal.js` (everything the line does), `desk.js` (the film and the way in), `page.js` (the chapters), `chat.js`. Built into `docs/` |
 | The website's chat, "Ask my AI" | `chat/` (the part that answers, on Cloudflare's free plan), run with `scripts/chat.sh`. On since 14 Dec 2026, only at the live address. After changing the answers: `scripts/chat.sh live`. It keeps every question for 90 days, and `scripts/chat-questions.py` copies them to the vault each morning, to `Career/Website questions.md` |
 | Tests | `Tests/AboutJoseTests/` |
 

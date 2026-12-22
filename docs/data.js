@@ -8,6 +8,18 @@ window.STORY = {
     "picture": "board",
     "word": "JOSÉ"
   },
+  "page": {
+    "filter": { "raw": "Noise", "clean": "Signal", "hint": "Move the filter" },
+    "unfold": "Keep scrolling and the trace unfolds.",
+    "terrain": "A real scalogram of this rhythm, from the MIT-BIH AF Database. Time runs across, frequency into the depth, strength is the height. Drag to turn it.",
+    "fakes": "Teaching a network to invent heartbeats",
+    "trial": "Did the invented ones help?",
+    "difference": "Best simple baseline",
+    "circle": "Turn the point: a circle becomes a sine.",
+    "colours": "Colours",
+    "copy": "Copy the address",
+    "copied": "Copied"
+  },
   "opening": {
     "rail": "Opening",
     "line": "Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.",

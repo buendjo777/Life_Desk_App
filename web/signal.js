@@ -230,7 +230,7 @@ AJ.signal = (() => {
       g.beginPath();
       if (still.matches || history.length < 2) for (let s = begin; s <= w; s += 3) g.lineTo(s, y - r * Math.sin(angle - (s - begin) / per));
       else {
-        for (let i = history.length - 1; i >= 0; i--) { const [t, a] = history[i]; g.lineTo(begin + (time - t) * 90, y - r * Math.sin(a)); }
+        for (let i = history.length - 1; i >= 0; i--) { const [t, a] = history[i], [t2, a2] = history[Math.min(i + 1, history.length - 1)], parts = Math.ceil((t2 - t) * 90 / 4) || 1; for (let k = 1; k <= parts; k++) g.lineTo(begin + (time - t2 + (t2 - t) * k / parts) * 90, y - r * Math.sin(a2 + (a - a2) * k / parts)); }
         // Before it has been drawn for long enough, the rest is what steady turning would have left.
         const [t0, a0] = history[0]; for (let s = begin + (time - t0) * 90; s <= w + 3; s += 3) g.lineTo(s, y - r * Math.sin(a0 - (s - begin - (time - t0) * 90) / 100));
       }
