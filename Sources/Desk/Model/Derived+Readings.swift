@@ -46,6 +46,12 @@ struct GaugeReading: Equatable {
     var clock: String?
     var foot: String?
 
+    /// The arc at a place on the scale. A thin one can be caught from just beside it; of two, the nearer one answers.
+    func arc(at place: Double, reach: Double = 0.012) -> Arc? {
+        arcs.filter { $0.start - reach <= place && place <= $0.end + reach }
+            .min { abs(($0.start + $0.end) / 2 - place) < abs(($1.start + $1.end) / 2 - place) }
+    }
+
     /// Ticks at even distances, with a word on some of the long ones.
     static func even(_ count: Int, longEvery: Int, text: (Int) -> String? = { _ in nil }) -> [Tick] {
         guard count > 0 else { return [] }

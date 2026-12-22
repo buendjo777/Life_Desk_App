@@ -262,7 +262,7 @@ extension Derived {
             }
             return StudyTarget(
                 headline: "\(Self.plural(share.count, "item")) today",
-                detail: "\(list.open.count) left, due \(cal.format(due, "EEEE"))" + (video > 0 ? ", \(Self.durationText(video * 60)) of video today." : "."),
+                detail: "\(list.open.count) left, due \(cal.format(due, "EEEE"))" + (video > 0 ? ". \(Self.durationText(video * 60)) of video today." : "."),
                 checks: share
             )
         }

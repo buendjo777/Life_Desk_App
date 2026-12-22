@@ -83,9 +83,11 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(d.greeting, "Good morning, Jose")
         XCTAssertEqual(
             d.todaySummary.map(\.text).joined(),
-            "Wednesday 11 November. 4 due today, 3 leftovers and 2 to confirm. 2 study items today. 16 days to the exam, 19 to Alpine. Last run 06:34, all green."
+            "4 due today, 3 leftovers and 2 to confirm. 2 study items today."
         )
         XCTAssertEqual(at("2026-11-11T19:00:00+01:00").greeting, "Good evening, Jose")
+        // The run is mentioned only when it needs a look: two days later no new one has arrived.
+        XCTAssertTrue(at("2026-11-13T09:00:00+01:00").todaySummary.map(\.text).joined().hasSuffix("is stale: red."))
     }
 
     func testRunStatusRule() {
@@ -213,16 +215,6 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(Derived.label("not_contacted"), "Not contacted")
     }
 
-    func testRunwayLabelsTakeTurnsAboveAndBelow() {
-        // Three labels 60 pt wide, close together: below, above, then a second row below.
-        XCTAssertEqual(Derived.runwayLanes([100, 120, 140], labelWidth: 60, gap: 4, occupied: 0), [0, 1, 2])
-        // Far apart: all on the first lane. The "Today" label reserves its start.
-        XCTAssertEqual(Derived.runwayLanes([100, 300, 500], labelWidth: 60, gap: 4, occupied: 0), [0, 0, 0])
-        XCTAssertEqual(Derived.runwayLanes([30], labelWidth: 60, gap: 4, occupied: 40), [1])
-        // Programmes of one school closing the same day share one mark.
-        XCTAssertEqual(Set(d.uniRunwayMarks.map(\.id)).count, d.uniRunwayMarks.count)
-    }
-
     func testUniCards() {
         let cards = d.uniCards
         XCTAssertEqual(cards.map(\.school).first, "Alpine Institute of Technology")
@@ -258,22 +250,22 @@ final class DerivedTests: XCTestCase {
         let list = try XCTUnwrap(d.openLists.first)
         XCTAssertEqual(list.title, "This week")
         XCTAssertEqual(d.daysLeft(list), 5)
-        XCTAssertEqual(d.listSubtitle(list), "Due Sun 15 Nov · 5 days left · 5 to go")
+        XCTAssertEqual(d.listSubtitle(list), "Due Sun 15 Nov, 5 days left, 5 to go")
         // Five days for 2 lectures and 3 sheets: one of each today, so both groups end on Sunday.
         XCTAssertEqual(d.todaysShare(list).map(\.title), ["Lecture 6 · Beam deflection · 110 min", "Sheet 2 · Torsion of shafts"])
         let target = try XCTUnwrap(d.studyTarget)
         XCTAssertEqual(target.headline, "2 items today")
-        XCTAssertEqual(target.detail, "5 left, due Sunday · 1 h 50 of video today.")
+        XCTAssertEqual(target.detail, "5 left, due Sunday. 1 h 50 of video today.")
         XCTAssertEqual(target.checks.count, 2)
         XCTAssertEqual(Derived.minutesLeft(list.groups[0]), 210)
         XCTAssertTrue(d.studyingSummary.map(\.text).joined().contains("This week: 2 of 7 done (due Sunday 15 Nov)."))
         // On the due day everything left is today's.
         let sunday = at("2026-11-15T09:00:00+01:00")
         XCTAssertEqual(sunday.todaysShare(list).count, 5)
-        XCTAssertEqual(sunday.listSubtitle(list), "Due Sun 15 Nov · due today · 5 to go")
+        XCTAssertEqual(sunday.listSubtitle(list), "Due Sun 15 Nov, due today, 5 to go")
         // After it the list shows as late and leads the target, ahead of the paper plan.
         let monday = at("2026-11-16T09:00:00+01:00")
-        XCTAssertEqual(monday.listSubtitle(list), "Due Sun 15 Nov · 1 day late · 5 to go")
+        XCTAssertEqual(monday.listSubtitle(list), "Due Sun 15 Nov, 1 day late, 5 to go")
         XCTAssertEqual(monday.studyTarget?.headline, "5 overdue")
         XCTAssertEqual(monday.studyTarget?.detail, "Next: Recorded lectures. Then the past papers.")
     }
@@ -295,7 +287,7 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(d.earnedThisMonth, 254)
         XCTAssertEqual(d.toComeThisYear, 659)
         XCTAssertEqual(d.studentName("EM"), "Emma Martin")
-        XCTAssertEqual(d.studentHistory("LR"), "Since Oct 2026 · 6 lessons · 132 €")
+        XCTAssertEqual(d.studentHistory("LR"), "Since Oct 2026, 6 lessons, 132 €")
         // With the archive and the note's lesson dates: every payment in the table, and the week from the note.
         var richer = data
         richer.tutoring.archive = [Payment(month: "2025-06", initials: "AB", lessons: 4, hours: 4, amount: 88, sent: nil, paid: Parse.day("2025-06-30", cal))]
@@ -536,7 +528,7 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(d.events(on: cal.add(days: 2, to: d.today)).map(\.id), [], "it ends at the midnight after its last day")
         // At 08:12 the now line stands before the call: the train has arrived, and an all-day event is not a time.
         XCTAssertEqual(d.nowIndex(in: events), 2)
-        XCTAssertEqual(d.stripBlocks.first { $0.id == "Night train" }?.start, 0, "today's part of the train starts at the left edge")
+        XCTAssertEqual(d.stripBlocks(on: d.today).first { $0.id == "Night train" }?.start, 0, "today's part of the train starts at the left edge")
         func dots(_ d: Derived) -> [Int] { d.monthGrid(for: d.today).flatMap(\.days).filter { $0.inMonth && $0.dot != nil }.map(\.day) }
         XCTAssertEqual(Set(dots(d)).subtracting(dots(empty)).intersection([18, 19, 20, 21, 22]), [19, 20, 21])
     }

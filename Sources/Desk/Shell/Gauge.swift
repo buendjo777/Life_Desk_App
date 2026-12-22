@@ -53,7 +53,7 @@ struct GaugeView: View {
             case .ended: store.pointed = nil
             }
         }
-        .onTapGesture { if let item = pointed?.opens { store.open(item) } }
+        .onTapGesture(coordinateSpace: .local) { point in if let item = arc(at: point)?.opens { store.open(item) } }
         .onAppear(perform: ignite)
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: spoken))
@@ -198,16 +198,18 @@ struct GaugeView: View {
 
     /// The pointer over the dial: the light on the bezel turns with it, and the band under it speaks.
     private func follow(_ point: CGPoint) {
+        light = atan2(point.y - radius, point.x - radius) * 180 / .pi
+        let id = arc(at: point)?.id
+        if store.pointed != id { store.pointed = id }
+    }
+
+    /// The part of the band under a point of the dial. The inner half belongs to the figure.
+    private func arc(at point: CGPoint) -> GaugeReading.Arc? {
         let x = point.x - radius, y = point.y - radius
-        let degrees = atan2(y, x) * 180 / .pi
-        light = degrees
-        let distance = hypot(x, y) / radius
+        guard hypot(x, y) >= radius * Part.words else { return nil }
         // Clockwise from the start of the scale.
-        let place = (degrees - t.gaugeStart).truncatingRemainder(dividingBy: 360)
-        let share = (place < 0 ? place + 360 : place) / t.gaugeSweep
-        let reach = 0.012
-        store.pointed = distance < Part.words || share > 1 + reach ? nil
-            : reading.arcs.filter { $0.start - reach <= share && share <= $0.end + reach }.min { abs(($0.start + $0.end) / 2 - share) < abs(($1.start + $1.end) / 2 - share) }?.id
+        let degrees = (atan2(y, x) * 180 / .pi - t.gaugeStart).truncatingRemainder(dividingBy: 360)
+        return reading.arc(at: (degrees < 0 ? degrees + 360 : degrees) / t.gaugeSweep)
     }
 
     /// Once per launch, as a car does when it wakes: up to the end of the scale and back to the reading.

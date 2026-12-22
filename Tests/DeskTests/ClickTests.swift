@@ -43,7 +43,7 @@ final class ClickTests: XCTestCase {
         defer { window.close() }
         XCTAssertFalse(store.inspectorOpen)
         // The first row of "Important emails" in the 1440×900 design.
-        click(window, x: 857, y: 695)
+        click(window, x: 600, y: 505)
         XCTAssertEqual(store.selection, .row("email-1"))
         XCTAssertTrue(store.inspectorOpen)
     }
@@ -62,13 +62,27 @@ final class ClickTests: XCTestCase {
         XCTAssertNil(store.openedFrom)
     }
 
-    func testClickingASidebarRowSwitchesTab() {
+    func testClickingATabWordSwitchesTab() {
         let store = Store()
         let window = makeWindow(store)
         defer { window.close() }
-        // "Projects" in the sidebar.
-        click(window, x: 120, y: 268)
+        // "Projects" in the bar across the top.
+        click(window, x: 522, y: 26)
         XCTAssertEqual(store.tab, .projects)
+    }
+
+    /// A date on the gauge opens what it stands for, without the pointer having moved over it first.
+    func testClickingADateOnTheGaugeOpensIt() throws {
+        let store = Store()
+        store.tab = .uni
+        let window = makeWindow(store)
+        defer { window.close() }
+        let t = Theme(look: .instrument), grid = PageGrid(CGSize(width: t.designSize.width, height: t.designSize.height - t.barHeight), t)
+        let arc = try XCTUnwrap(store.d.reading(for: .uni)?.arcs.last), radius = grid.gauge / 2
+        let angle = (t.gaugeStart + t.gaugeSweep * (arc.start + arc.end) / 2) * .pi / 180
+        click(window, x: t.designSize.width / 2 + cos(angle) * radius * 0.755, y: t.barHeight + t.sp20 + radius + sin(angle) * radius * 0.755)
+        XCTAssertEqual(store.selection, arc.opens)
+        XCTAssertTrue(store.inspectorOpen)
     }
 
     func testDismissingAProposalIsAMemoryOnlyClickInDemo() throws {
@@ -79,19 +93,9 @@ final class ClickTests: XCTestCase {
         let before = try Data(contentsOf: file)
         XCTAssertEqual(store.d.toConfirm.count, 2)
         // "Dismiss" on the confirmation card in the right rail.
-        click(window, x: 1265, y: 518)
+        click(window, x: 1111, y: 580)
         XCTAssertEqual(store.d.toConfirm.map(\.id), ["confirm-tick-pulsewave"])
         XCTAssertEqual(try Data(contentsOf: file), before, "Demo mode must never write to disk")
-    }
-
-    /// The slim rail opens under the pointer, so an icon has to stay where the pointer found it.
-    func testSidebarIconsStayPutInTheSlimRail() {
-        let store = Store()
-        store.prefs.slimSidebar = true
-        let window = makeWindow(store)
-        defer { window.close() }
-        click(window, x: 44, y: 268)
-        XCTAssertEqual(store.tab, .projects)
     }
 
     private func fields(in view: NSView?) -> [NSTextField] {
