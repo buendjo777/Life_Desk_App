@@ -37,6 +37,60 @@ final class ClickTests: XCTestCase {
         settle()
     }
 
+    /// Types with the keyboard, one key at a time, into whatever has it.
+    private func type(_ window: NSWindow, _ text: String) {
+        for character in text.map(String.init) {
+            for type in [NSEvent.EventType.keyDown, .keyUp] {
+                let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                             context: nil, characters: character, charactersIgnoringModifiers: character, isARepeat: false,
+                                             keyCode: character == " " ? 49 : character == "\r" ? 36 : character == "\u{1B}" ? 53 : 0)
+                // Through the queue, so that it is the app's current event while it is handled.
+                guard let event else { continue }
+                NSApp.postEvent(event, atStart: true)
+                if let queued = NSApp.nextEvent(matching: .any, until: nil, inMode: .default, dequeue: true) { window.sendEvent(queued) }
+            }
+        }
+        settle()
+    }
+
+    /// Space and Return belong to the text field that has the keyboard, not to the row chosen on the page behind it.
+    func testTypingInSearchLeavesThePageAlone() throws {
+        let store = Store()
+        let window = makeWindow(store)
+        defer { window.close() }
+        let row = try XCTUnwrap(store.d.focus.first)
+        XCTAssertEqual(store.selection, .row(row.id))
+        store.searchFocus += 1
+        settle()
+        type(window, "hanna w")
+        XCTAssertEqual(store.query, "hanna w")
+        XCTAssertFalse(store.d.isDone(row))
+        // Return opens what was found, not the row that was chosen before.
+        type(window, "\r")
+        XCTAssertTrue(store.query.isEmpty)
+        XCTAssertNotEqual(store.selection, .row(row.id))
+    }
+
+    func testSpaceTicksAndReturnOpensTheChosenRow() throws {
+        let store = Store()
+        let window = makeWindow(store)
+        defer { window.close() }
+        let row = try XCTUnwrap(store.d.focus.first)
+        type(window, " ")
+        XCTAssertTrue(store.d.isDone(row))
+        type(window, "\r")
+        XCTAssertTrue(store.inspectorOpen)
+        XCTAssertEqual(store.selection, .row(row.id))
+        // Esc closes the details. After a visit to the search field the page's keys work again.
+        type(window, "\u{1B}")
+        XCTAssertFalse(store.inspectorOpen)
+        store.searchFocus += 1
+        settle()
+        type(window, "a b\u{1B}")
+        type(window, " ")
+        XCTAssertFalse(store.d.isDone(row))
+    }
+
     func testClickingAnEmailRowOpensTheInspector() {
         let store = Store()
         let window = makeWindow(store)

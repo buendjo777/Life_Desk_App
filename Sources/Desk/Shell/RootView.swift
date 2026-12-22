@@ -7,6 +7,8 @@ struct RootView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @FocusState private var keysFocused: Bool
+    /// A text field in the window has the keyboard.
+    private var typing: Bool { NSApp.currentEvent?.window?.firstResponder is NSTextView }
 
     var body: some View {
         let t = Theme(scheme: scheme, density: store.prefs.density, palette: store.prefs.palette,
@@ -84,12 +86,14 @@ struct RootView: View {
             store.inspectorOpen = false
             return .handled
         }
+        // These two hear a key before the text field that has the keyboard does, so they leave it what is typed.
         .onKeyPress(.space) {
+            guard !typing else { return .ignored }
             store.tickSelection()
             return .handled
         }
         .onKeyPress(.return) {
-            guard let item = store.selection else { return .ignored }
+            guard !typing, let item = store.selection else { return .ignored }
             store.open(item)
             return .handled
         }
