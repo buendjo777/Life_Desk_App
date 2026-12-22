@@ -36,7 +36,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Needed when the binary runs outside its bundle (swift run).
+        // Outside its bundle (swift run) macOS does not treat it as an app yet. In the bundle it comes forward by itself,
+        // and stays behind when it was opened in the background, as a login item is.
+        guard Bundle.main.bundleIdentifier == nil else { return }
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
     }
