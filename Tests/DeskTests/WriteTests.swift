@@ -216,6 +216,56 @@ final class WriteTests: XCTestCase {
         XCTAssertNil(Links.gmail(thread: "abc/../x"))
     }
 
+    /// Today's three and "add …" write like everything else: one line each, in the file it belongs to, and nothing in `agent/`.
+    @MainActor
+    func testTodaysThreeAndAQuickTaskChangeOneLineEach() async throws {
+        let fm = FileManager.default
+        let vault = fm.temporaryDirectory.appendingPathComponent("desk-three-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: vault) }
+        try fm.copyItem(at: DemoVault.url, to: vault)
+        func files() throws -> [String: [String]] {
+            var found: [String: [String]] = [:]
+            for path in try fm.subpathsOfDirectory(atPath: vault.path) {
+                if let text = try? String(contentsOf: vault.appendingPathComponent(path), encoding: .utf8) { found[path] = text.components(separatedBy: "\n") }
+            }
+            return found
+        }
+        let before = try files()
+        let prefs = Preferences(defaults: nil)
+        prefs.vaultPath = vault.path
+        prefs.wantsLive = true
+        let store = Store(prefs: prefs, calendar: FakeCalendar())
+        XCTAssertEqual(store.mode, .live)
+        // In Live the clock is the real one, so a date in the demo may be over: whoever is left is finished.
+        let moves = store.moves
+        XCTAssertTrue(moves.contains { $0.kind == .person })
+        for move in moves { store.finish(move) }
+        XCTAssertEqual(store.dayMoves.done.count, moves.count)
+        XCTAssertEqual(prefs.dayMoves?.done, moves.map(\.id))
+        XCTAssertTrue(store.addTask("call the lab", due: store.d.today))
+        await store.settle()
+        let after = try files()
+        XCTAssertEqual(Set(after.keys), Set(before.keys))
+        let changed = after.filter { before[$0.key] != $0.value }
+        XCTAssertFalse(changed.keys.contains { $0.hasPrefix("agent/") })
+        for (path, lines) in changed where path != VaultData.tasksFile {
+            let change = lines.difference(from: before[path]!)
+            XCTAssertEqual([change.insertions.count, change.removals.count], [1, 1], path)
+        }
+        XCTAssertEqual(changed.count, moves.count + 1, "\(changed.keys.sorted())")
+        // The first task makes the Inbox it goes into; nothing of his list is touched.
+        let list = after[VaultData.tasksFile]!.difference(from: before[VaultData.tasksFile]!)
+        XCTAssertEqual([list.insertions.count, list.removals.count], [3, 0])
+        XCTAssertTrue(after[VaultData.tasksFile]!.contains("## Inbox"))
+        XCTAssertTrue(after[VaultData.tasksFile]!.contains("- [ ] call the lab 📅 \(store.cal.isoDay(store.d.today))"))
+        XCTAssertTrue(store.addTask("second one", due: nil))
+        await store.settle()
+        XCTAssertEqual(try files()[VaultData.tasksFile]!.count, after[VaultData.tasksFile]!.count + 1, "the next one is one line")
+        // Yesterday's list of what was put off is not today's.
+        prefs.dayMoves = DayMoves(day: "2000-01-01", done: ["a"], skipped: ["b"])
+        XCTAssertEqual(store.dayMoves.done + store.dayMoves.skipped, [])
+    }
+
     @MainActor
     func testProposalWithoutAnEventIsNotRecorded() {
         let store = Store()

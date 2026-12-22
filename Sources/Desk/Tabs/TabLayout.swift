@@ -7,12 +7,20 @@ struct DeskSection: Identifiable {
     enum Slot: String, CaseIterable, Identifiable {
         case lead = "Left of the gauge", gauge = "The gauge", side = "Right of the gauge", main = "Below", rail = "Below, on the right"
         var id: String { rawValue }
+        /// Saved in the preferences: never rename a case.
+        var key: String { String(describing: self) }
+        init?(key: String) {
+            guard let slot = Self.allCases.first(where: { $0.key == key }) else { return nil }
+            self = slot
+        }
     }
 
     let id: String
     let title: String
     var slot = Slot.main
     var width = TabLayout.rowWidth
+    /// It stands in another place than the one it was made for.
+    private(set) var isMoved = false
     let view: AnyView
 
     init<V: View>(_ id: String, _ title: String, slot: Slot = .main, width: CGFloat = TabLayout.rowWidth, @ViewBuilder view: () -> V) {
@@ -21,6 +29,16 @@ struct DeskSection: Identifiable {
         self.slot = slot
         self.width = width
         self.view = AnyView(view())
+    }
+
+    /// The same block in another place. One that was not made for the full width takes half of it.
+    func moved(to slot: Slot) -> DeskSection {
+        guard slot != self.slot else { return self }
+        var copy = self
+        if slot == .main { copy.width = TabLayout.rowWidth / 2 }
+        copy.slot = slot
+        copy.isMoved = true
+        return copy
     }
 
     /// The gauge itself: the page draws it, so that it stays one view from tab to tab. Here it can only be hidden.
@@ -47,6 +65,7 @@ enum TabLayout {
             DeskSection("today.deadlines", "Deadlines", slot: .lead) { DeadlinesCard() },
             DeskSection(gauge: "today.gauge", "The day"),
             DeskSection("today.timeline", "Timeline", slot: .side) { DayTimeline() },
+            DeskSection("today.three", "Today's three") { TodaysThree() },
             DeskSection(SectionID.todayList, "Today's list", width: 386) { TodayList() },
             DeskSection("today.emails", "Important emails", width: 386) { EmailList() },
             DeskSection("today.drafts", "Drafts", width: 386) { DraftList() },
@@ -55,6 +74,15 @@ enum TabLayout {
             DeskSection("today.study", "Study today", slot: .rail) { StudyTargetCard(label: "Study today", onToday: true) },
             DeskSection("today.calendar", "Month calendar", slot: .rail) { MonthCalendar() },
             DeskSection(SectionID.todayHealth, "Health", slot: .rail) { HealthCard() },
+        ]
+        case .year: [
+            DeskSection("year.totals", "The rings", slot: .lead) { YearTotalsList() },
+            DeskSection(gauge: "year.gauge", "The year"),
+            DeskSection("year.day", "The day pointed at", slot: .side) { YearDayList() },
+            DeskSection("year.patterns", "What goes with what") { PatternList() },
+        ]
+        case .own1, .own2, .own3: [
+            DeskSection(gauge: "own.gauge", "The gauge"),
         ]
         case .studying: [
             DeskSection("study.parts", "Parts of the plan", slot: .lead) { WhileStudying { StudyParts() } },
@@ -85,6 +113,7 @@ enum TabLayout {
             DeskSection("uni.programmes", "Programmes", slot: .lead) { ProgrammeList() },
             DeskSection(gauge: "uni.gauge", "Dates ahead"),
             DeskSection("uni.steps", "Next steps", slot: .side) { ProgrammeSteps() },
+            DeskSection("uni.grid", "Step grid") { StepGridBlock() },
             DeskSection("uni.contacts", "Contacts") { ContactsBoard() },
         ]
         case .tutoring: [
@@ -111,6 +140,7 @@ enum TabLayout {
             DeskSection("finance.received", "Received this month", slot: .lead) { FinanceStat(kind: .received) },
             DeskSection(gauge: "finance.gauge", "Spent this month"),
             DeskSection("finance.categories", "By category", slot: .side) { CategoryCard() },
+            DeskSection("finance.ahead", "Money ahead") { MoneyAhead() },
             DeskSection("finance.insights", "Insights") { InsightGrid() },
             DeskSection("finance.budgets", "Budgets", width: 394) { Budgets() },
             DeskSection("finance.fixed", "Fixed costs", width: 394) { FixedCosts() },
@@ -121,11 +151,13 @@ enum TabLayout {
             DeskSection("finance.payments", "Payments", width: 394) { RecentPayments() },
         ]
         case .health: [
-            DeskSection("health.sessions", "Sessions", slot: .lead) { HealthStat(kind: .sessions) },
-            DeskSection("health.distance", "Distance", slot: .lead) { HealthStat(kind: .distance) },
-            DeskSection("health.streak", "Streak", slot: .lead) { StreakGrid() },
+            DeskSection("health.ready", "Readiness", slot: .lead) { ReadinessList() },
+            DeskSection("health.sessions", "Sessions", slot: .rail) { HealthStat(kind: .sessions) },
+            DeskSection("health.distance", "Distance", slot: .rail) { HealthStat(kind: .distance) },
+            DeskSection("health.streak", "Streak", slot: .rail) { StreakGrid() },
             DeskSection(gauge: "health.gauge", "Time this week"),
             DeskSection("health.activities", "Activities", slot: .side) { ActivityList() },
+            DeskSection("health.nights", "Nights") { NightsChart() },
             DeskSection("health.weeks", "12-week bars") { WeekBarsCard() },
         ]
         case .system: [
@@ -156,12 +188,31 @@ enum TabLayout {
 
     /// All of the tab's sections in the saved order; sections added since the order was saved go last.
     @MainActor static func ordered(_ tab: Tab, prefs: TabPrefs?) -> [DeskSection] {
-        let all = sections(for: tab)
+        let all = placed(tab, prefs?.places ?? [:])
         guard let order = prefs?.order, !order.isEmpty else { return all }
         let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         return all.enumerated().sorted { a, b in
             (rank[a.element.id] ?? order.count + a.offset) < (rank[b.element.id] ?? order.count + b.offset)
         }.map(\.element)
+    }
+
+    /// The tab's own blocks where he moved them, then the ones he took from other tabs.
+    @MainActor private static func placed(_ tab: Tab, _ places: [String: String]) -> [DeskSection] {
+        let own = sections(for: tab)
+        guard !places.isEmpty else { return own }
+        let taken = Set(places.keys).subtracting(own.map(\.id))
+        let extra = taken.isEmpty ? [] : catalogue.flatMap(\.blocks).filter { taken.contains($0.id) }
+        return (own + extra).map { block in places[block.id].flatMap(DeskSection.Slot.init(key:)).map(block.moved) ?? block }
+    }
+
+    /// Every block there is, by the tab it comes from: what Customise offers to add.
+    @MainActor static var catalogue: [(tab: Tab, blocks: [DeskSection])] {
+        Tab.sidebar.filter { !$0.isOwn }.map { tab in (tab, sections(for: tab).filter { $0.slot != .gauge }) }.filter { !$0.blocks.isEmpty }
+    }
+
+    /// The gauges to choose from: each tab's own, by its name.
+    @MainActor static var gauges: [(tab: Tab, title: String)] {
+        Tab.sidebar.filter { !$0.isOwn }.compactMap { tab in sections(for: tab).first { $0.slot == .gauge }.map { (tab, $0.title) } }
     }
 
     /// The sections of each place on the page together, so that neighbours in Customise are neighbours on the page.

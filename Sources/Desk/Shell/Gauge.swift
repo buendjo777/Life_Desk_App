@@ -10,6 +10,8 @@ struct GaugeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let reading: GaugeReading
     let size: CGFloat
+    /// The needle makes its opening sweep each time this one appears (the cockpit), not once per launch.
+    var wakes = false
     /// The needle runs across the whole scale once, when Desk opens; `nil` when that is over.
     @State private var sweep: Double?
     @State private var lamp = Lamp()
@@ -265,7 +267,7 @@ struct GaugeView: View {
 
     /// Once per launch, as a car does when it wakes: up to the end of the scale and back to the reading.
     private func ignite() {
-        guard animated, !store.ignited else { return }
+        guard animated, wakes || !store.ignited else { return }
         store.ignited = true
         sweep = 0
         withAnimation(.easeInOut(duration: t.ignition)) { sweep = 1 } completion: {
@@ -303,10 +305,10 @@ struct RingPiece: Shape {
 }
 
 /// Where the light falls on the bezel, in degrees: it follows the pointer, unless motion is off.
-@MainActor @Observable private final class Lamp { var angle = -118.0 }
+@MainActor @Observable final class Lamp { var angle = -118.0 }
 
 /// The gauge's edge, lit from one side. It is a view of its own, so that only this is drawn again as the light turns.
-private struct Bezel: View {
+struct Bezel: View {
     @Environment(\.theme) private var t
     let lamp: Lamp
 

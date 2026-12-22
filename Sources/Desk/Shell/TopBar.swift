@@ -37,11 +37,14 @@ private struct BarLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard subviews.count == 2 else { return }
-        let tabs = subviews[0].sizeThatFits(.unspecified)
+        // The tabs get what the tools leave at their smallest, and put the last ones in a menu when that is not enough.
+        let least = subviews[1].sizeThatFits(ProposedViewSize(width: 0, height: bounds.height)).width
+        let space = ProposedViewSize(width: max(0, bounds.width - start - gap - end - least), height: bounds.height)
+        let tabs = subviews[0].sizeThatFits(space)
         let room = ProposedViewSize(width: max(0, bounds.width - start - tabs.width - gap - end), height: bounds.height)
         let tools = subviews[1].sizeThatFits(room)
         let last = bounds.maxX - end - tools.width
-        subviews[0].place(at: CGPoint(x: max(bounds.minX + start, min(bounds.midX - tabs.width / 2, last - gap - tabs.width)), y: bounds.midY), anchor: .leading, proposal: .init(tabs))
+        subviews[0].place(at: CGPoint(x: max(bounds.minX + start, min(bounds.midX - tabs.width / 2, last - gap - tabs.width)), y: bounds.midY), anchor: .leading, proposal: space)
         subviews[1].place(at: CGPoint(x: last, y: bounds.midY), anchor: .leading, proposal: room)
     }
 }
@@ -159,6 +162,16 @@ struct SearchPanel: View {
     @Environment(\.theme) private var t
     @FocusState private var focused: Bool
     @State private var chosen = 0
+    /// The question the Mac's language model is on, or was, and what it made of it.
+    @State private var asked: (question: String, line: String?)?
+    @State private var thinking = false
+
+    private var task: QuickTask? { QuickTask(store.query, store.d) }
+    private var ask: Ask? {
+        Ask(store.query, in: store.d) ?? (asked?.question == store.query ? asked?.line.flatMap { Ask($0, in: store.d, said: store.query) } : nil)
+    }
+    /// A free question the rules cannot read, on a Mac with a language model.
+    private var canAskModel: Bool { store.query.split(separator: " ").count > 2 && asked?.question != store.query && AskModel.isAvailable }
 
     var body: some View {
         @Bindable var store = store
@@ -173,7 +186,7 @@ struct SearchPanel: View {
                 }
                 CountedTabs(items: Derived.SearchScope.allCases.map { .init(id: $0, title: $0.rawValue) }, selection: $store.searchScope)
                     .padding(.leading, -t.sp10)
-                if !store.query.isEmpty { results(hits, more: all.count - hits.count) }
+                if store.query.isEmpty { examples } else { results(hits, more: all.count - hits.count) }
             }
             .padding(t.sp20)
             .frame(width: t.searchPanel, alignment: .leading)
@@ -187,6 +200,7 @@ struct SearchPanel: View {
                 try? await Task.sleep(for: .milliseconds(50))
             }
         }
+        .task(id: canAskModel && ask == nil && task == nil && store.hits.isEmpty) { if canAskModel, ask == nil, task == nil, store.hits.isEmpty { AskModel.warm() } }
         .onDisappear { store.returnKeys() }
         .onChange(of: store.query) { chosen = 0 }
         .onChange(of: store.searchScope) { chosen = 0 }
@@ -207,7 +221,7 @@ struct SearchPanel: View {
 
     @ViewBuilder private func field(_ hits: [Derived.SearchHit]) -> some View {
         @Bindable var store = store
-        let placeholder = "Tasks, emails, projects, people, payments"
+        let placeholder = "Find, ask, or add a task"
         if store.isSnapshot {
             Text(verbatim: store.query.isEmpty ? placeholder : store.query).font(t.searchField.font).foregroundStyle(store.query.isEmpty ? t.inkMuted : t.ink).lineLimit(1)
         } else {
@@ -218,7 +232,7 @@ struct SearchPanel: View {
                 .focused($focused)
                 .onKeyPress(.downArrow) { move(1, in: hits) }
                 .onKeyPress(.upArrow) { move(-1, in: hits) }
-                .onSubmit { if hits.indices.contains(chosen) { open(hits[chosen]) } }
+                .onSubmit { submit(hits) }
                 .onExitCommand(perform: close)
                 .accessibilityLabel("Search")
         }
@@ -229,9 +243,52 @@ struct SearchPanel: View {
         store.showSearch = false
     }
 
+    /// Return: the task, then the result that is chosen, then the question.
+    private func submit(_ hits: [Derived.SearchHit]) {
+        if let task {
+            if store.addTask(task.title, due: task.due) { close() }
+        } else if hits.indices.contains(chosen) {
+            open(hits[chosen])
+        } else if ask == nil, canAskModel, !thinking {
+            let question = store.query
+            thinking = true
+            Task {
+                let line = await AskModel.reword(question)
+                asked = (question, line)
+                thinking = false
+            }
+        }
+    }
+
+    /// With nothing typed yet: what this panel can do.
+    private var examples: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(["Spent on food last month", "Hours taught in October", "Who has not paid", "Add call the lab tomorrow"], id: \.self) { line in
+                ListRow(leading: .plain, title: line, action: { store.query = line }) { _ in EmptyView() }
+            }
+        }
+        .padding(.horizontal, t.sp2)
+    }
+
     private func results(_ hits: [Derived.SearchHit], more: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if hits.isEmpty { EmptyState(line: "Nothing matches “\(store.query)”.") }
+            if let task {
+                ListRow(leading: .symbol("plus", .neutral), title: "Add “\(task.title)”", subtitle: task.due.map { "Due \(store.d.cal.format($0, "EEEE d MMMM"))" } ?? "No date", selected: true,
+                        action: { submit(hits) }) { selected in Text(verbatim: "Return").style(\.small, selected ? \.onSelection : \.inkMuted) }
+            } else if let ask, let answer = ask.answer(store.d) {
+                // Another month rolls the digits; another question is another figure.
+                AnswerView(answer: answer, readAs: Ask(store.query, in: store.d) == nil ? ask.readAs(store.d) : nil).id(answer.title)
+            } else if hits.isEmpty {
+                if thinking {
+                    HStack(spacing: t.sp8) { ProgressView().controlSize(.small); Text(verbatim: "Reading the question on this Mac…").style(\.small, \.inkMuted) }.block()
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if canAskModel {
+                    ListRow(leading: .symbol("text.bubble", .neutral), title: "Ask this Mac", subtitle: "Apple's language model reads the question here, offline. Desk does the counting.", selected: true,
+                            action: { submit(hits) }) { selected in Text(verbatim: "Return").style(\.small, selected ? \.onSelection : \.inkMuted) }
+                } else {
+                    EmptyState(line: "Nothing matches “\(store.query)”.", hint: "Desk can answer about money, lessons, training, sleep, invoices and deadlines.")
+                }
+            }
             ForEach(Array(hits.enumerated()), id: \.element.id) { index, hit in
                 ListRow(leading: .plain, title: hit.title, subtitle: hit.subtitle, selected: index == chosen, action: { open(hit) }) { selected in
                     Text(verbatim: hit.kind).style(\.small, selected ? \.onSelection : \.inkMuted)

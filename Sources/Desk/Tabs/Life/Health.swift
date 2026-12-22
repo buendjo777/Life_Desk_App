@@ -39,7 +39,7 @@ struct StreakGrid: View {
                                 .frame(height: t.streakCell)
                                 .overlay {
                                     if day.trained {
-                                        Image(systemName: "checkmark").font(.system(size: t.symbolSmall, weight: .bold)).foregroundStyle(t.onSelection)
+                                        Image(systemName: "checkmark").font(.system(size: t.symbolSmall, weight: .bold)).foregroundStyle(t.canvas)
                                     }
                                 }
                             Text(verbatim: day.letter).style(\.micro, day.isToday ? \.focus : \.inkMuted)

@@ -42,6 +42,10 @@ struct VaultData {
     var runs: [Run] = []
     var drafts: [Draft] = []
     var activities: [Activity] = []
+    /// Nights and days of the body, oldest first, from the Garmin script.
+    var body: [BodyDay] = []
+    /// When it was fetched; `nil` when the activities come from the vault's export.
+    var bodyUpdated: Stamp?
     var tasks: [TaskItem] = []
     var study: StudyFile?
     var projects: [Project] = []
@@ -68,6 +72,8 @@ struct VaultData {
     static let snapshotFile = "agent/snapshot.json"
     static let runsFile = "agent/runs.jsonl"
     static let stravaFile = "agent/exports/strava.json"
+    /// Demo stand-in for what `scripts/garmin.py` fetches; Live reads that from this Mac, outside the vault (`GarminExport.file`).
+    static let garminFile = "health/garmin.json"
     static let tasksFile = "TASKS.md"
     static let settingsFile = "desk/settings.json"
     static let decisionsFile = "desk/decisions.jsonl"
@@ -144,6 +150,7 @@ extension VaultData {
         if let text = read(stravaFile) {
             if let activities = Parse.array(Activity.self, text, cal) { data.activities = activities } else { malformed(stravaFile) }
         }
+        if let text = reader.text(garminFile) { data.assignGarmin(text) }
         data.drafts = reader.list("agent/drafts", ext: "md").compactMap { path in
             reader.text(path).flatMap { Parse.draft(path: path, $0, cal) }
         }
@@ -215,6 +222,14 @@ extension VaultData {
             return false
         }
         return true
+    }
+
+    /// What the Garmin script fetched. Its activities stand in for the export's when it has any.
+    mutating func assignGarmin(_ text: String) {
+        guard let export = Parse.json(GarminExport.self, text, cal) else { return }
+        body = export.days.sorted { $0.date.date < $1.date.date }
+        bodyUpdated = export.updated
+        if !export.activities.isEmpty { activities = export.activities }
     }
 
     /// Jose's categories and budgets; a payment's category depends on the first.

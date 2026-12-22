@@ -7,7 +7,7 @@ struct LatestRunCard: View {
 
     var body: some View {
         let d = store.d
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: t.listGap) {
             if let run = d.lastRun {
                 Readout(title: "Latest run", note: d.runTimes(run) + (run.mode.map { ", \($0)" } ?? ""), value: [.init(text: run.isOK ? "OK" : Derived.label(run.status))])
                 Readout(title: "Duration", value: [.init(text: Derived.runDuration(run))])
@@ -28,7 +28,7 @@ struct ModelsCard: View {
 
     var body: some View {
         let d = store.d
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: t.listGap) {
             SectionHeader(title: "Models", subtitle: "Latest run")
             if d.modelsUsed.isEmpty { EmptyState(line: "No agents listed.") }
             ForEach(d.modelsUsed) { use in

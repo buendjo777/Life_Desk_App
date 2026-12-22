@@ -313,6 +313,8 @@ final class DerivedTests: XCTestCase {
         XCTAssertTrue(d.hasHealthData)
         var empty = data
         empty.activities = []
+        XCTAssertTrue(Derived(data: empty, now: demoNow).hasHealthData, "nights alone are something to show")
+        empty.body = []
         let none = Derived(data: empty, now: demoNow)
         XCTAssertFalse(none.hasHealthData)
         XCTAssertFalse(none.shows(SectionID.todayHealth))

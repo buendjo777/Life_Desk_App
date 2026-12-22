@@ -3,10 +3,11 @@ import SwiftUI
 /// The nearest three deadlines.
 struct DeadlinesCard: View {
     @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
 
     var body: some View {
         let d = store.d
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: t.listGap) {
             if d.deadlines.isEmpty { EmptyState(line: d.data.hint(VaultData.snapshotFile) ?? "No upcoming deadlines.") }
             ForEach(d.distinctDeadlines.prefix(3)) { deadline in
                 Readout(title: deadline.title, note: d.cal.weekdayDay(deadline.date),

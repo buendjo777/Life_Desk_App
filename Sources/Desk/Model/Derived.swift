@@ -307,6 +307,8 @@ extension Derived {
         case .finance: financeSummary
         case .health: healthSummary
         case .system: systemSummary
+        case .year: yearSummary
+        case .own1, .own2, .own3: [Phrase(text: cal.format(today, "EEEE d MMMM"), strong: true), Phrase(text: ", week \(cal.weekNumber(today)).")]
         case .portfolio: [Phrase(text: "The showcase.", strong: true),
                           Phrase(text: " Invented demo data only: this screen never reads the live vault.")]
         }

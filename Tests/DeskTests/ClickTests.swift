@@ -42,6 +42,11 @@ final class ClickTests: XCTestCase {
         return found
     }
 
+    /// Where the row that begins with these words stands. Found by its words, so that a new block above it breaks no test about it.
+    private func row(_ window: NSWindow, _ words: String, file: StaticString = #filePath, line: UInt = #line) throws -> CGRect {
+        try XCTUnwrap(heard(window).first { $0.role == "AXButton" && $0.words.hasPrefix(words) }, "no row “\(words)”", file: file, line: line).frame
+    }
+
     /// Clicks in the middle of the thing with these words.
     private func press(_ window: NSWindow, _ words: String, file: StaticString = #filePath, line: UInt = #line) {
         guard let thing = heard(window).first(where: { $0.words == words }) else { return XCTFail("no “\(words)”", file: file, line: line) }
@@ -150,13 +155,13 @@ final class ClickTests: XCTestCase {
         XCTAssertFalse(store.d.isDone(row))
     }
 
-    func testClickingAnEmailRowOpensTheInspector() {
+    func testClickingAnEmailRowOpensTheInspector() throws {
         let store = Store()
         let window = makeWindow(store)
         defer { window.close() }
         XCTAssertFalse(store.inspectorOpen)
-        // The first row of "Important emails" in the 1440×900 design.
-        click(window, x: 600, y: 505)
+        let first = try row(window, "Maya Chen")
+        click(window, x: first.midX, y: first.midY)
         XCTAssertEqual(store.selection, .row("email-1"))
         XCTAssertTrue(store.inspectorOpen)
     }
@@ -184,9 +189,10 @@ final class ClickTests: XCTestCase {
         let store = Store()
         let window = makeWindow(store)
         defer { window.close() }
-        click(window, x: 600, y: 505)
+        let rows = [try row(window, "Maya Chen"), try row(window, "Prof. Hanna Weber")]
+        click(window, x: rows[0].midX, y: rows[0].midY)
         let first = try XCTUnwrap(store.openRow.id)
-        click(window, x: 600, y: 560)
+        click(window, x: rows[1].midX, y: rows[1].midY)
         XCTAssertNotEqual(try XCTUnwrap(store.openRow.id), first)
         type(window, "\u{1B}\r")
         XCTAssertTrue(store.inspectorOpen)
@@ -259,12 +265,12 @@ final class ClickTests: XCTestCase {
         let window = makeWindow(store)
         defer { window.close() }
         // The second row came from an email and the third has a deadline: both tick like the first.
-        for (index, y) in [(1, 562.0), (2, 612.0)] {
-            let row = store.d.focus[index]
+        for index in [1, 2] {
+            let task = store.d.focus[index], y = try row(window, task.title).midY
             click(window, x: 54, y: y)
-            XCTAssertTrue(store.d.isDone(row), row.title)
+            XCTAssertTrue(store.d.isDone(task), task.title)
             click(window, x: 54, y: y)
-            XCTAssertFalse(store.d.isDone(row), row.title)
+            XCTAssertFalse(store.d.isDone(task), task.title)
         }
         XCTAssertFalse(store.inspectorOpen, "a tick opens nothing")
     }
@@ -281,6 +287,94 @@ final class ClickTests: XCTestCase {
         let after = store.d.uniCards[0]
         XCTAssertEqual(after.progress.done, before.progress.done + 1)
         XCTAssertNotEqual(after.next, before.next)
+    }
+
+    /// Today's three: one click writes it or puts it off, and the next of its kind takes the place.
+    func testTodaysThreeByHand() throws {
+        let store = Store()
+        let window = makeWindow(store)
+        defer { window.close() }
+        let before = store.moves
+        for word in ["Applied", "Written", "Done"] { press(window, word) }
+        XCTAssertEqual(store.dayMoves.done, before.map(\.id))
+        XCTAssertEqual(store.data.targets?.first { "target.\($0.id)" == before[0].id }?.status, .applied)
+        XCTAssertTrue(Set(store.moves.map(\.id)).isDisjoint(with: before.map(\.id)))
+        let next = try XCTUnwrap(store.moves.first)
+        press(window, "Skip")
+        XCTAssertEqual(store.dayMoves.skipped, [next.id])
+        XCTAssertFalse(store.moves.contains { $0.id == next.id })
+    }
+
+    /// One field: a question is answered from the files, "add …" writes a task, and neither gets in the way of the other.
+    func testAskingAndAddingInFind() throws {
+        let store = Store()
+        let window = makeWindow(store)
+        defer { window.close() }
+        store.search()
+        settle { window.firstResponder is NSTextView }
+        type(window, "spent on eating out last month")
+        XCTAssertTrue(heard(window).contains { $0.words.contains("259 €") })
+        store.query = ""
+        settle()
+        type(window, "add call the lab tomorrow\r")
+        XCTAssertFalse(store.showSearch)
+        let task = try XCTUnwrap(store.data.tasks.first { $0.title == "call the lab" })
+        XCTAssertEqual(task.due.map(store.cal.isoDay), "2026-11-12")
+        XCTAssertFalse(task.done)
+    }
+
+    func testTheCockpitTheLookAndATabOfHisOwn() throws {
+        let store = Store()
+        let window = makeWindow(store)
+        defer { window.close() }
+        store.showCockpit = true
+        settle()
+        press(window, "Leave the cockpit")
+        XCTAssertFalse(store.showCockpit)
+        store.showCustomise = true
+        settle()
+        press(window, "Glass")
+        XCTAssertEqual(store.prefs.look, .glass)
+        press(window, "Instrument")
+        XCTAssertEqual(store.prefs.look, .instrument)
+        press(window, "New tab of my own")
+        XCTAssertEqual(store.tab, .own1)
+        store.showCustomise = false
+        settle()
+        // The empty tab offers the list itself (a menu, so the test takes the block as the menu does), and steps back once there is a block.
+        XCTAssertTrue(heard(window).contains { $0.words == "Add a block" })
+        store.prefs.place("study.target", at: .side, tab: .own1)
+        settle()
+        XCTAssertFalse(heard(window).contains { $0.words == "Add a block" })
+        XCTAssertTrue(heard(window).contains { $0.words.hasPrefix("Today's target") })
+    }
+
+    /// The day under the pointer is the one on the page.
+    func testThePointerReadsTheYear() throws {
+        let store = Store()
+        store.tab = .year
+        let window = makeWindow(store)
+        defer { window.close() }
+        let dial = try XCTUnwrap(heard(window).first { $0.words.hasPrefix("The year 2026") }).frame
+        for (across, down, day) in [(1.0, 0.0, "2026-04-02"), (0.0, 1.0, "2026-07-02")] {
+            move(window, to: CGPoint(x: dial.midX + across * dial.width * 0.36, y: dial.midY + down * dial.height * 0.36))
+            let pointed = try XCTUnwrap(store.yearDay), wanted = try XCTUnwrap(Parse.day(day, store.cal))
+            XCTAssertLessThanOrEqual(abs(store.cal.days(from: wanted, to: pointed)), 2, day)
+        }
+        move(window, to: CGPoint(x: 20, y: 800))
+        XCTAssertNil(store.yearDay)
+    }
+
+    func testATickInTheStepGrid() throws {
+        let store = Store()
+        store.tab = .uni
+        let window = makeWindow(store)
+        defer { window.close() }
+        let card = store.d.uniCards[0], step = try XCTUnwrap(card.programme.items.last { !$0.done })
+        let cell = try XCTUnwrap(heard(window).first { $0.words.hasPrefix("\(card.school): \(step.title)") }).frame
+        click(window, x: cell.midX, y: cell.midY)
+        XCTAssertEqual(store.d.uniCards[0].programme.items.first { $0.line == step.line }?.done, true)
+        XCTAssertEqual(store.d.uniCards[0].progress.done, card.progress.done + 1)
     }
 
     func testAddingAProposalCanBeTakenBack() {

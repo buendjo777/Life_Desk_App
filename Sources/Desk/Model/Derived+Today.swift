@@ -59,8 +59,8 @@ extension Derived {
         return (minutes / 60, minutes % 60)
     }
 
-    /// Health has something to show: an activity export. Without one its tab and card are hidden.
-    var hasHealthData: Bool { !data.activities.isEmpty }
+    /// Health has something to show: activities or nights. Without them its tab and card are hidden.
+    var hasHealthData: Bool { !data.activities.isEmpty || !data.body.isEmpty }
 
     /// Whether a section is shown, by its id: Health's card waits for its data.
     func shows(_ sectionID: String) -> Bool {

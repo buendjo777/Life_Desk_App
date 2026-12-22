@@ -3,11 +3,12 @@ import SwiftUI
 /// The programmes, the nearest deadline first: how much of each checklist is done (the line at the foot) and the days left.
 /// A row and its mark on the gauge light up together.
 struct ProgrammeList: View {
+    @Environment(\.theme) private var t
     @Environment(Store.self) private var store
 
     var body: some View {
         let cards = store.d.uniCards
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: t.listGap) {
             if cards.isEmpty {
                 EmptyState(line: "No programmes yet.", hint: "Add one file per programme in uni/.")
             }
@@ -29,11 +30,12 @@ struct ProgrammeList: View {
 
 /// What each open programme needs next. A tick does it, and the step after it takes its place.
 struct ProgrammeSteps: View {
+    @Environment(\.theme) private var t
     @Environment(Store.self) private var store
 
     var body: some View {
         let steps = store.d.uniCards.filter { !$0.isClosed && !$0.isSubmitted }.compactMap { card in card.programme.items.first { !$0.done }.map { (card, $0) } }
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: t.listGap) {
             SectionHeader(title: "Next steps")
             if steps.isEmpty { EmptyState(line: "Nothing left to prepare.") }
             ForEach(steps, id: \.0.id) { card, check in
@@ -90,9 +92,15 @@ struct ContactsBoard: View {
                 let rows = status.map(d.people) ?? d.sortedPeople
                 let shown = expanded ? rows.count : min(rows.count, t.listRows - 2)
                 SectionHeader(title: "Contacts") {
-                    CountedTabs(items: [.init(id: PersonStatus?.none, title: "All", count: people.count)]
-                        + PersonStatus.allCases.map { .init(id: PersonStatus?.some($0), title: $0.label, count: d.people(status: $0).count) },
-                        selection: $status)
+                    ViewThatFits(in: .horizontal) {
+                        CountedTabs(items: [.init(id: PersonStatus?.none, title: "All", count: people.count)]
+                            + PersonStatus.allCases.map { .init(id: PersonStatus?.some($0), title: $0.label, count: d.people(status: $0).count) },
+                            selection: $status)
+                        // In a narrow column the statuses go into a menu.
+                        StatusMenu(label: status?.label ?? "All", accent: .neutral, words: ["All"] + PersonStatus.allCases.map(\.label), editable: true) { word in
+                            status = PersonStatus.allCases.first { $0.label == word }
+                        }
+                    }
                 }
                 if rows.isEmpty { EmptyState(line: "Nobody with this status.", hint: d.data.hint(VaultData.contactsBoardFile)) }
                 ForEach(rows.prefix(shown)) { person in

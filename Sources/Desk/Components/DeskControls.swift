@@ -113,7 +113,7 @@ struct LaterDeadlines: View {
     var body: some View {
         let d = store.d
         let dates = d.seasonDates(tab).filter { !$0.done }.dropFirst()
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: t.listGap) {
             SectionHeader(title: "After that")
             if dates.isEmpty { EmptyState(line: "Nothing else with a deadline.") }
             ForEach(dates.prefix(t.listRows - 1)) { item in

@@ -64,7 +64,7 @@ struct PortfolioEvaluation: View {
     @Environment(\.theme) private var t
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: t.listGap) {
             SectionHeader(title: "Evaluation")
             if let evaluation = store.portfolio?.evaluation {
                 Readout(title: "Missed replies", note: evaluation.sample.map { "Of \($0) emails that needed one" },
@@ -113,7 +113,7 @@ struct PortfolioAgents: View {
 
     var body: some View {
         let agents = store.showcase.lastRun?.agents ?? []
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: t.listGap) {
             SectionHeader(title: "Agents", subtitle: "Cheaper models read, stronger ones write and verify")
             if agents.isEmpty { EmptyState(line: "No agents listed in the last run.") }
             ForEach(agents, id: \.self) { agent in
@@ -131,7 +131,7 @@ struct PortfolioCosts: View {
 
     var body: some View {
         let d = store.showcase
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: t.listGap) {
             SectionHeader(title: "Cost")
             ForEach(d.costTable) { line in Readout(title: line.item, note: line.note, value: [.init(text: line.cost, unit: true)]) }
             SectionHeader(title: "Failure log", subtitle: "\(d.failedRuns.count) failed of \(d.data.runs.count) runs").padding(.top, t.sp32)

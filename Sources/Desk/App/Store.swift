@@ -34,6 +34,8 @@ final class Store {
     @ObservationIgnored private let demoVault: URL
     /// Live only: EventKit. `nil` in tests, snapshots and Demo.
     @ObservationIgnored private let calendar: CalendarSource?
+    /// Live only: the file `scripts/garmin.py` keeps on this Mac. `nil` in tests and snapshots.
+    @ObservationIgnored private let garmin: URL?
     /// Live only: the vault's git queue.
     @ObservationIgnored private var git: VaultGit?
     /// The tail of the queued git work; `settle()` waits for it.
@@ -95,6 +97,11 @@ final class Store {
     var pointed: String?
     /// The needle has made its opening sweep.
     @ObservationIgnored var ignited = false
+    /// ⌘D: the window as three dials.
+    var showCockpit = false
+    /// The year's dial: the year on it, and the day under the pointer. `nil` is this year and today.
+    var yearShown: Int?
+    var yearDay: Date?
     var showCustomise = false { didSet { if showCustomise { inspectorOpen = false } } }
     /// First launch on a Mac with no vault: the Welcome screen.
     var showWelcome = false
@@ -117,14 +124,16 @@ final class Store {
         var task: String?
     }
     @ObservationIgnored private var demoDayStart: DayStart?
+    private var demoDayMoves: DayMoves?
     /// The vault the selection, the filters and Undo belong to.
     @ObservationIgnored private var shownVault: String?
 
-    init(prefs: Preferences? = nil, isSnapshot: Bool = false, demoVault: URL = DemoVault.url, calendar: CalendarSource? = nil) {
+    init(prefs: Preferences? = nil, isSnapshot: Bool = false, demoVault: URL = DemoVault.url, calendar: CalendarSource? = nil, garmin: URL? = nil) {
         self.prefs = prefs ?? Preferences(defaults: nil)
         self.isSnapshot = isSnapshot
         self.demoVault = demoVault
         self.calendar = calendar
+        self.garmin = garmin
         showWelcome = !isSnapshot && !self.prefs.onboarded && !self.prefs.vaultExists
         resolveMode()
         quitObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
@@ -260,6 +269,8 @@ final class Store {
             // `calendar/events.json` is a Demo stand-in; Live shows the Mac calendar only.
             data.events = liveEvents
             data.trips = liveTrips
+            data.body = []
+            if let text = garmin.flatMap({ try? String(contentsOf: $0, encoding: .utf8) }) { data.assignGarmin(text) }
         }
         let pinned = mode == .demo ? Parse.day(data.settings.demoToday, data.cal) : nil
         d = derive(data, now: pinned ?? Date())
@@ -346,7 +357,55 @@ final class Store {
         if !shown, self.tab == tab { show(.today) }
     }
 
+    // MARK: Today's three
+
+    /// What was done and put off today. Demo keeps its own.
+    private(set) var dayMoves: DayMoves {
+        get {
+            let day = d.cal.isoDay(d.now), saved = mode == .live ? prefs.dayMoves : demoDayMoves
+            return saved?.day == day ? saved! : DayMoves(day: day)
+        }
+        set { if mode == .live { prefs.dayMoves = newValue } else { demoDayMoves = newValue } }
+    }
+
+    var moves: [Derived.Move] { d.moves(skipping: Set(dayMoves.done + dayMoves.skipped)) }
+
+    func skip(_ move: Derived.Move) { dayMoves.skipped.append(move.id) }
+
+    /// Writes it where it belongs: applied, written to, or ticked. The next one of its kind takes the place.
+    func finish(_ move: Derived.Move) {
+        let taken = switch move.opens {
+        case .target(let id): (d.data.targets ?? []).first { $0.id == id }.map { setTargetStatus($0, to: TargetStatus.applied.boardWord) } ?? false
+        case .person(let id): (d.data.people ?? []).first { $0.id == id }.map { setPersonStatus($0, to: PersonStatus.sent.boardWord) } ?? false
+        case .check(let path, let line): toggleCheck(path: path, line: line)
+        default: false
+        }
+        if taken { dayMoves.done.append(move.id) }
+    }
+
+    /// The quick "add …" line in Find: a task at the end of the inbox.
+    @discardableResult
+    func addTask(_ title: String, due: Date?) -> Bool {
+        let day = due.map { d.cal.isoDay($0) }
+        return edit(VaultData.tasksFile) { Parse.addTask($0, title: title, due: day) }
+    }
+
+    /// Customise → Tabs → New tab. It opens at once.
+    func addOwnTab() { if let tab = prefs.addOwnTab() { show(tab) } }
+
+    func use(_ setup: Setup) {
+        prefs.use(setup)
+        if !visibleTabs.contains(tab) { show(.today) }
+    }
+
+    func removeOwnTab(_ tab: Tab) {
+        if self.tab == tab { show(.today) }
+        prefs.removeOwnTab(tab)
+    }
+
     func show(_ tab: Tab) {
+        // Space and Return act on the chosen row, so it must not stay chosen on a page he has left.
+        if tab != self.tab { selection = tab == .today ? d.focus.first.map { .row($0.id) } : nil }
         self.tab = tab
         inspectorOpen = false
         pointed = nil
@@ -665,12 +724,13 @@ final class Store {
     }
 
     /// Sets a contact's status in `contacts/board.json`, in the board's own words.
-    func setPersonStatus(_ person: Person, to status: String) {
+    @discardableResult
+    func setPersonStatus(_ person: Person, to status: String) -> Bool {
         guard let id = person.sourceID else {
             banner = "This contact is not in contacts/board.json, so its status cannot be set here."
-            return
+            return false
         }
-        edit(VaultData.contactsBoardFile) { Parse.setBoardStatus($0, id: id, status: status) }
+        return edit(VaultData.contactsBoardFile) { Parse.setBoardStatus($0, id: id, status: status) }
     }
 
     // MARK: Student details (tutoring/, local, never committed)
@@ -730,13 +790,14 @@ final class Store {
     // MARK: Internships (internships/board.json)
 
     /// Sets a posting's or target's status in the board, in the board's own words.
-    func setTargetStatus(_ target: Target, to status: String) {
+    @discardableResult
+    func setTargetStatus(_ target: Target, to status: String) -> Bool {
         guard let id = target.sourceID else {
             banner = "This list is not in internships/board.json, so its statuses cannot be set here."
-            return
+            return false
         }
         let list = target.list == .applyNow ? "openings" : "targets"
-        edit(VaultData.boardFile) { Parse.setBoardStatus($0, id: id, status: status, in: list) }
+        return edit(VaultData.boardFile) { Parse.setBoardStatus($0, id: id, status: status, in: list) }
     }
 
     // MARK: Tutoring (tutoring/payments.csv: local, never committed)

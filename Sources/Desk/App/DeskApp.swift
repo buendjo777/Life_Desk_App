@@ -2,7 +2,7 @@ import SwiftUI
 
 struct DeskApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var store = Store(prefs: Preferences(defaults: .standard), calendar: EventKitCalendar())
+    @State private var store = Store(prefs: Preferences(defaults: .standard), calendar: EventKitCalendar(), garmin: GarminExport.file)
 
     var body: some Scene {
         Window("Desk", id: "main") {
@@ -55,14 +55,19 @@ struct DeskCommands: Commands {
         CommandGroup(replacing: .newItem) {}
         CommandGroup(after: .sidebar) {
             Button("Customise…") { store.showCustomise.toggle() }.keyboardShortcut("k", modifiers: .command)
+            Menu("Add a Block") { BlockList(store: store, tab: store.tab) }.disabled(!store.visibleTabs.contains(store.tab))
             Divider()
             Button("Sync Now") { store.syncNow() }.keyboardShortcut("r", modifiers: .command)
-            Button("Find") { store.search() }.keyboardShortcut("f", modifiers: .command)
+            Button("Cockpit") { store.showCockpit.toggle() }.keyboardShortcut("d", modifiers: .command)
+            if !store.prefs.setups.isEmpty {
+                Menu("Setup") { ForEach(store.prefs.setups) { setup in Button(setup.name) { store.use(setup) } } }
+            }
+            Button("Find or Ask") { store.search() }.keyboardShortcut("f", modifiers: .command)
             Divider()
         }
         CommandMenu("Go") {
             ForEach(store.visibleTabs) { tab in
-                Button(tab.title) { store.show(tab) }
+                Button(store.prefs.title(tab)) { store.show(tab) }
                     .keyboardShortcut(tab.shortcut.map { KeyboardShortcut(KeyEquivalent(Character(String($0))), modifiers: .command) })
             }
             Divider()

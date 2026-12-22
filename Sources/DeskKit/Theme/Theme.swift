@@ -90,6 +90,8 @@ public struct Theme {
     /// A selected row: glass washed with the accent.
     public var selection: Color { by(focus.opacity(selectionStrength), ink) }
     /// Text on a selected row: on the instrument's inverted plate it takes the sheet's colour.
+    /// Between the rows of a list: the instrument look has hairlines there, the glass one needs air.
+    public var listGap: CGFloat { by(sp6, 0) }
     public var onSelection: Color { by(onAccent, canvas) }
     public var caution: Color { signal(c.caution) }
     public var cautionDeep: Color { signal(c.caution, shade: deepShade) }
@@ -307,6 +309,13 @@ public struct Theme {
 
     // MARK: Sizes
 
+    /// The new blocks: a programme's name in the step grid, a pattern's figure and its days, and the money forecast's scales.
+    public let stepNames: CGFloat = 190
+    public let patternValue: CGFloat = 64
+    public let patternDays: CGFloat = 88
+    public let tuners: CGFloat = 230
+    /// The year's dial, against the gauge.
+    public let yearDial: CGFloat = 1.45
     public let designSize = CGSize(width: 1440, height: 900)
     /// Desk's smallest window: fits a 13-inch screen with the Dock showing. Columns and the sidebar scroll below their full height.
     public let minWindow = CGSize(width: 1100, height: 600)
@@ -436,7 +445,8 @@ public enum Accent: String, CaseIterable {
 }
 
 /// Which design the tokens describe. The look is code, not a preference: each app sets its own.
-public enum Look { case glass, instrument }
+/// `instrument` is Desk's newer look, `glass` the earlier one; About Jose is always `glass`. The names are saved: never change them.
+public enum Look: String, CaseIterable, Sendable { case instrument, glass }
 
 public struct TextStyle {
     public var size: CGFloat

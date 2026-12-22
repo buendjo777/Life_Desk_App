@@ -10,6 +10,22 @@ extension Parse {
         }
     }
 
+    /// `TASKS.md` with one more task at the end of its Inbox, which is made when there is none.
+    static func addTask(_ text: String, title: String, due: String?) -> String? {
+        let title = title.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        guard !title.isEmpty else { return nil }
+        let line = "- [ ] \(title)" + (due.map { " 📅 \($0)" } ?? "")
+        var lines = splitLines(text.isEmpty ? "# Tasks" : text)
+        while lines.last?.trimmingCharacters(in: .whitespaces).isEmpty == true { lines.removeLast() }
+        guard let inbox = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).lowercased() == "## inbox" }) else {
+            return (lines + ["", "## Inbox", line, ""]).joined(separator: "\n")
+        }
+        let next = lines[(inbox + 1)...].firstIndex { $0.hasPrefix("#") } ?? lines.endIndex
+        let last = lines[inbox..<next].lastIndex { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? inbox
+        lines.insert(line, at: last + 1)
+        return lines.joined(separator: "\n") + "\n"
+    }
+
     /// More papers a day than anyone sits; keeps arithmetic on file content bounded.
     static let maxPlanPerDay = 50
 

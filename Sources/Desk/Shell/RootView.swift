@@ -12,7 +12,7 @@ struct RootView: View {
 
     var body: some View {
         let t = Theme(scheme: scheme, density: store.prefs.density, palette: store.prefs.palette,
-                      solid: reduceTransparency || contrast == .increased, look: .instrument)
+                      solid: reduceTransparency || contrast == .increased, look: store.prefs.look)
         VStack(spacing: 0) {
             TopBar()
             if let banner = store.banner {
@@ -26,6 +26,10 @@ struct RootView: View {
             if store.showSearch { SearchPanel().transition(.opacity) }
         }
         .deskAnimation(store.showSearch)
+        .overlay {
+            if store.showCockpit { Cockpit().transition(.opacity) }
+        }
+        .deskAnimation(store.showCockpit)
         // Under the Welcome screen the desk cannot be used, so the keyboard and VoiceOver skip it too.
         .disabled(store.showWelcome)
         .accessibilityHidden(store.showWelcome)
@@ -197,9 +201,11 @@ struct PageGrid: Equatable {
     let left: CGFloat
     let rail: CGFloat
 
-    init(_ window: CGSize, _ t: Theme) {
+    /// `large`: the year's dial, which has 365 days to show.
+    init(_ window: CGSize, _ t: Theme, large: Bool = false) {
         content = min(t.pageMax, max(0, window.width - 2 * t.margin))
-        gauge = min(t.gaugeMax, max(t.gaugeMin, ((window.height + t.barHeight) * t.gaugeShare).rounded()))
+        let usual = min(t.gaugeMax, max(t.gaugeMin, ((window.height + t.barHeight) * t.gaugeShare).rounded()))
+        gauge = large ? min(content * 0.4, usual * t.yearDial).rounded() : usual
         wide = window.width >= t.narrowPage
         let side = (content - gauge - 2 * t.gutter) / 2
         left = max(0, wide ? side : content - gauge - t.gutter)
@@ -215,7 +221,7 @@ struct TabHost: View {
 
     var body: some View {
         GeometryReader { window in
-            let grid = PageGrid(window.size, t)
+            let grid = PageGrid(window.size, t, large: store.prefs.gauge(on: store.tab) == .year)
             ScrollViewReader { scroll in
                 Scroller {
                     page(grid)
@@ -241,7 +247,9 @@ struct TabHost: View {
 
     private func page(_ grid: PageGrid) -> some View {
         let empty = store.d.emptyState(for: store.tab)
-        let reading = empty == nil && !sections(.gauge).isEmpty ? store.d.reading(for: store.tab, day: store.selectedDay) : nil
+        let gauge = store.prefs.gauge(on: store.tab), showsGauge = empty == nil && !sections(.gauge).isEmpty
+        let reading = showsGauge ? store.d.reading(for: gauge, day: store.selectedDay) : nil
+        let dial = reading != nil || showsGauge && gauge == .year
         let side = empty == nil ? sections(.side) : [], rail = empty == nil ? sections(.rail) : []
         // Without a third column, what stood on the right of the gauge leads the rail.
         let right = grid.wide ? rail : side + rail
@@ -249,15 +257,20 @@ struct TabHost: View {
             HStack(alignment: .top, spacing: t.gutter) {
                 VStack(alignment: .leading, spacing: t.sp20) {
                     TabHeader()
-                    if empty == nil { column(sections(.lead), spacing: 0) }
+                    if empty == nil { column(sections(.lead), spacing: t.isInstrument ? 0 : t.rowGap) }
                 }
-                .frame(width: reading == nil ? nil : grid.left, alignment: .topLeading)
-                .frame(maxWidth: reading == nil ? .infinity : nil, alignment: .topLeading)
-                if let reading { GaugeView(reading: reading, size: grid.gauge) }
+                .frame(width: dial ? grid.left : nil, alignment: .topLeading)
+                .frame(maxWidth: dial ? nil : .infinity, alignment: .topLeading)
+                if let reading { GaugeView(reading: reading, size: grid.gauge) } else if dial { YearDial(size: grid.gauge) }
                 if grid.wide, !side.isEmpty { column(side, spacing: t.sectionGap).frame(width: grid.rail) }
             }
             if let empty {
                 EmptyState(line: empty.line, hint: empty.hint)
+            } else if store.tab.isOwn, side.isEmpty, rail.isEmpty, sections(.lead).isEmpty, sections(.main).isEmpty {
+                HStack(spacing: t.sp16) {
+                    Text(verbatim: "This tab is yours. Any block of any tab can stand here.").style(\.body, \.inkMuted)
+                    AddBlock(tab: store.tab)
+                }
             } else {
                 HStack(alignment: .top, spacing: t.gutter) {
                     SectionFlow(sections: sections(.main))
@@ -268,7 +281,13 @@ struct TabHost: View {
     }
 
     private func column(_ sections: [DeskSection], spacing: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: spacing) { ForEach(sections) { $0.view } }
+        VStack(alignment: .leading, spacing: spacing) {
+            ForEach(Array(sections.enumerated()), id: \.element.id) { index, section in
+                // Readouts stand close together; a block made for another place keeps its distance from them.
+                let apart = index > 0 && (section.isMoved || sections[index - 1].isMoved)
+                section.view.fixedSize(horizontal: false, vertical: true).padding(.top, apart ? t.sectionGap - spacing : 0)
+            }
+        }
     }
 }
 
@@ -279,7 +298,7 @@ struct TabHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: t.sp12) {
-            Text(verbatim: store.tab == .today ? store.d.greeting : store.tab.title).style(\.display, \.ink)
+            Text(verbatim: store.tab == .today ? store.d.greeting : store.prefs.title(store.tab)).style(\.display, \.ink)
                 .fixedSize(horizontal: false, vertical: true)
             PhraseText(phrases: store.d.summary(for: store.tab).map { .init(text: $0.text.replacingOccurrences(of: " €", with: "\u{A0}€"), strong: $0.strong) })
                 .lineSpacing(t.sp4)

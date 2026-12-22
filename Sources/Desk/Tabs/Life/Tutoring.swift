@@ -176,7 +176,7 @@ struct WeekLessons: View {
     var body: some View {
         let d = store.d
         let lessons = d.weekLessons
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: t.listGap) {
             SectionHeader(title: "This week", subtitle: "\(Derived.plural(lessons.count, "lesson")), week \(d.cal.weekNumber(d.now))")
             if lessons.isEmpty {
                 EmptyState(line: "No lessons this week.",

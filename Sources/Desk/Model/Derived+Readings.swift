@@ -90,7 +90,8 @@ extension Derived {
         case .finance: spendingReading
         case .health: weekReading
         case .system: runsReading
-        case .portfolio: nil
+        // The year has a dial of its own; an own tab shows the gauge of the tab picked for it.
+        case .portfolio, .year, .own1, .own2, .own3: nil
         }
     }
 
@@ -150,7 +151,7 @@ extension Derived {
         parts(minutes: max(0, Int((end.timeIntervalSince(start) / 60).rounded(.up))))
     }
 
-    private static func parts(minutes: Int) -> [Figure.Part] {
+    static func parts(minutes: Int) -> [Figure.Part] {
         if minutes < 60 { return [.init(text: String(minutes)), .init(text: "min", unit: true)] }
         if minutes % 60 == 0 { return [.init(text: String(minutes / 60)), .init(text: "h", unit: true)] }
         return [.init(text: String(minutes / 60)), .init(text: "h", unit: true), .init(text: String(format: "%02d", minutes % 60))]

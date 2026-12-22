@@ -43,11 +43,12 @@ struct FinishedExam: View {
 
 /// How far each part of the plan is: the line at the foot of a part fills as it gets done.
 struct StudyParts: View {
+    @Environment(\.theme) private var t
     @Environment(Store.self) private var store
 
     var body: some View {
         let d = store.d
-        VStack(spacing: 0) {
+        VStack(spacing: t.listGap) {
             part("Theory", d.theoryProgress)
             part("Problems", d.problemsProgress)
             part("Past papers", d.papersProgress)

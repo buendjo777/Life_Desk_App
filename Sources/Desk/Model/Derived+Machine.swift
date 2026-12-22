@@ -70,13 +70,13 @@ extension Derived {
     }
 
     var healthSummary: [Phrase] {
-        guard !data.activities.isEmpty else { return [] }
+        guard hasHealthData else { return [] }
         var phrases: [Phrase] = []
         if let last = lastActivity {
             let days = cal.days(from: last.date.date, to: today)
             phrases.append(Phrase(text: "Last: \(last.name), \(days == 0 ? "today" : days == 1 ? "yesterday" : "\(days) days ago"). ", strong: true))
         }
-        phrases.append(Phrase(text: "As of the last run, not live."))
+        phrases.append(Phrase(text: data.bodyUpdated.map { "From your watch, fetched \(cal.isSameDay($0.date, today) ? "at \(cal.time($0.date))" : "on \(cal.weekdayDay($0.date))")." } ?? "As of the last run, not live."))
         return phrases
     }
 
