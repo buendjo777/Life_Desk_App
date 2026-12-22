@@ -13,7 +13,7 @@ final class ReadingTests: XCTestCase {
     func testWhatTheGaugeSaysOnEachTab() throws {
         let expected: [(Tab, String, String?)] = [
             (.today, "1 h 48 until Deep work · Grad-CAM figures", "at 10:00"),
-            (.studying, "16 days to the exam", "29% of the work done"),
+            (.studying, "16 days to the exam", "Fri 27 Nov, 10:30"),
             (.projects, "1 day to AF detection from ECG", "Thu 12 Nov"),
             (.internships, "19 days to Meridian Health AI", "Mon 30 Nov"),
             (.uni, "19 days to Alpine Institute of Technology", "Mon 30 Nov"),
@@ -27,8 +27,35 @@ final class ReadingTests: XCTestCase {
             let reading = try XCTUnwrap(d.reading(for: tab), tab.title)
             XCTAssertEqual(text(reading.face), words)
             XCTAssertEqual(reading.face.note, note)
+            // The words by the needle say when now is, on every tab.
+            XCTAssertEqual(reading.clock, tab == .today ? "08:12" : "11 Nov", tab.title)
         }
         XCTAssertNil(d.reading(for: .portfolio))
+    }
+
+    /// On a scale of amounts the needle stands where the usual stretch is by now, and the foot says the difference.
+    func testTheFootSaysHowFarFromTheUsual() throws {
+        let words: [(Tab, String, String?)] = [
+            (.studying, "29% done in 16% of the time", "29% done, 16% gone"),
+            (.tutoring, "2 h more today", "2 h more today"),
+            (.history, "221 € ahead of 2025 by now", "221 € ahead by now"),
+            (.finance, "325 € over the usual by now", "325 € over by now"),
+            (.health, "1 h 05 over the usual by now", "1 h 05 over by now"),
+            (.system, "last run 06:34", nil),
+        ]
+        for (tab, long, short) in words {
+            let reading = try XCTUnwrap(d.reading(for: tab))
+            XCTAssertEqual(reading.foot, long)
+            XCTAssertEqual(reading.footShort, short)
+        }
+        // The rent and the other fixed costs are due in full whatever the day: only the rest is spread over the month.
+        let spending = try XCTUnwrap(d.reading(for: .finance)), usual = try XCTUnwrap(d.usualSpending)
+        let byNow = d.fixedTotal + (usual - d.fixedTotal) * 11 / 30
+        XCTAssertEqual(try XCTUnwrap(spending.needle) / XCTUnwrap(spending.mark), byNow / usual, accuracy: 0.0001)
+        // After the last lesson of the day nothing more is due: the needle and the band end together.
+        let night = try XCTUnwrap(at("2026-11-11T23:30:00+01:00").reading(for: .tutoring))
+        XCTAssertEqual(night.foot, "nothing more today")
+        XCTAssertEqual(try XCTUnwrap(night.needle), try XCTUnwrap(night.arcs.last?.end), accuracy: 0.0001)
     }
 
     /// Wherever the clock stands, nothing falls off the scale and no two parts share an id.
@@ -102,6 +129,49 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(at("2027-08-15T12:00:00+02:00").reading(for: .uni)?.face.title, "No deadlines ahead")
     }
 
+    /// Two programmes of one school that close the same day are one mark and one date: two marks would hide each other.
+    func testTwoProgrammesOfOneSchoolAreOneDate() throws {
+        var data = data
+        var twin = try XCTUnwrap(data.unis.first { $0.title.hasPrefix("Alpine") })
+        twin.path = "uni/alpine-robotics.md"
+        data.unis.append(twin)
+        let d = Derived(data: data, now: d.now)
+        XCTAssertEqual(d.uniCards.filter { $0.school.hasPrefix("Alpine") }.count, 2)
+        XCTAssertEqual(d.seasonDates(.uni).filter { $0.title.hasPrefix("Alpine") }.map(\.detail), ["2 programmes, Mon 30 Nov"])
+        XCTAssertEqual(d.reading(for: .uni)?.arcs.count, self.d.reading(for: .uni)?.arcs.count)
+    }
+
+    /// A deadline leaves the gauge the moment it closes, not at midnight.
+    func testAClosedDeadlineLeavesTheGauge() throws {
+        let alpine = try XCTUnwrap(d.seasonDates(.uni).first)
+        XCTAssertEqual(alpine.title, "Alpine Institute of Technology")
+        func shown(_ after: TimeInterval) -> Bool { Derived(data: data, now: alpine.date.addingTimeInterval(after)).seasonDates(.uni).contains { $0.id == alpine.id } }
+        XCTAssertTrue(shown(-60))
+        XCTAssertFalse(shown(60))
+    }
+
+    /// Without `plan_start` or a dated paper nobody knows how much of the time has gone: no needle, and no claim.
+    func testAnUnknownStartHasNoNeedle() throws {
+        XCTAssertEqual(try XCTUnwrap(d.studyTimeGone), 0.16, accuracy: 0.005)
+        var data = data
+        data.study?.planStart = nil
+        data.study?.papers = []
+        let reading = try XCTUnwrap(Derived(data: data, now: d.now).reading(for: .studying))
+        XCTAssertNil(reading.needle)
+        XCTAssertEqual(try XCTUnwrap(reading.foot).components(separatedBy: " ").last, "done")
+    }
+
+    /// With nothing spent and no usual month there is nothing to measure: numbers on the scale would be made up.
+    func testAnEmptyScaleHasNoNumbers() throws {
+        var data = data
+        data.finance.transactions = data.finance.transactions.filter { $0.amount > 0 }
+        let empty = Derived(data: data, now: d.now)
+        let reading = try XCTUnwrap(empty.reading(for: .finance))
+        XCTAssertTrue(reading.ticks.isEmpty)
+        XCTAssertNil(reading.needle)
+        XCTAssertNil(reading.foot)
+    }
+
     func testRoundScales() {
         XCTAssertEqual(GaugeReading.round(to: 1188).compactMap(\.text), ["0", "500", "1000"])
         XCTAssertEqual(GaugeReading.round(to: 4.3).compactMap(\.text), ["0", "1", "2", "3", "4"])
@@ -126,7 +196,8 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(sentence(d, .uni), "5 programmes. Next for Alpine Institute of Technology: motivation letter.")
         XCTAssertEqual(sentence(d, .history), "594 lessons with 7 students since September 2024.")
         XCTAssertEqual(sentence(d, .finance), "22 payments in November so far. At this pace the month ends near 1890 €.")
-        XCTAssertEqual(sentence(d, .system), "14 of 15 runs succeeded since 29 Oct. Scheduled daily at 06:30.")
+        XCTAssertEqual(sentence(d, .system), "The agents run every night at 06:30.")
+        XCTAssertEqual(sentence(d, .studying), "This week: 2 of 7 done. Exam mode starts Mon 16 Nov.")
         XCTAssertTrue(sentence(d, .tutoring).hasSuffix(", today, 17:00–18:00."), sentence(d, .tutoring))
         XCTAssertEqual(sentence(at("2026-11-15T21:00:00+01:00"), .tutoring), "No more lessons this week.")
         // In its first days a month says nothing about its end.
@@ -158,16 +229,46 @@ final class PageTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(PageGrid(.zero, t).left, 0)
     }
 
-    /// Hidden and moved sections are saved by id: an id that changes would bring them back.
+    /// The details never cover the row they belong to, and never leave the page.
+    func testTheDetailsStandBesideTheirRow() {
+        let page = CGSize(width: 1440, height: 744), width: CGFloat = 398
+        func place(_ row: CGRect?, _ wanted: CGFloat = 400, in page: CGSize) -> DetailsPlace { DetailsPlace(row: row, page: page, width: width, wanted: wanted, gap: 20, margin: 12) }
+        let left = place(CGRect(x: 30, y: 100, width: 480, height: 50), in: page)
+        XCTAssertEqual(left.side, .right)
+        XCTAssertEqual(left.origin, CGPoint(x: 530, y: 100), "level with its row")
+        XCTAssertEqual(place(CGRect(x: 923, y: 100, width: 487, height: 50), in: page).side, .left)
+        // A row as wide as the page has room only under it or over it.
+        XCTAssertEqual(place(CGRect(x: 30, y: 60, width: 1380, height: 50), in: page).side, .under)
+        XCTAssertEqual(place(CGRect(x: 30, y: 640, width: 1380, height: 50), in: page).side, .over)
+        XCTAssertEqual(place(nil, in: page).side, .corner)
+        for page in [page, CGSize(width: 1100, height: 548), CGSize(width: 1920, height: 1000)] {
+            for x in stride(from: 30.0, to: page.width - 200, by: 90) {
+                for y in stride(from: 0.0, to: page.height - 50, by: 60) {
+                    for (span, wanted) in [(200.0, 300.0), (480, 900), (page.width - x - 30, 500)] {
+                        let row = CGRect(x: x, y: y, width: min(span, page.width - x - 30), height: 50)
+                        let details = place(row, wanted, in: page), frame = CGRect(origin: details.origin, size: CGSize(width: width, height: details.height))
+                        XCTAssertFalse(frame.insetBy(dx: 1, dy: 1).intersects(row), "\(details.side) at \(row) in \(page)")
+                        XCTAssertTrue(CGRect(origin: .zero, size: page).contains(frame), "\(details.side) at \(row) in \(page)")
+                    }
+                }
+            }
+        }
+        // Half scrolled away, or all of it: the details stay on the page.
+        XCTAssertEqual(place(CGRect(x: 30, y: -30, width: 480, height: 50), in: page).origin.y, 0)
+        XCTAssertGreaterThanOrEqual(place(CGRect(x: 30, y: 2000, width: 480, height: 50), in: page).origin.y, 0)
+    }
+
+    /// Hidden and moved sections are saved by id: an id that changes would bring them back. The gauges are new and have ids of
+    /// their own, so that a card hidden in the old look does not hide the gauge that took its place.
     @MainActor func testSectionIdsStay() {
         let kept: [Tab: [String]] = [
-            .today: ["today.deadlines", "today.today", "today.list", "today.emails", "today.drafts", "today.waiting", "today.timeline", "today.confirm", "today.study", "today.calendar", "today.health"],
-            .studying: ["study.hero", "study.target", "study.done", "study.lists", "study.review", "study.theory", "study.problems", "study.plan", "study.papers"],
-            .tutoring: ["tutoring.hours", "tutoring.thisMonth", "tutoring.owed", "tutoring.donut", "tutoring.waiting", "tutoring.monthEnd", "tutoring.month", "tutoring.payments", "tutoring.week"],
-            .finance: ["finance.spent", "finance.balance", "finance.received", "finance.usual", "finance.categories", "finance.insights", "finance.budgets", "finance.fixed", "finance.calendar", "finance.trips", "finance.months", "finance.places", "finance.payments"],
-            .health: ["health.sessions", "health.time", "health.distance", "health.streak", "health.weeks", "health.activities"],
-            .system: ["system.latest", "system.strip", "system.models", "system.history"],
-            .uni: ["uni.runway", "uni.programmes", "uni.contacts"],
+            .today: ["today.deadlines", "today.gauge", "today.list", "today.emails", "today.drafts", "today.waiting", "today.timeline", "today.confirm", "today.study", "today.calendar", "today.health"],
+            .studying: ["study.gauge", "study.target", "study.done", "study.lists", "study.review", "study.theory", "study.problems", "study.plan", "study.papers"],
+            .tutoring: ["tutoring.gauge", "tutoring.thisMonth", "tutoring.owed", "tutoring.donut", "tutoring.waiting", "tutoring.monthEnd", "tutoring.month", "tutoring.payments", "tutoring.week"],
+            .finance: ["finance.gauge", "finance.balance", "finance.received", "finance.categories", "finance.insights", "finance.budgets", "finance.fixed", "finance.calendar", "finance.trips", "finance.months", "finance.places", "finance.payments"],
+            .health: ["health.sessions", "health.gauge", "health.distance", "health.streak", "health.weeks", "health.activities"],
+            .system: ["system.latest", "system.gauge", "system.models", "system.history"],
+            .uni: ["uni.gauge", "uni.programmes", "uni.contacts"],
         ]
         for (tab, ids) in kept {
             XCTAssertEqual(Set(ids).subtracting(TabLayout.sections(for: tab).map(\.id)), [], tab.title)

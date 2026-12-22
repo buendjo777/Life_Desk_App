@@ -22,6 +22,32 @@ final class ClickTests: XCTestCase {
         return window
     }
 
+    /// What VoiceOver hears in a window, and where it is, in design coordinates.
+    private struct Heard { let role, words: String, frame: CGRect }
+
+    private func heard(_ window: NSWindow) -> [Heard] {
+        // SwiftUI describes a window only once somebody asks for it.
+        NSApp.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: NSNumber(value: true), with: "AXEnhancedUserInterface" as NSString)
+        settle()
+        var found: [Heard] = []
+        func walk(_ any: Any) {
+            let object = any as AnyObject
+            let frame = object.accessibilityFrame?() ?? .zero
+            let words = [object.accessibilityLabel?() ?? nil, (any as? NSObject)?.value(forKey: "accessibilityValue") as? String].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+            found.append(Heard(role: (object.accessibilityRole?() ?? nil)?.rawValue ?? "", words: words,
+                               frame: CGRect(x: frame.minX - window.frame.minX, y: window.frame.maxY - frame.maxY, width: frame.width, height: frame.height)))
+            for child in (object.accessibilityChildren?() ?? nil) ?? [] { walk(child) }
+        }
+        if let view = window.contentView { walk(view) }
+        return found
+    }
+
+    /// Clicks in the middle of the thing with these words.
+    private func press(_ window: NSWindow, _ words: String, file: StaticString = #filePath, line: UInt = #line) {
+        guard let thing = heard(window).first(where: { $0.words == words }) else { return XCTFail("no “\(words)”", file: file, line: line) }
+        click(window, x: thing.frame.midX, y: thing.frame.midY)
+    }
+
     private func settle() {
         RunLoop.main.run(until: Date().addingTimeInterval(0.4))
     }
@@ -48,7 +74,8 @@ final class ClickTests: XCTestCase {
 
     /// Moves the pointer to a point given in design coordinates, as the system reports it; with `nil` it leaves the window.
     private func move(_ window: NSWindow, to spot: CGPoint?) {
-        guard let view = window.contentView, let area = view.trackingAreas.first else { return }
+        // The tooltips keep an area of their own.
+        guard let view = window.contentView, let area = view.trackingAreas.first(where: { $0.owner === view }) else { return XCTFail("no tracking area") }
         let point = spot.map { NSPoint(x: $0.x, y: view.bounds.height - $0.y) } ?? NSPoint(x: -10, y: -10), time = ProcessInfo.processInfo.systemUptime
         func crossing(_ type: NSEvent.EventType) -> NSEvent? {
             NSEvent.enterExitEvent(with: type, location: point, modifierFlags: [], timestamp: time, windowNumber: window.windowNumber, context: nil, eventNumber: 0,
@@ -87,7 +114,8 @@ final class ClickTests: XCTestCase {
         let window = makeWindow(store)
         defer { window.close() }
         store.showSearch = true
-        settle()
+        settle { window.firstResponder is NSTextView }
+        XCTAssertTrue(window.firstResponder is NSTextView, "the field takes the keyboard, also right after a tick")
         let row = try XCTUnwrap(store.d.focus.first)
         XCTAssertEqual(store.selection, .row(row.id))
         type(window, "hanna w")
@@ -112,7 +140,8 @@ final class ClickTests: XCTestCase {
         type(window, "\u{1B}")
         XCTAssertFalse(store.inspectorOpen)
         store.showSearch = true
-        settle()
+        settle { window.firstResponder is NSTextView }
+        XCTAssertTrue(window.firstResponder is NSTextView, "the field takes the keyboard, also right after a tick")
         type(window, "a b\u{1B}")
         settle { !(window.firstResponder is NSTextView) }
         XCTAssertFalse(store.showSearch)
@@ -130,6 +159,181 @@ final class ClickTests: XCTestCase {
         click(window, x: 600, y: 505)
         XCTAssertEqual(store.selection, .row("email-1"))
         XCTAssertTrue(store.inspectorOpen)
+    }
+
+    /// The details stand beside the row that was clicked, not on it, and their button closes them.
+    func testTheDetailsLeaveTheirRowInSight() throws {
+        let store = Store()
+        store.tab = .uni
+        let window = makeWindow(store)
+        defer { window.close() }
+        for card in store.d.uniCards.prefix(2) {
+            let row = try XCTUnwrap(heard(window).first { $0.role == "AXButton" && $0.words.hasPrefix(card.school) }).frame
+            click(window, x: row.minX + 40, y: row.midY)
+            XCTAssertEqual(store.inspector, .uni(card.id))
+            let close = try XCTUnwrap(heard(window).first { $0.words == "Close details" }).frame
+            XCTAssertGreaterThan(close.minX, row.maxX, "right of the row")
+        }
+        press(window, "Close details")
+        XCTAssertFalse(store.inspectorOpen)
+        XCTAssertNotNil(store.selection, "the row stays chosen")
+    }
+
+    /// Two rows can stand for one thing. Only the one that was clicked is drawn open; a key or a search opens without one.
+    func testTheClickedRowIsTheOpenOne() throws {
+        let store = Store()
+        let window = makeWindow(store)
+        defer { window.close() }
+        click(window, x: 600, y: 505)
+        let first = try XCTUnwrap(store.openRow.id)
+        click(window, x: 600, y: 560)
+        XCTAssertNotEqual(try XCTUnwrap(store.openRow.id), first)
+        type(window, "\u{1B}\r")
+        XCTAssertTrue(store.inspectorOpen)
+        XCTAssertNil(store.openRow.id)
+    }
+
+    /// ⌘F with the panel already open puts the cursor back in the field.
+    func testFindBringsTheCursorBack() {
+        let store = Store()
+        let window = makeWindow(store)
+        defer { window.close() }
+        store.search()
+        settle { window.firstResponder is NSTextView }
+        window.makeFirstResponder(nil)
+        settle()
+        XCTAssertFalse(window.firstResponder is NSTextView)
+        store.search()
+        settle { window.firstResponder is NSTextView }
+        XCTAssertTrue(window.firstResponder is NSTextView)
+    }
+
+    /// Whatever can be pressed says what it does, on every tab, with the details, Customise or search open.
+    func testEveryButtonHasWords() {
+        let store = Store()
+        let window = makeWindow(store)
+        defer { window.close() }
+        func check(_ place: String) {
+            let buttons = heard(window).filter { ["AXButton", "AXMenuButton", "AXPopUpButton", "AXCheckBox"].contains($0.role) }
+            XCTAssertGreaterThan(buttons.count, 10, place)
+            XCTAssertEqual(buttons.filter { $0.words.isEmpty }.map { "\($0.role) at \($0.frame)" }, [], place)
+        }
+        for tab in store.visibleTabs + [.portfolio] {
+            store.show(tab)
+            settle()
+            check(tab.title)
+        }
+        store.show(.today)
+        store.open(.row("email-1"))
+        settle()
+        check("details")
+        store.inspectorOpen = false
+        store.showCustomise = true
+        settle()
+        check("Customise")
+        store.showCustomise = false
+        store.query = "a"
+        store.search()
+        settle()
+        check("search")
+    }
+
+    /// A row that opens nothing is not announced as a button. One that opens is, with its status, though a menu stands in it.
+    func testARowThatOnlySaysSomethingIsNotAButton() throws {
+        let store = Store()
+        store.tab = .system
+        let window = makeWindow(store)
+        defer { window.close() }
+        let things = heard(window)
+        XCTAssertNotEqual(try XCTUnwrap(things.first { $0.words.hasPrefix("sonnet, orchestrator") }).role, "AXButton")
+        store.show(.uni)
+        let contact = try XCTUnwrap(heard(window).first { $0.words.hasPrefix("Prof. Hanna Weber") })
+        XCTAssertEqual(contact.role, "AXButton")
+        XCTAssertTrue(contact.words.hasSuffix(", Replied"), contact.words)
+        store.show(.internships)
+        XCTAssertEqual(try XCTUnwrap(heard(window).first { $0.words.hasPrefix("Meridian Health AI, ") }).role, "AXButton")
+    }
+
+    func testATickInAnyRowCounts() throws {
+        let store = Store()
+        let window = makeWindow(store)
+        defer { window.close() }
+        // The second row came from an email and the third has a deadline: both tick like the first.
+        for (index, y) in [(1, 562.0), (2, 612.0)] {
+            let row = store.d.focus[index]
+            click(window, x: 54, y: y)
+            XCTAssertTrue(store.d.isDone(row), row.title)
+            click(window, x: 54, y: y)
+            XCTAssertFalse(store.d.isDone(row), row.title)
+        }
+        XCTAssertFalse(store.inspectorOpen, "a tick opens nothing")
+    }
+
+    /// The next step of a programme can be ticked where it is listed, and the one after it takes its place.
+    func testTickingANextStepBringsTheOneAfter() throws {
+        let store = Store()
+        store.tab = .uni
+        let window = makeWindow(store)
+        defer { window.close() }
+        let before = store.d.uniCards[0]
+        XCTAssertTrue(heard(window).contains { $0.role == "AXButton" && $0.words.hasPrefix(try! XCTUnwrap(before.next)) })
+        click(window, x: 947, y: 129)
+        let after = store.d.uniCards[0]
+        XCTAssertEqual(after.progress.done, before.progress.done + 1)
+        XCTAssertNotEqual(after.next, before.next)
+    }
+
+    func testAddingAProposalCanBeTakenBack() {
+        let store = Store()
+        let window = makeWindow(store)
+        defer { window.close() }
+        let events = store.data.events.count
+        press(window, "Add to calendar")
+        XCTAssertEqual(store.d.toConfirm.count, 1)
+        XCTAssertEqual(store.data.events.count, events + 1)
+        press(window, "Undo")
+        XCTAssertEqual(store.d.toConfirm.count, 2)
+        XCTAssertEqual(store.data.events.count, events)
+    }
+
+    /// A section with nothing to show takes no room, not even the gap under it.
+    func testAnEmptySectionLeavesNoHole() {
+        func height(_ rows: [CGFloat]) -> CGFloat {
+            NSHostingView(rootView: SectionRows(widths: rows.map { _ in TabLayout.rowWidth }, spacing: 40, rowSpacing: 44) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, height in Color.clear.frame(height: height) }
+            }.frame(width: 900)).fittingSize.height
+        }
+        XCTAssertEqual(height([100, 100]), 244)
+        XCTAssertEqual(height([100, 0, 100]), 244)
+        XCTAssertEqual(height([0, 100]), 100)
+    }
+
+    private func scrollViews(in view: NSView?) -> [NSScrollView] {
+        guard let view else { return [] }
+        return ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrollViews)
+    }
+
+    /// Customise: the eye hides a section of the tab, the arrow moves one, and Reset brings both back.
+    func testHidingAndMovingASection() throws {
+        let store = Store()
+        store.tab = .system
+        let window = makeWindow(store)
+        defer { window.close() }
+        store.showCustomise = true
+        settle()
+        // The sections are at the foot of the list.
+        let list = try XCTUnwrap(scrollViews(in: window.contentView).min { $0.frame.width < $1.frame.width }), all = list.documentView?.frame.height ?? 0
+        list.contentView.scroll(to: NSPoint(x: 0, y: max(0, all - list.contentView.bounds.height)))
+        list.reflectScrolledClipView(list.contentView)
+        settle()
+        XCTAssertEqual(TabLayout.arranged(.system, .main, prefs: store.prefs.layouts["system"]).map(\.id), ["system.history", "system.portfolio"])
+        press(window, "Move Portfolio page up")
+        XCTAssertEqual(TabLayout.arranged(.system, .main, prefs: store.prefs.layouts["system"]).map(\.id), ["system.portfolio", "system.history"])
+        press(window, "Hide Run history")
+        XCTAssertEqual(TabLayout.arranged(.system, .main, prefs: store.prefs.layouts["system"]).map(\.id), ["system.portfolio"])
+        press(window, "Show Run history")
+        press(window, "Reset layout")
+        XCTAssertEqual(TabLayout.arranged(.system, .main, prefs: store.prefs.layouts["system"]).map(\.id), ["system.history", "system.portfolio"])
     }
 
     func testClickingATabWordSwitchesTab() {
