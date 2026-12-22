@@ -136,22 +136,24 @@ precision highp float;in vec2 u;out vec4 o;uniform sampler2D D;uniform vec2 S,k,
   const DF = `#version 300 es
 precision highp float;in vec2 u;out vec4 o;uniform sampler2D D,Z;uniform vec2 S,Q,k,F;uniform float focus,lens;
 vec2 at(vec2 p){return min(p*k,k-.5/F);}float far(vec2 p){return Q.y/(texture(Z,at(p)).r*2.-1.+Q.x);}float soft(float d){return min(abs(d-focus)/d*lens,.016)*S.y;}
-void main(){float d=far(u),m=soft(d),R=.016*S.y,a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,t=1.,A=m;vec3 c=min(texture(D,at(u)).rgb,vec3(9.));
- for(int i=0;i<TAPS;i++){a+=2.39996;float r=sqrt((float(i)+.5)/float(TAPS))*R;vec2 q=u+vec2(cos(a),sin(a))*r/S;float e=far(q),b=soft(e);if(e>d)b=min(b,m*2.);float w=smoothstep(r-1.,r+1.,b);c+=mix(c/t,min(texture(D,at(q)).rgb,vec3(9.)),w);A+=mix(A/t,b,w);t+=1.;}o=vec4(c/t,A/t/R);}`;
+// A sharp thing leaves its place to whatever lies behind it, so its colour never leaks into the blur around it. Alpha: how much a nearer blurred thing covers this place.
+void main(){float d=far(u),m=soft(d),R=.016*S.y,a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,own=smoothstep(.05,.24,m/R),t=.01+own,n=0.;vec3 c=min(texture(D,at(u)).rgb,vec3(9.))*t;
+ for(int i=0;i<TAPS;i++){a+=2.39996;float r=sqrt((float(i)+.5)/float(TAPS))*R;vec2 q=u+vec2(cos(a),sin(a))*r/S;float e=far(q),b=soft(e),w;if(e>d)w=mix(.2*smoothstep(.05,.24,b/R),smoothstep(r-1.,r+1.,min(b,m*2.)),own);else{w=smoothstep(r-1.,r+1.,b);if(e<d*.98)n+=w;}c+=min(texture(D,at(q)).rgb,vec3(9.))*w;t+=w;}o=vec4(c/t,smoothstep(0.,.3,n/float(TAPS)));}`;
   // Smooths the grain of the two passes above, four by four pixels at a time.
   const SM = `#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform sampler2D D;uniform vec2 k,F;void main(){vec4 s=vec4(0);for(int y=0;y<2;y++)for(int x=0;x<2;x++)s+=texture(D,min(u*k+(vec2(x,y)*2.-1.5)*2./F,k-1./F));o=vec4(s.rgb/4.,texture(D,min(u*k,k-1./F)).a);}`;
+precision highp float;in vec2 u;out vec4 o;uniform sampler2D D;uniform vec2 k,F;void main(){vec4 s=vec4(0);for(int y=0;y<2;y++)for(int x=0;x<2;x++)s+=texture(D,min(u*k+(vec2(x,y)*2.-1.5)*2./F,k-1./F));o=s/4.;}`;
   const FX = `#version 300 es
 precision highp float;in vec2 u;out vec4 o;uniform sampler2D D,A,B,B2,Z,DF;uniform float ao,bloom,expo,alpha,time,vig,focus,lens,edge;uniform vec2 k,F,Q;
 vec2 at(float n){return min(u*k,k-.5*n/F);}
 // Smooth edges: looks for the direction of an edge and blends along it. Bright values are squeezed first, so a lit edge smooths like any other.
 vec3 pick(vec2 o){vec3 c=texture(D,min(u*k+o/F,k-.5/F)).rgb;return c/(1.+max(c.r,max(c.g,c.b)));}float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
+float own(vec2 o){float d=Q.y/(texture(Z,min(u*k+o/F,k-.5/F)).r*2.-1.+Q.x);return smoothstep(.05,.24,min(abs(d-focus)/d*lens,.016)/.016);}
 vec3 clean(){vec3 M=pick(vec2(0));float m=lum(M),a=lum(pick(vec2(-1,-1))),b=lum(pick(vec2(1,-1))),c=lum(pick(vec2(-1,1))),d=lum(pick(vec2(1,1))),lo=min(m,min(min(a,b),min(c,d))),hi=max(m,max(max(a,b),max(c,d)));vec3 o=M;
  if(hi-lo>max(.012,hi*.08)){vec2 v=vec2(c+d-a-b,a+c-b-d);v=clamp(v/(min(abs(v.x),abs(v.y))+max((a+b+c+d)*.03,.004)),-6.,6.);vec3 A=.5*(pick(v*-.1667)+pick(v*.1667)),B=A*.5+.25*(pick(v*-.5)+pick(v*.5));float l=lum(B);o=l<lo||l>hi?A:B;}
  return o/max(1.-max(o.r,max(o.g,o.b)),.004);}
 void main(){vec3 c=edge>0.?clean():texture(D,at(1.)).rgb;
  // Camera focus: only what is at the right distance is sharp.
- if(lens>0.){float d=Q.y/(texture(Z,at(1.)).r*2.-1.+Q.x),own=min(abs(d-focus)/d*lens,.016)/.016;vec4 b=texture(DF,at(2.));c=mix(c,b.rgb,smoothstep(.05,.24,max(own,b.a)));}
+ if(lens>0.){vec4 b=texture(DF,at(2.));float m=(own(vec2(0))*2.+own(vec2(-1,-1))+own(vec2(1,-1))+own(vec2(-1,1))+own(vec2(1,1)))/6.;c=mix(c,b.rgb,max(m,b.a));}
  if(ao>0.)c*=mix(1.,texture(A,at(2.)).r,ao);
  c+=(texture(B,at(4.)).rgb*.6+texture(B2,at(14.)).rgb*.8)*bloom;vec2 q=u-.5;c*=1.-vig*dot(q,q)*1.3;c*=expo;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));c+=(fract(sin(dot(gl_FragCoord.xy+time,vec2(12.9,78.2)))*43758.5)-.5)*.014;o=vec4(c*alpha,alpha);}`;
 
@@ -216,10 +218,15 @@ void main(){vec3 c=edge>0.?clean():texture(D,at(1.)).rgb;
       return { VP, spot(p) { const X = VP[0] * p[0] + VP[4] * p[1] + VP[8] * p[2] + VP[12], Y = VP[1] * p[0] + VP[5] * p[1] + VP[9] * p[2] + VP[13], w = VP[3] * p[0] + VP[7] * p[1] + VP[11] * p[2] + VP[15]; return { x: (X / w * 0.5 + 0.5) * canvas.clientWidth, y: (0.5 - Y / w * 0.5) * canvas.clientHeight, front: w > 0 }; } };
     }
     // Slow computers get fewer pixels, not fewer frames; when there is time to spare, the pixels come back.
-    let scale = phone ? 0.85 : 0.8, late = 0, easy = 0, lastTime = 0, roof = 1, wait = 0;
+    let scale = phone ? 0.85 : 0.8, mean = 16.7, easy = 0, lastTime = 0, roof = 1, wait = 1200, cuts = 0, before = 0, held = false;
     function pace(now) {
-      const d = now - lastTime; lastTime = now; if (d > 200 || d <= 0) return; const bad = d > 21 ? 1 : 0; late += (bad - late) * 0.06; easy = bad ? 0 : easy + d; if (wait > 0) { wait -= d; return; }
-      if (late > 0.16 && scale > 0.42) { roof = scale * 0.97; scale *= late > 0.5 ? 0.86 : 0.93; late = 0.05; wait = 260; easy = 0; } else if (easy > 900 && scale < roof) { scale = Math.min(roof, scale * 1.045); wait = 300; easy = 500; } else if (easy > 15000) { roof = Math.min(1, roof * 1.05); easy = 0; }
+      const d = now - lastTime; lastTime = now; if (d > 80 || d <= 0 || held) return; // One long pause is loading, not a slow graphics card.
+      mean += (d - mean) * 0.08; easy = mean < 17.6 ? easy + d : 0; if (wait > 0) { wait -= d; return; }
+      if (mean > 18.6 && scale > 0.42) {
+        // Fewer pixels do not help? Then the browser itself is holding back, to save battery for example, so leave it.
+        if (!cuts++) before = mean; else if (cuts > 3 && mean > before * 0.93) { scale = 0.8; held = true; return; }
+        roof = scale * 0.97; scale *= mean > 24 ? 0.85 : 0.93; wait = 500; easy = 0;
+      } else if (easy > 900 && scale < roof) { scale = Math.min(roof, scale * 1.045); wait = 300; easy = 500; } else if (easy > 8000) { roof = Math.min(1, roof * 1.05); easy = cuts = 0; }
     }
     // The line from the eye through a point on the screen.
     function ray(cam, px, py) { const w = canvas.clientWidth, h = canvas.clientHeight, z = V.norm(V.sub(cam.to, cam.eye)), x = V.norm(V.cross(z, [0, 1, 0])), y = V.cross(x, z), t = Math.tan(cam.fov / 2); return V.norm(V.add(z, V.add(V.mul(x, ((px / w * 2 - 1) - (cam.sx || 0)) * t * w / h), V.mul(y, ((1 - py / h * 2) - (cam.sy || 0)) * t)))); }
