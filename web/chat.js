@@ -62,6 +62,7 @@
     if (!mine && more.childElementCount) talk.append(more);
     // A long answer is read from its top.
     down(mine ? null : line);
+    return line;
   }
 
   // The answer comes as lines of JSON, first what it is doing, then the text; or, from an older version, as one piece of JSON.
@@ -81,7 +82,7 @@
   async function ask(text, ready) {
     if (!text || busy) return;
     busy = true; asked = text; box.value = ""; box.placeholder = "Ask something else"; more.remove(); show(true);
-    say(text, { mine: true }); told.push({ role: "user", content: text });
+    const mine = say(text, { mine: true }); told.push({ role: "user", content: text });
     let answer = ready;
     // A suggestion is answered by the page itself; the click is only written down with the other questions.
     if (ready) fetch(at + "/chip", { method: "POST", keepalive: true, body: JSON.stringify({ id, messages: [{ role: "user", content: text }] }) }).catch(() => {});
@@ -93,7 +94,7 @@
     }
     busy = false; type();
     if (answer) { told.push({ role: "assistant", content: answer }); say(answer, { fresh: true }); nod(); }
-    else { told.pop(); say(OFF, { extra: el("button", { class: "tab", type: "button", text: "Try again", onclick: (e) => { e.currentTarget.parentNode.remove(); ask(asked); } }) }); }
+    else { told.pop(); say(OFF, { extra: el("button", { class: "tab", type: "button", text: "Try again", onclick: (e) => { e.currentTarget.parentNode.remove(); mine.remove(); ask(asked); } }) }); }
     keep();
   }
   async function show(open) {
@@ -106,9 +107,10 @@
     notice.textContent = hello.notice;
     const spoken = new Set(told.map((m) => m.content));
     more.append(...hello.chips.filter((chip) => !spoken.has(chip.q)).map((chip) => el("button", { type: "button", text: chip.q, onclick: (e) => { if (!busy) { e.currentTarget.remove(); ask(chip.q, chip.a); } } })));
-    if (told.length) told.forEach((m) => say(m.content, { mine: m.role === "user" }));
-    else { told.push({ role: "assistant", content: hello.greeting }); say(hello.greeting, { fresh: true }); }
+    // A question asked before this arrived needs no greeting any more.
+    if (!told.length) { told.push({ role: "assistant", content: hello.greeting }); say(hello.greeting, { fresh: true }); }
   }
+  told.forEach((m) => say(m.content, { mine: m.role === "user" }));   // the conversation so far, after a reload
   // On a phone the dock fills what the keyboard leaves free.
   const seen = window.visualViewport, measure = () => dock.style.setProperty("--seen", seen.height + "px");
   seen?.addEventListener("resize", measure); if (seen) measure();
