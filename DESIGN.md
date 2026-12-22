@@ -1,99 +1,105 @@
-# Desk — design
+# Desk — design: "the instrument"
 
-**The target:** `design/mockup/today-light.png` and `today-dark.png`, rendered from `design/mockup/today.html` with the demo vault's data. Match them closely for Today, and apply the same system to every other tab.
+This is the look on the branch `desk-redesign`. The earlier one (glass cards, sidebar, tide) is on `main`, with its own copy of this file. Pictures of this one: `design/redesign/`.
 
-**Where it comes from.** Jose picked four dashboard shots as inspiration: a clinic dashboard with a floating dark sidebar, colour-block stat cards and a calendar rail; the same product's billing and week views; a project tracker with counted tabs; and a "Life OS" page with progress bars, a habit grid and a project board. Keep their structure. Replace their pastel pink, yellow and lavender with a darker, earthier palette (Jose: "nicer, more manly colours"). Copy no logo, name, illustration or exact layout.
+**The idea.** Desk is a car's instrument, not a dashboard of cards. Jose asked for "more expensive, like Apple or Tesla" and "heavy", and he likes cars. So: one matte sheet, hairlines, wide numbers, and one gauge in the middle of every tab. It answers one question before anything is read: am I on time?
 
-## Principles
-- **Heavy and physical.** Big type and neutral glass cards over one calm backdrop; light gives the depth. No shapes, no stripes or texture, no emoji, no photos.
-- **One glance answers "what now".** Greeting sentence → stat cards → lists → right rail.
-- **Colour marks the category, words carry the meaning.** Every status has a label.
-- **Calm density.** An 8-point grid, generous padding, one line per row.
+**Two looks, one kit.** `Theme.look` in DeskKit is `.glass` for About Jose and `.instrument` for Desk. A token that differs is written `by(glass, instrument)`. Changing Desk must leave About Jose's pictures byte for byte the same.
 
-## Palette
-Two strong colours and one bright accent, in three colourways (Customise → Colours). Hex values live in `Theme/Palette.swift`; views read tokens from `Theme.swift` and never hold a colour.
+## Rules
+1. **The needle is now.** On every tab it stands at today, on that tab's own scale. The hot colour marks now and nothing else: the needle, the time under it, today in the calendar, this month in a chart.
+2. **What is lit is done.** The band, the rim and the line under a figure fill with ink as things get done, spent or earned.
+3. **Each fact stands once.** The gauge, the lines beside it, the sentence and the lists never repeat each other.
+4. **A lamp means something.** A coloured dot stands only by what needs attention or has news: amber in a deadline's last week, red when it is late, green for an interview, an offer or a tick. Everything else is a plain word. A lamp always has its word.
+5. **No boxes.** A hairline over each row and white space between sections. Only what floats has a plate: details, Customise, search, menus.
+6. **Shape says state.** Pointer or keyboard on a row: a soft plate. Its details open: the plate is inverted, ink with the sheet's colour on it.
 
-| Colourway | Field (strong 1) | Glow (strong 2) | Bright accent |
-|---|---|---|---|
-| **Midnight Ember** (default) | blue-black `#070D1F` | coral `#FF6A3D` | light coral `#FF8A5C` |
-| **Oxblood Marigold** | burgundy `#6E1230` | crimson `#C8324A` | marigold `#FFC21A` |
-| **Ink Saffron** | deep teal `#0E4D4F` | burnt orange `#E8742A` | saffron `#FF9E1B` |
+## The gauge
+270 degrees, 0.385 of the page's width, between 256 and 348 pt. From the outside in: the rim, the ticks, the band, the numbers, the figure. The needle crosses rim, ticks and band. At the foot: the date or time of the needle, then the difference in words.
 
-- **Backdrop.** One calm surface: the field runs dark at the top into a low glow at the bottom, with a cool light at the top centre. No texture, no stripes. Light mode uses a pale version of the same two colours.
-- **Glass.** Cards and rows are smoked glass in dark mode (the field colour at 50%) and white glass in light mode (66%), with a hairline edge lit from above. Panels that float over content (inspector, search results) are opaque.
-- **Accent.** `focus` is the bright accent in dark mode and the hot strong colour in light mode. In Ember it is the glow's own hue, so the window reads as two colours, not three. It marks one thing at a time: today, the selection, the focus row.
-- **Primary buttons and chosen pills** are the ink colour: white in dark mode, near-black in light mode.
-- **Stat cards** are all the same neutral glass, with a faint corner wash of their signal colour (10% light, 6% dark). No shapes, no ornament: light does the work (see Stat card).
-- **Signals.** `good`, `caution`, `info`, `alert`, each with a darker light-mode tone. They appear as chips, dots and a faint wash on stat cards, never as a block of colour.
-- **Accessibility.** Reduce Transparency or Increase Contrast makes every surface opaque. Text on glass must reach 4.5:1 where the glow is brightest.
+| Tab | In the middle | Scale | Lit | At the foot |
+|---|---|---|---|---|
+| Today | time to the next event | 07:00 to 22:00 | the day's events; on the rim, one piece per piece of today's work | "0 of 6 done today" |
+| Studying | days to the exam | 0 to 100% of the plan | what is done | "29% done in 16% of the time" |
+| Projects, Internships, Uni | days to the nearest date | the weeks ahead | a mark per date | what is done or submitted |
+| Tutoring | hours taught this month | hours, up to what is planned | hours taught | "2 h more today" |
+| History | earned this year | euros, last year marked | earned | "221 € ahead of 2025 by now" |
+| Finance | spent this month | euros, a usual month marked | spent, fixed costs first | "325 € over the usual by now" |
+| Health | time this week | hours, a usual week marked | time trained | "1 h 05 over the usual by now" |
+| System | nights that ran | the last 14 nights | runs that worked | "last run 06:34" |
+
+- On a scale of amounts the needle stands where the usual stretch would be by now. On Finance the fixed costs count in full from the first day; only the rest is spread over the month.
+- Nothing to measure, nothing shown: without a usual month or a start date there is no needle and there are no numbers.
+- The pointer on a part of the gauge puts that part in the middle and lights its row; the pointer on a row lights its mark. A click opens it.
+- The band is drawn as filled pieces, not strokes. The numbers step aside for the needle and for the words in the middle. In a small gauge the foot uses its short wording.
+
+## Colour
+The colourways keep their names (Customise → Colours). Each is a sheet and a needle.
+
+| Colourway | Sheet, dark / light | Needle, dark / light |
+|---|---|---|
+| Midnight Ember | `#0C0C0E` / `#F5F5F6` | `#FF6231` / `#C93A12` |
+| Oxblood Marigold | `#140A0D` / `#F8F4F3` | `#FFC21A` / `#9E1B3F` |
+| Ink Saffron | `#08110F` / `#F1F5F3` | `#FF9E1B` / `#B05700` |
+
+- Two calm colours, sheet and ink, and one loud one. Ink is nearly white on dark and nearly black on light; muted text is a grey of it.
+- Charts and categories are ink too, dim to full. Signals (`good`, `caution`, `alert`) are lamps, numbers over the usual, and the part of the band past the mark.
+- Every text reads at 4.5:1 or better and every lamp at 3:1, in all three colourways, light and dark (`ThemeTests`).
+- Reduce Transparency or Increase Contrast makes plates and lines stronger.
 
 ## Type
-SF Pro (the system font). The mockup uses Inter as a stand-in.
+SF Pro. Titles and figures are SF Pro Expanded: wide, like the numbers on a dial.
 
-| Role | Size / weight | Notes |
+| Role | Size | Weight |
 |---|---|---|
-| Display (greeting) | 40 / Bold | Tracking −0.8 |
-| Title | 28 / Bold | Tab titles on non-Today tabs |
-| Section | 20 / Semibold | "Today's list", "Important emails" |
-| Card title | 17 / Semibold | |
-| Figure | 26 / Bold | `.monospacedDigit()` |
-| Body | 14 / Regular · Semibold for row titles | |
-| Small | 12 / Medium | Row subtitles, chips |
-| Caption | 10–11 / Semibold, uppercase | Tracking +0.6, under figures |
+| Greeting and tab title | 42 expanded | Semibold |
+| The gauge's figure | 46 expanded, smaller in a small gauge | Semibold |
+| Figures | 27, 21 and 16 expanded | Semibold |
+| Section title | 16 | Semibold |
+| Row title | 14 | Medium |
+| Second lines, words of a status | 12.5 | Regular, Medium |
+
+No uppercase labels, no dots between words in Desk's own text. Titles from the vault or a calendar stay as they are.
 
 ## Layout
-- Designed at 1440×900; minimum window 1100×600, opening inside the screen's free area (clear of the Dock). Below its full height the sidebar's tab list scrolls. Hidden title bar; the traffic lights sit on the sidebar.
-- **Sidebar:** floating panel, inset 12 pt from the window edges, 24 pt corners. Slim by default: a 76 pt rail of icons that opens to 232 pt over the page while the pointer is on it, and closes when it leaves (Customise → Slim sidebar turns this off). Open, it shows: The "Desk" wordmark and a mode chip (LIVE or DEMO). Groups with small uppercase labels: **Focus** (Today, Studying) · **Pipeline** (Projects, Internship apps, Uni apps) · **Life** (Tutoring, History, Health) · **Machine** (System). Rows 36 pt with an SF Symbol, the label and a muted ⌘ shortcut. The selected row: a 3 pt `focus` bar on the left and a faint light fill. At the bottom: sync time, vault and run status.
-- **Content column:** a 24 pt gap after the sidebar. A search field across the top (⌘F) with scope chips; the greeting; the summary sentence; then the tab's content.
-- **Right rail** (Today, Tutoring): 336 pt, 24 pt from the right edge. Status chip and round `control` icon buttons on top.
-- **Inspector:** a raised panel that slides over the right rail when a row is selected; Esc closes it.
-- **Density:** Compact is the mockup. Comfortable multiplies spacing and padding by 1.25, makes rows 60 pt tall and shows up to two fewer rows per list. Both read their values from `Theme.swift`.
-
-## Components
-- **Stat card.** 24 pt corners, 20 pt padding, a card title, two to four figures with uppercase captions, an optional mini chart. A slab of glass with three kinds of light: a soft highlight that rests at the top-left corner and follows the pointer; a 1 pt rim lit in the card's signal colour on the side away from the light, which slides round the edge as the pointer moves; and a shade towards the foot, so the slab reads as thick. The geometric shapes are gone (decision 121); `Shapes.swift` now only draws the app icon.
-- **Feedback.** Every action answers: ticks pop, Sync turns and then ticks, a confirmed proposal says so for a moment, and the inspector grows out of the clicked row. All of it off with Reduce Motion.
-- **Accent.** `focus` marks only "now" and the selection. Categories use the other accents.
-- **Nested corners.** Inner radius = outer radius − (border + gap), never below half the outer one. Cards 24 hold boxes of 12.
-- **List row.** `surface`, 18 pt corners, 52 pt tall: a 34 pt round icon badge (accent tint), a semibold title, a muted subtitle, a capsule chip on the right. Selected: `focus` background.
-- **Counted tabs.** Capsules such as "Focus 3 · Due 4 · Leftovers 3". Active: `primary` with `onPrimary`. Inactive: outlined.
-- **Buttons.** Primary: a `primary` capsule with `onPrimary` text. Secondary: an outlined capsule. Icon: a 44 pt `control` circle with a `panelText` symbol.
-- **Chips.** Capsules, 12 pt medium, tinted at about 25% of the accent with `ink` text; status chips always say the status.
-- **Month calendar.** A week-number column, Monday first, weekends muted, today in a `focus` circle, small dots for events and deadlines, the month name in a `focus`-tinted pill between arrows.
-- **Timeline.** A time column on the left, then event cards (`raised`, 16 pt corners) with an icon badge, title, place and time range. Past events at 45% opacity. Now: a dashed `focus` line with a time pill.
-- **Progress bar.** An 8 pt capsule track in `line` with an accent fill; label on the left, value on the right.
-- **Streak grid.** Seven rounded squares, Monday to Sunday: `good` = trained, `line` = rest.
-- **Board columns** (Projects). Column headers with count chips; compact cards inside.
-- **Money** (Tutoring). A donut (received vs pending), stat cards for received, pending and hours, and table rows with status chips and an action button.
-- **Empty state.** One muted line plus a hint, e.g. "No exam set — add one in desk/settings.json."
+- Designed at 1440×900. Jose's window is 1440×796; the smallest is 1100×600. Margins 40 pt. Everything reads its size from `Theme.swift`.
+- **The bar**, 52 pt: the window's lights, the tabs as words in their four groups, centred over the gauge; on the right Demo or Live, when the run last worked, search, sync, Customise. The tab words are always visible, so the page has the full width.
+- **The head of a tab:** left the title, one sentence and the lines beside the gauge; the gauge in the middle; right, what comes next.
+- **Below:** sections in two or three columns, each a title, a hairline and rows. An empty section takes no room.
+- **Rows** are 50 pt (60 in Comfortable): an icon, initials or a tick, a title, a second line, and on the right a figure or a word.
+- **Details** stand beside the row they belong to, on the side with room, level with it, never on it (`DetailsPlace`). From search or a key they stand in the top right corner. Esc or the cross closes them.
+- **Search** (⌘F) is a panel over the page: one field, scopes, results. Arrows choose, Return opens.
+- **Customise** (⌘K) is a panel on the right edge; the page behind it changes at once. Look, tabs, and the sections of the tab on screen. Sections are saved by id: never change one.
+- **Welcome** uses the gauge to count its three steps.
 
 ## Per tab
-- **Today:** as the mockup. Cards in two rows: Deadlines (caution) + Today (focus), then Inbox (info) + Health (good). Below: Today's list and Important emails side by side. Right rail: calendar, Needs confirmation, timeline.
-- **Studying:** a hero card (caution: countdown, overall progress ring); today's target, with today's share of a list ticked right on the card; the study file's own lists under it (a header with the due day, days left and items to go, then two group cards per row); progress bars per topic in two columns (Theory, Problems); a plan chart (info: papers done against the plan line); the past-papers list with score chips; today's target.
-- **Projects:** four board columns; the inspector shows the project's linked doc and the checklist.
-- **Internship apps:** a row of stat cards (Open, Applied, Interview, Rejected); counted tabs Apply now · All targets; the table.
-- **Uni apps:** a horizontal deadline runway with a today marker; a grid of programme cards (info) with a progress bar and days left; the Contacts Board section below.
-- **Tutoring:** the billing layout: this year's donut (received against still to come) and three money cards (this month so far, owed, hours) on the left; rows carry the student's name; Waiting for payment cards with Send reminder; Month end; the payments table; right rail with this week's lessons.
-- **History:** four stat cards (this year and last year in info, all time in good, best month in caution); 24 monthly bars (info, this month in the deep tone, the year under each January); By year and By student lists side by side.
-- **Health:** stat cards (sessions, time, distance); the streak grid; 12-week bars (good); the activity list.
-- **System:** navy cards with light text for the latest run and the models; the 14-day run strip; the history table with status chips.
+- **Today:** deadlines | gauge | timeline. Then today's list (Focus, Also due, Leftovers), important emails, needs confirmation; drafts, waiting, study today, the month.
+- **Studying:** the parts of the plan | gauge | today's target. Then Jose's own lists, the topics to review, theory and problems, past papers against the plan.
+- **Projects:** active | gauge | waiting and frozen. Ideas below.
+- **Internship apps:** gauge | the deadlines after the nearest. Then the board.
+- **Uni apps:** programmes | gauge | the next step of each, to tick in place. Then the contacts.
+- **Tutoring:** money | gauge | this week's lessons. Then waiting for payment, month end, the payments.
+- **History:** best month and all time | gauge | by year. Then 24 months and by student.
+- **Finance:** balance and received | gauge | by category. Then insights, budgets, fixed costs, the calendar, trips, months, places, payments.
+- **Health:** sessions, distance and streak | gauge | activities. Then twelve weeks.
+- **System:** the latest run | gauge | models. Then the history and the way to the portfolio page.
 
-## Customise and Welcome
-- **Customise** is a drawer on the right edge, 372 pt wide, always a dark opaque panel like the sidebar. The page stays live behind it, so a change shows at once. Top: Look (appearance, the three colourways as rows with their colour dots, density, switches for the slim sidebar and motion). Below: the sections of the tab on screen, each with an eye and up/down buttons; a menu switches tab. Foot: Reset layout, and Vault and sync… (Settings). Esc or the cross closes it.
-- **Sidebar geometry.** The slim rail's inner width (52 pt) is the span of the three traffic lights. Lights, icons and the sync dot share one centre line, and an icon does not move when the sidebar opens.
-- **Welcome** covers the window on first launch where no vault exists: a glass card in three steps with a progress mark. 1: the name and three ways in (set up my own desk, open a folder, look around). 2: the optional tabs as a two-column grid of switches, each with one line on what it is for. 3: two optional connections (the Mac's calendar, a Claude hand-off). Shown once.
-- **Customise → Tabs** is the same grid without the descriptions. Today cannot be switched off.
+## Motion
+- **The one effect:** when Desk opens, the needle runs up the scale and back to now, once. When a tab opens it swings to its place.
+- Everything else answers an action: a tick pops, sync turns and then ticks, a confirmed proposal says so and offers Undo, digits roll, lines fill.
+- The background never moves. All motion is off with Reduce Motion, in Low Power Mode, in snapshots, and with Motion off in Customise.
 
-## Motion and accessibility
-All motion is off with Reduce Motion, in Low Power Mode, in snapshots, and when Motion is switched off in Customise. The backdrop also stops while Desk is not the active app.
-- **The day's tide.** The glow at the bottom of the window is a meter, not decoration: it rises and brightens as today's work gets done (today's study share plus the tasks due today), and a bright core appears on the horizon. The same number is written under the greeting on Today.
-- **Drift.** Two colour fields move slowly (20 frames a second, no blur). They move faster when a deadline is within two days.
-- **Depth.** A card rises 2 pt under the pointer with a shadow; the light on a stat card follows the pointer and its coloured rim slides round the edge; rows brighten.
-- **Entrance.** Opening a tab, sections fade up one after another (360 ms, 45 ms apart).
-- **Numbers.** Digits roll when a figure changes; bars and rings fill when they appear.
-- **A tick.** The checkmark bounces and eight sparks fly out.
-- VoiceOver labels on every icon button. Keyboard: ⌘1–⌘9, ⌘0, ⌘R, ⌘F, Space ticks, Return opens, Esc closes the inspector.
+## Keyboard and VoiceOver
+⌘1 to ⌘9 and ⌘0 for the tabs, ⌘R sync, ⌘F search, ⌘K Customise, Space ticks, Return opens, Esc closes. Every button has words; a row is a button only when it opens something, and it says its status. The gauge reads out as one sentence.
+
+## Where this bends Jose's design rules, and why
+- **"Shapes on cards are childish"** (121). The gauge is a shape, but one that measures. There is one, it is the page's only picture, and there are no cards.
+- **The sidebar** (111). Ten words fit across the top, are always readable and give the page 76 pt more.
+- **The day's tide.** It was a glow whose height had to be learned. The rim of the gauge says the same in countable pieces.
+- **The loud colour for now *or* the selection** (154). It is now only "now"; an open row is inverted instead.
 
 ## Don't
-- Pastel pink, yellow or lavender. Glassmorphism. Gradients. Drop shadows on canvas cards (only raised panels get a soft one).
-- Photos, illustrations or avatars of people (use initials in circles).
-- Colour-only status.
+- Cards, glass, glows, gradients on things, textures, photos, emoji.
+- A second loud colour, or the hot colour for anything but now.
+- A lamp for "all is well". A status without a word.
+- Icons for the tabs, uppercase labels, dots between words, sparkle icons.
