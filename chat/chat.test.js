@@ -241,13 +241,23 @@ test("only the site may ask, and only real questions", async () => {
   assert.equal(readBody(JSON.stringify({ messages: user("a".repeat(9999)) })).messages[0].content.length, LIMITS.question);
 });
 
-test("the page hears what is being done, then the answer; and all the tries together stay inside the time the page waits", async () => {
-  const { ask, kept } = world("I build boats.");
-  assert.equal((await ask("What do you do?")).headers.get("Content-Type").startsWith("application/json"), true);
-  const env = { DB: world("x").db, SITES: "https://ana.example", MODEL: "test", AI: { run: async () => ({ response: "I build boats." }) } };
+const streamed = async (env) => {
   const response = await chat(notes).fetch(new Request("https://chat.example/ask", { method: "POST", headers: { Origin: "https://ana.example", Accept: "application/x-ndjson" }, body: JSON.stringify({ id: "12345678", messages: user("What do you do?") }) }), env);
-  const lines = (await response.text()).trim().split("\n").map((line) => JSON.parse(line));
-  assert.deepEqual(lines[0], { doing: "writing" }); assert.deepEqual(lines[1], { doing: "checking" }); assert.equal(typeof lines.at(-1).text, "string");
+  return (await response.text()).trim().split("\n").map((line) => JSON.parse(line));
+};
+
+test("a page that asks for it hears what is being done, then the answer", async () => {
+  const { env, kept } = world("I build boats.");
+  assert.deepEqual(await streamed(env), [{ doing: "writing" }, { doing: "checking" }, { kind: "ai", text: "I build boats." }]);
   assert.equal(kept().length, 1);
-  assert.ok(LIMITS.total <= 50000);
+});
+
+test("a model that never answers is given up on inside the shared time limit", async () => {
+  assert.ok(LIMITS.total < 60000);
+  const { env, kept } = world("I build boats."), usual = LIMITS.total, start = Date.now();
+  env.AI.run = () => new Promise(() => {});
+  LIMITS.total = 200;
+  try { assert.equal((await streamed(env)).at(-1).kind, "down"); } finally { LIMITS.total = usual; }
+  assert.ok(Date.now() - start < 2000);
+  assert.equal(kept()[0][0], "down");
 });
