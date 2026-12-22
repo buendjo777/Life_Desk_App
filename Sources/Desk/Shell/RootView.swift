@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The window: the bar, the page under it, and what floats over them (inspector, Customise, search, Welcome).
+/// The window: the bar, the page under it, and what floats over them (details, Customise, search, Welcome).
 struct RootView: View {
     @Environment(Store.self) private var store
     @Environment(\.colorScheme) private var scheme
@@ -21,7 +21,7 @@ struct RootView: View {
             TabHost()
         }
         .selectionOpen(store.inspectorOpen)
-        .overlay { SidePanels() }
+        .environment(\.openRow, store.openRow)
         .overlay {
             if store.showSearch { SearchPanel().transition(.opacity) }
         }
@@ -97,40 +97,93 @@ struct RootView: View {
     }
 }
 
-/// The inspector and Customise: they float over the page's right edge.
-private struct SidePanels: View {
+/// What floats over the page: the details beside the row they belong to, and Customise on the right edge.
+private struct Floating: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Where the open row is; `nil` when it is not on the page.
+    let row: CGRect?
+    let page: CGSize
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .topTrailing) {
-                Color.clear
-                if let item = store.inspector {
-                    Inspector(item: item)
-                        .frame(width: t.inspectorWidth)
-                        .transition(growing(in: proxy.frame(in: .global)))
-                }
-                if store.showCustomise {
-                    CustomiseView().transition(.move(edge: .trailing).combined(with: .opacity))
-                }
+        ZStack(alignment: .topTrailing) {
+            BesideRow(row: row, width: t.inspectorWidth, gap: t.sp20, margin: t.sp12) {
+                if let item = store.inspector { Inspector(item: item).transition(growing) }
+            }
+            if store.showCustomise {
+                CustomiseView().padding([.trailing, .bottom], t.sp12).transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .padding(.top, t.barHeight)
-        .padding([.trailing, .bottom], t.sp12)
+        // Without details the layout above is empty and would leave the stack as wide as Customise.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         .animation(reduceMotion ? nil : .spring(response: t.growResponse, dampingFraction: t.growDamping), value: store.inspector)
         .deskAnimation(store.showCustomise)
     }
 
-    /// The inspector grows out of the row that was clicked; opened from the keyboard, it slides in from the side.
-    private func growing(in frame: CGRect) -> AnyTransition {
+    /// The details grow out of their row; without one on the page they slide in from the side.
+    private var growing: AnyTransition {
         guard store.motion, !reduceMotion else { return .opacity }
-        guard let click = store.openedFrom, let height = NSApp.keyWindow?.contentView?.bounds.height, frame.width > 0, frame.height > 0 else {
-            return .move(edge: .trailing).combined(with: .opacity)
+        guard let row else { return .move(edge: .trailing).combined(with: .opacity) }
+        let side = DetailsPlace(row: row, page: page, width: t.inspectorWidth, wanted: page.height, gap: t.sp20, margin: t.sp12).side
+        let along = page.height > 0 ? min(1, max(0, row.midY / page.height)) : 0
+        let anchor: UnitPoint = switch side {
+        case .right: .init(x: 0, y: along)
+        case .left: .init(x: 1, y: along)
+        case .over: .bottomTrailing
+        case .under, .corner: .topTrailing
         }
-        let anchor = UnitPoint(x: (click.x - frame.minX) / frame.width, y: (height - click.y - frame.minY) / frame.height)
         return .scale(scale: t.growFrom, anchor: anchor).combined(with: .opacity)
+    }
+}
+
+/// Where the details of the open row stand: beside the row where there is room, else under or over it, and never on it.
+/// They are as tall as they need to be, up to the room there is.
+struct DetailsPlace: Equatable {
+    enum Side { case right, left, under, over, corner }
+    let side: Side
+    let origin: CGPoint
+    let height: CGFloat
+
+    init(row: CGRect?, page: CGSize, width: CGFloat, wanted: CGFloat, gap: CGFloat, margin: CGFloat) {
+        let end = page.width - margin, bottom = max(0, page.height - margin)
+        guard let row else {
+            (side, origin, height) = (.corner, CGPoint(x: end - width, y: 0), min(wanted, bottom))
+            return
+        }
+        let under = bottom - row.maxY - gap / 2, over = row.minY - gap / 2
+        let tall: CGFloat, x: CGFloat, y: CGFloat
+        if row.maxX + gap + width <= end {
+            (side, tall, x, y) = (.right, min(wanted, bottom), row.maxX + gap, row.minY)
+        } else if row.minX - gap - width >= margin {
+            (side, tall, x, y) = (.left, min(wanted, bottom), row.minX - gap - width, row.minY)
+        } else if under >= min(wanted, over) {
+            (side, tall, x, y) = (.under, min(wanted, under, bottom), min(row.maxX, end) - width, row.maxY + gap / 2)
+        } else {
+            tall = min(wanted, over, bottom)
+            (side, x, y) = (.over, min(row.maxX, end) - width, row.minY - gap / 2 - tall)
+        }
+        height = tall
+        // The row may be partly, or wholly, scrolled away.
+        origin = CGPoint(x: max(margin, x), y: max(0, min(y, bottom - tall)))
+    }
+}
+
+/// Puts its views where `DetailsPlace` says, over the page they are in.
+private struct BesideRow: Layout {
+    let row: CGRect?
+    let width: CGFloat
+    let gap: CGFloat
+    let margin: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { proposal.replacingUnspecifiedDimensions() }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for view in subviews {
+            let wanted = view.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+            let place = DetailsPlace(row: row, page: bounds.size, width: width, wanted: wanted, gap: gap, margin: margin)
+            view.place(at: CGPoint(x: bounds.minX + place.origin.x, y: bounds.minY + place.origin.y), proposal: ProposedViewSize(width: width, height: place.height))
+        }
     }
 }
 
@@ -176,6 +229,9 @@ struct TabHost: View {
                 .mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: t.sp12); Color.black } }
                 .onChange(of: store.tab) { scroll.scrollTo(Self.top, anchor: .top) }
             }
+        }
+        .overlayPreferenceValue(OpenRowFrame.self) { rows in
+            GeometryReader { page in Floating(row: rows.first.map { page[$0] }, page: page.size) }
         }
     }
 

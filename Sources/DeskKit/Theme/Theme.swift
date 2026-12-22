@@ -577,3 +577,37 @@ public extension EnvironmentValues {
         set { self[SelectionOpenKey.self] = newValue }
     }
 }
+
+/// Which row the open details came from. Two rows can stand for one thing; only the one that was clicked is drawn open.
+@Observable @MainActor public final class OpenRow {
+    public var id: UUID?
+    nonisolated public init() {}
+}
+
+private struct OpenRowKey: EnvironmentKey { static let defaultValue: OpenRow? = nil }
+private struct InvertedKey: EnvironmentKey { static let defaultValue = false }
+
+public extension EnvironmentValues {
+    var openRow: OpenRow? {
+        get { self[OpenRowKey.self] }
+        set { self[OpenRowKey.self] = newValue }
+    }
+    /// On an open row's plate, where text and buttons take the sheet's colour.
+    var inverted: Bool {
+        get { self[InvertedKey.self] }
+        set { self[InvertedKey.self] = newValue }
+    }
+}
+
+/// Where the open row is on the page, so that its details can stand beside it.
+public struct OpenRowFrame: PreferenceKey {
+    public static let defaultValue: [Anchor<CGRect>] = []
+    public static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) { value += nextValue() }
+}
+
+public extension View {
+    /// The details of what is open stand beside this view.
+    func detailsStandBeside(_ open: Bool) -> some View {
+        anchorPreference(key: OpenRowFrame.self, value: .bounds) { open ? [$0] : [] }
+    }
+}

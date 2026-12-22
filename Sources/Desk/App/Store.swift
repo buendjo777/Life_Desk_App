@@ -69,8 +69,8 @@ final class Store {
     /// The highlighted item. The inspector shows it while `inspectorOpen`.
     var selection: DeskItem?
     var inspectorOpen = false
-    /// Where the click that opened the inspector was, in the window (from the bottom left): it grows from there.
-    @ObservationIgnored private(set) var openedFrom: CGPoint?
+    /// The row that was clicked, when two stand for the same thing.
+    @ObservationIgnored let openRow = OpenRow()
     var banner: String? { didSet { bannerKind = .edit } }
     /// What the banner is about. A sync's problem goes with the next good sync and the note's with the next good read;
     /// anything else ("nothing was written") stays until it is dismissed, and has nothing to retry.
@@ -321,11 +321,10 @@ final class Store {
         open(hit.item)
     }
 
-    func open(_ item: DeskItem) { open(item, by: NSApp?.currentEvent) }
-
-    func open(_ item: DeskItem, by event: NSEvent?) {
+    func open(_ item: DeskItem) {
         selection = item
-        openedFrom = event.flatMap { [.leftMouseUp, .leftMouseDown].contains($0.type) ? $0.locationInWindow : nil }
+        // A clicked row says so itself, right after this.
+        openRow.id = nil
         // The details and Customise stand in the same place: the last one asked for is there.
         showCustomise = false
         inspectorOpen = true

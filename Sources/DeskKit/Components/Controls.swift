@@ -72,18 +72,25 @@ public struct DeskButtonStyle: ButtonStyle {
 private struct PlateButton: View {
     @Environment(\.theme) private var t
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.inverted) private var inverted
     @State private var hovering = false
     let configuration: ButtonStyleConfiguration
     let primary: Bool
 
+    private var plate: Color {
+        if primary { return t.primary.opacity(hovering ? t.captionOpacity + t.onAccentWash : 1) }
+        if inverted { return t.onSelection.opacity(hovering ? t.onAccentWash * 2 : t.onAccentWash) }
+        return hovering ? t.line : t.raised
+    }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: t.radiusNav)
         configuration.label
-            .style(\.smallStrong, primary ? \.onPrimary : \.ink)
+            .style(\.smallStrong, primary ? \.onPrimary : inverted ? \.onSelection : \.ink)
             .lineLimit(1)
             .padding(.horizontal, t.sp12)
             .padding(.vertical, t.sp6 + t.hairline)
-            .background(primary ? t.primary.opacity(hovering ? t.captionOpacity + t.onAccentWash : 1) : hovering ? t.line : t.raised, in: shape)
+            .background(plate, in: shape)
             .opacity(!isEnabled ? t.pastOpacity : configuration.isPressed ? t.captionOpacity : 1)
             .contentShape(shape)
             .onHover { hovering = $0 }
@@ -186,7 +193,8 @@ public struct CountedTabs<ID: Hashable>: View {
                     HStack(spacing: t.sp4) {
                         Text(verbatim: item.title)
                         if let count = item.count {
-                            Text(verbatim: String(count)).opacity(t.captionOpacity)
+                            // A muted count is as pale as text may be.
+                            Text(verbatim: String(count)).opacity(t.isInstrument && !active ? 1 : t.captionOpacity)
                         }
                     }
                     .style(\.chip, t.isInstrument ? (active ? \.ink : \.inkMuted) : active ? \.onPrimary : \.ink)
@@ -397,7 +405,8 @@ public struct Scroller<Content: View>: View {
 
     public var body: some View {
         if offscreen {
-            Color.clear.overlay(alignment: .top) { content.fixedSize(horizontal: false, vertical: true) }.clipped()
+            // As tall as a scroll view: what it is given, or all of its content when nothing limits it.
+            content.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top).clipped()
         } else {
             ScrollView(.vertical, showsIndicators: false) { content }
         }

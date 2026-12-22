@@ -12,7 +12,7 @@ extension EnvironmentValues {
     }
 }
 
-/// The raised panel that slides over the right rail when a row is opened. Esc closes it.
+/// The details of the open row, on a raised panel beside it (`DetailsPlace`). Esc closes it.
 struct Inspector: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t

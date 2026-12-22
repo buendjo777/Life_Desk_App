@@ -182,6 +182,7 @@ public struct RowPlate: View {
             Rectangle().fill(t.line).frame(height: t.hairline).frame(maxHeight: .infinity, alignment: .top)
             RoundedRectangle(cornerRadius: t.radiusRow).fill(selected ? t.selection : hovering ? t.raised : .clear).padding(.horizontal, -t.sp10)
         }
+        .detailsStandBeside(selected)
     }
 }
 
@@ -195,6 +196,8 @@ public struct ListRow<Trailing: View>: View {
     @Environment(\.motionOn) private var motionOn
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.selectionOpen) private var selectionOpen
+    @Environment(\.openRow) private var openRow
+    @State private var me = UUID()
     let leading: RowLeading
     let title: String
     var subtitle: String?
@@ -202,10 +205,12 @@ public struct ListRow<Trailing: View>: View {
     /// Lit from elsewhere, as if the pointer were on it.
     var lit = false
     var done = false
+    /// Over or no longer possible: the title steps back too.
+    var faded = false
     var action: (() -> Void)?
     @ViewBuilder var trailing: (_ selected: Bool) -> Trailing
 
-    public init(leading: RowLeading, title: String, subtitle: String? = nil, selected: Bool = false, lit: Bool = false, done: Bool = false,
+    public init(leading: RowLeading, title: String, subtitle: String? = nil, selected: Bool = false, lit: Bool = false, done: Bool = false, faded: Bool = false,
                 action: (() -> Void)? = nil, @ViewBuilder trailing: @escaping (_ selected: Bool) -> Trailing) {
         self.leading = leading
         self.title = title
@@ -213,19 +218,21 @@ public struct ListRow<Trailing: View>: View {
         self.selected = selected
         self.lit = lit
         self.done = done
+        self.faded = faded
         self.action = action
         self.trailing = trailing
     }
 
-    /// Drawn inverted: chosen, and in the instrument look also open.
-    private var strong: Bool { selected && (selectionOpen || !t.isInstrument) }
+    /// Drawn inverted: chosen, and in the instrument look also open. Of two rows for one thing, the one that was clicked.
+    private var strong: Bool { selected && (!t.isInstrument || (selectionOpen && (openRow?.id ?? me) == me)) }
+    private var titleColor: KeyPath<Theme, Color> { strong ? \.onSelection : t.isInstrument && (done || faded) ? \.inkMuted : \.ink }
 
     public var body: some View {
         HStack(spacing: t.sp10 + t.hairline) {
             leadingView
             VStack(alignment: .leading, spacing: t.sp2) {
                 Text(verbatim: title)
-                    .style(\.rowTitle, strong ? \.onSelection : \.ink)
+                    .style(\.rowTitle, titleColor)
                     .strikethrough(done)
                     .lineLimit(1)
                 if let subtitle, !subtitle.isEmpty {
@@ -235,9 +242,9 @@ public struct ListRow<Trailing: View>: View {
                         .lineLimit(1)
                 }
             }
-            .opacity(done ? t.pastOpacity : 1)
+            .opacity(done && !t.isInstrument ? t.pastOpacity : 1)
             Spacer(minLength: t.sp4)
-            trailing(strong)
+            trailing(strong).environment(\.inverted, strong)
         }
         .padding(.leading, t.isInstrument ? 0 : t.sp8 + t.hairline)
         .padding(.trailing, t.isInstrument ? 0 : t.sp12)
@@ -246,11 +253,14 @@ public struct ListRow<Trailing: View>: View {
         .contentShape(RoundedRectangle(cornerRadius: t.radiusRow))
         .onHover { hovering = $0 }
         .deskAnimation(hovering)
-        .onTapGesture { action?() }
-        .accessibilityAction { action?() }
+        .onTapGesture {
+            guard let action else { return }
+            action()
+            openRow?.id = me
+        }
         .deskAnimation(selected)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .button(action, selected: selected)
     }
 
     @ViewBuilder private var plate: some View {
@@ -288,9 +298,20 @@ public struct ListRow<Trailing: View>: View {
     }
 }
 
+private extension View {
+    /// For VoiceOver, a row that opens something is a button; one that only says something is text.
+    @ViewBuilder func button(_ action: (() -> Void)?, selected: Bool) -> some View {
+        if let action {
+            accessibilityAction(.default, action).accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        } else {
+            self
+        }
+    }
+}
+
 public extension ListRow where Trailing == EmptyView {
-    init(leading: RowLeading, title: String, subtitle: String? = nil, selected: Bool = false, done: Bool = false, action: (() -> Void)? = nil) {
-        self.init(leading: leading, title: title, subtitle: subtitle, selected: selected, done: done, action: action) { _ in EmptyView() }
+    init(leading: RowLeading, title: String, subtitle: String? = nil, selected: Bool = false, lit: Bool = false, done: Bool = false, action: (() -> Void)? = nil) {
+        self.init(leading: leading, title: title, subtitle: subtitle, selected: selected, lit: lit, done: done, action: action) { _ in EmptyView() }
     }
 }
 

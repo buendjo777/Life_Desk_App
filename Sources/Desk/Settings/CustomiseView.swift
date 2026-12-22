@@ -23,8 +23,10 @@ struct CustomiseView: View {
                     tabs
                     sections
                 }
-                .padding(.bottom, t.sp12)
+                .padding(.bottom, t.sp32)
             }
+            // The list fades out at its foot, so that it is seen to go on.
+            .mask { VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: t.sp32) } }
             HStack(spacing: t.sp8) {
                 Button("Reset layout") { store.prefs.resetLayout() }.buttonStyle(.deskSecondary)
                 Spacer()
@@ -168,9 +170,6 @@ struct CustomiseView: View {
                 .toggleStyle(PlateSwitch()).labelsHidden()
                 .accessibilityLabel(title)
         }
-        .padding(.horizontal, t.sp12)
-        .padding(.vertical, t.sp8)
-        .background(t.surface, in: RoundedRectangle(cornerRadius: t.radiusNav))
     }
 
     private func mover(_ symbol: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {

@@ -132,20 +132,6 @@ final class ClickTests: XCTestCase {
         XCTAssertTrue(store.inspectorOpen)
     }
 
-    /// The inspector grows out of the click, and slides in from the side when a key opened it.
-    func testTheInspectorKnowsWhereTheClickWas() throws {
-        let store = Store(), point = NSPoint(x: 857, y: 205)
-        let click = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseUp, location: point, modifierFlags: [], timestamp: 0, windowNumber: 0,
-                                                     context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
-        store.open(.row("email-1"), by: click)
-        XCTAssertTrue(store.inspectorOpen)
-        XCTAssertEqual(store.openedFrom, point)
-        let key = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
-                                                 characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36))
-        store.open(.row("email-1"), by: key)
-        XCTAssertNil(store.openedFrom)
-    }
-
     func testClickingATabWordSwitchesTab() {
         let store = Store()
         let window = makeWindow(store)
@@ -220,7 +206,7 @@ final class ClickTests: XCTestCase {
         store.tab = .tutoring
         let window = makeWindow(store)
         defer { window.close() }
-        store.open(.student("AB"), by: nil)
+        store.open(.student("AB"))
         settle()
         let parent = try XCTUnwrap(fields(in: window.contentView).first { $0.stringValue == "Marta" }, "the Parent field")
         XCTAssertTrue(window.makeFirstResponder(parent))
@@ -229,7 +215,7 @@ final class ClickTests: XCTestCase {
         editor.selectAll(nil)
         editor.insertText("Marta Ruiz", replacementRange: editor.selectedRange())
         settle()
-        store.open(.student("CD"), by: nil)
+        store.open(.student("CD"))
         settle()
         XCTAssertEqual(store.data.tutoring.contacts["AB"]?.parent, "Marta Ruiz")
         XCTAssertEqual(store.data.tutoring.contacts["CD"]?.parent, "Javier")

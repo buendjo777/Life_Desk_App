@@ -647,7 +647,7 @@ final class SafeEditTests: XCTestCase {
         try FileManager.default.copyItem(at: DemoVault.url, to: vault)
         let store = Store()
         store.dismiss(try XCTUnwrap(store.d.toConfirm.first))
-        store.open(.row("email-1"), by: nil)
+        store.open(.row("email-1"))
         store.query = "corvid"
         let decisions = try Data(contentsOf: vault.appendingPathComponent(VaultData.decisionsFile))
         store.prefs.vaultPath = vault.path
