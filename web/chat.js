@@ -94,16 +94,18 @@
     }
     busy = false; type();
     if (answer) { told.push({ role: "assistant", content: answer }); say(answer, { fresh: true }); nod(); }
-    else { told.pop(); say(OFF, { extra: el("button", { class: "tab", type: "button", text: "Try again", onclick: (e) => { e.currentTarget.parentNode.remove(); mine.remove(); ask(asked); } }) }); }
+    else { told.pop(); const off = say(OFF, { extra: el("button", { class: "tab", type: "button", text: "Try again", onclick: (e) => { if (busy) return; e.currentTarget.parentNode.remove(); off.remove(); mine.remove(); ask(asked); } }) }); }
     keep();
   }
+  let sorry = null;
   async function show(open) {
     if (dock.classList.contains("open") === open) return;
     dock.classList.toggle("open", open);
     if (!open) { box.blur(); return; }
     if (hello) return;
     hello = {}; nod();
-    try { hello = await (await fetch(at + "/hello")).json(); } catch { hello = null; say(OFF); return; }
+    try { hello = await (await fetch(at + "/hello")).json(); } catch { hello = null; if (!told.length) sorry ??= say(OFF); return; }
+    sorry?.remove(); sorry = null;
     notice.textContent = hello.notice;
     const spoken = new Set(told.map((m) => m.content));
     more.append(...hello.chips.filter((chip) => !spoken.has(chip.q)).map((chip) => el("button", { type: "button", text: chip.q, onclick: (e) => { if (!busy) { e.currentTarget.remove(); ask(chip.q, chip.a); } } })));

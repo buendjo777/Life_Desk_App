@@ -18,9 +18,12 @@ createServer(async (request, response) => {
   if (path === "/ask") {
     let body = ""; for await (const part of request) body += part;
     if (/fail/.test(JSON.parse(body).messages.at(-1).content)) return response.writeHead(500).end();
+    const said = { text: "This is a pretend answer, so you can see how one arrives. The Thesis chapter has the details, and the button below goes there." };
+    // Like the real one: lines of JSON for a page that asks for them, one piece for a page that does not.
+    if (!/ndjson/.test(request.headers.accept ?? "")) { await pause(2400); return response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(said)); }
     response.writeHead(200, { "Content-Type": "application/x-ndjson" });
     response.write('{"doing":"writing"}\n'); await pause(1800); response.write('{"doing":"checking"}\n'); await pause(1600);
-    return response.end(JSON.stringify({ text: "This is a pretend answer, so you can see how one arrives. The Thesis chapter has the details, and the button below goes there." }) + "\n");
+    return response.end(JSON.stringify(said) + "\n");
   }
   try {
     if (path === "/data.js") {
