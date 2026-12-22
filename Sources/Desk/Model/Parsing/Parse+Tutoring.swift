@@ -42,16 +42,16 @@ extension Parse {
 
     /// `contacts.json` as Desk and the import write it.
     static func contactsJSON(_ contacts: [String: TutoringContact]) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        return ((try? encoder.encode(contacts)).map { String(decoding: $0, as: UTF8.self) } ?? "{}") + "\n"
+        prettyJSON(contacts)
     }
 
     /// Changes a student's level, subject or payment method in `students.md`, keeping the rate and every other row.
     static func updateStudentRow(_ text: String, initials: String, level: String? = nil, subject: String? = nil, paysBy: String? = nil) -> String? {
         var lines = splitLines(text)
-        guard let index = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("| \(initials) |") }) else { return nil }
-        let cells = lines[index].split(separator: "|", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+        // By its cell, not its spacing: Obsidian pads the columns of a table when it is edited there.
+        func cells(_ line: String) -> [String] { line.split(separator: "|", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) } }
+        guard let index = lines.firstIndex(where: { cells($0).dropFirst().first == initials }) else { return nil }
+        let cells = cells(lines[index])
         guard cells.count >= 7 else { return nil }
         func clean(_ value: String) -> String { value.replacingOccurrences(of: "|", with: "/").trimmingCharacters(in: .whitespacesAndNewlines) }
         let row = [cells[1], level.map(clean) ?? cells[2], subject.map(clean) ?? cells[3], cells[4], paysBy.map(clean) ?? cells[5]]

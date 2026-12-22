@@ -483,4 +483,37 @@ final class ParserTests: XCTestCase {
         XCTAssertEqual(data.hint(VaultData.settingsFile), "desk/settings.json could not be read.")
         XCTAssertEqual(data.hint(VaultData.boardFile), "internships/board.json could not be read.")
     }
+
+    // MARK: Ticks and edits that must not go astray
+
+    func testATickNeedsTheWholeTitle() {
+        let text = "- [ ] Sheet 10\n- [ ] Sheet 1\n- [ ] Send the form 📅 2026-11-12 ⏫\n- [ ] June 2025 — 2026-11-08 — 6.5/10"
+        // The file changed underneath: line 0 is now "Sheet 10", and "Sheet 1" is found where it went.
+        XCTAssertEqual(Parse.toggleCheckbox(in: text, line: 0, expecting: "Sheet 1").map { Parse.splitLines($0)[0...1].joined(separator: "|") }, "- [ ] Sheet 10|- [x] Sheet 1")
+        XCTAssertNil(Parse.toggleCheckbox(in: "- [ ] Sheet 10", line: 0, expecting: "Sheet 1"))
+        // What Desk shows apart from the title does not get in the way.
+        let task = Parse.tasks(text, DeskCalendar(timeZone: "Europe/Madrid"))[2]
+        XCTAssertEqual(task.title, "Send the form ⏫")
+        XCTAssertEqual(Parse.toggleCheckbox(in: text, line: 2, expecting: task.title)?.contains("- [x] Send the form 📅 2026-11-12 ⏫"), true)
+        XCTAssertEqual(Parse.toggleCheckbox(in: text, line: 3, expecting: "June 2025")?.contains("- [x] June 2025"), true)
+    }
+
+    func testAnUnreadableFileIsNotAnEmptyOne() {
+        let cal = DeskCalendar(timeZone: "Europe/Madrid")
+        XCTAssertEqual(Parse.editable(Double.self, " \n", cal), [:])
+        XCTAssertEqual(Parse.editable(Double.self, #"{"food": 100}"#, cal), ["food": 100])
+        XCTAssertNil(Parse.editable(Double.self, #"{"food": 100,,}"#, cal))
+    }
+
+    func testAStudentRowIsFoundInAPaddedTable() throws {
+        let table = "| Initials | Level | Subject | Rate (€/h) | Pays by |\n|---|---|---|---|---|\n|  AB     | 2º Bach |         | 25         | Bizum   |\n"
+        XCTAssertTrue(try XCTUnwrap(Parse.updateStudentRow(table, initials: "AB", subject: "Maths")).contains("| Maths |"))
+    }
+
+    func testAStatusIsSetInItsOwnList() throws {
+        let text = "{\n  \"openings\": [\n    {\n      \"id\": \"1\",\n      \"status\": \"Not started\"\n    }\n  ],\n  \"targets\": [\n    {\n      \"id\": \"1\",\n      \"status\": \"Watching\"\n    }\n  ]\n}"
+        let changed = try XCTUnwrap(Parse.setBoardStatus(text, id: "1", status: "Applied", in: "targets"))
+        XCTAssertTrue(changed.contains("\"status\": \"Not started\""), "the opening with the same id keeps its status")
+        XCTAssertFalse(changed.contains("Watching"))
+    }
 }

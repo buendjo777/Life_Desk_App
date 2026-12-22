@@ -77,6 +77,12 @@ enum Parse {
         json([Lossy<T>].self, text, cal)?.compactMap(\.value)
     }
 
+    /// A small JSON object Desk changes in place. Empty text is an empty object; text that does not parse is `nil`, so an
+    /// edit never replaces a file it could not read.
+    static func editable<T: Decodable>(_ type: T.Type, _ text: String, _ cal: DeskCalendar) -> [String: T]? {
+        text.allSatisfy(\.isWhitespace) ? [:] : json([String: T].self, text, cal)
+    }
+
     /// JSON Lines: one object per line; blank and bad lines are skipped.
     static func lines<T: Decodable>(_ type: T.Type, _ text: String, _ cal: DeskCalendar) -> [T] {
         text.split(whereSeparator: \.isNewline).compactMap { json(type, String($0), cal) }
@@ -146,7 +152,7 @@ enum Parse {
         var line = wanted
         if let title {
             func matches(_ index: Int) -> Bool {
-                lines.indices.contains(index) && checkbox(lines[index])?.title.hasPrefix(title) == true
+                lines.indices.contains(index) && checkbox(lines[index]).map { names($0.title, title) } == true
             }
             if !matches(line) {
                 let found = lines.indices.filter(matches)
@@ -159,6 +165,21 @@ enum Parse {
         let mark = lines[line].index(after: open)
         lines[line].replaceSubrange(mark...mark, with: box.done ? " " : "x")
         return lines.joined(separator: "\n")
+    }
+
+    /// Whether a checkbox's text is the item Desk shows as `title`: the whole text, or the text without what Desk shows
+    /// apart (a task's due date, a paper's date and score). Exact, so "Sheet 1" is never taken for "Sheet 10".
+    private static func names(_ text: String, _ title: String) -> Bool {
+        text == title || splitDue(text).title == title
+            || text.components(separatedBy: " — ")[0].trimmingCharacters(in: .whitespaces) == title
+    }
+
+    /// "Send the form 📅 2026-11-12 ⏫" → ("Send the form ⏫", "2026-11-12").
+    static func splitDue(_ text: String) -> (title: String, due: String?) {
+        guard text.contains("📅"), let match = text.firstMatch(of: /\s*📅\s*(\d{4}-\d{2}-\d{2})/) else { return (text, nil) }
+        var title = text
+        title.removeSubrange(match.range)
+        return (title.trimmingCharacters(in: .whitespaces), String(match.1))
     }
 
     /// A pipe table as rows keyed by the header cells.

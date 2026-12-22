@@ -5,13 +5,8 @@ extension Parse {
     /// `TASKS.md`: checkboxes under `##` sections, due dates as `📅 YYYY-MM-DD`.
     static func tasks(_ text: String, _ cal: DeskCalendar) -> [TaskItem] {
         checks(splitLines(text)).map { section, check in
-            var title = check.title
-            var due: Date?
-            if let match = title.firstMatch(of: /\s*📅\s*(\d{4}-\d{2}-\d{2})/) {
-                due = day(String(match.1), cal)
-                title.removeSubrange(match.range)
-            }
-            return TaskItem(title: title.trimmingCharacters(in: .whitespaces), section: section, done: check.done, due: due, line: check.line)
+            let (title, due) = splitDue(check.title)
+            return TaskItem(title: title, section: section, done: check.done, due: day(due, cal), line: check.line)
         }
     }
 
