@@ -40,6 +40,13 @@ Cloudflare Web Analytics: free, no card. To turn it on, Jose does this once:
 
 It counts only on the live address, never in the Mac app. Ad blockers stop it, so the real number of visits is higher.
 
+### The chat: known issues
+- **One free allowance a day.** Visitors and `scripts/chat.sh try` share Cloudflare's 10,000 neurons, about 60 answers. A long test switches the chat off for everyone until the next day: check the page with `try no-ai`, and the live chat with a handful of questions.
+- **The allowance can come back late.** Cloudflare says it resets at 00:00 UTC. On 15 Dec it still refused at 01:25 UTC (error 4006 in `wrangler tail`) and answered again at 07:55 UTC. If the chat says it is full after midnight, wait: the code is not the cause.
+- **American spelling.** One reply said "prioritize" (15 Dec). Nothing tells the model to write British English.
+- **Details can drop out.** The model shortens the notes. Asked how Jose prioritises, it gave the method but not his first talk in Spanish, which no live answer has mentioned yet.
+- **One reply never arrived** (15 Dec, question 46). The test waited 60 seconds and got nothing, yet the answer was saved. Cause not found; not seen on the page.
+
 ## Ask the story
 The button at the top right takes a job ad or a question, in English, Spanish or German. For each thing it asks, the answer shows the line of the story that has it, the closest line, or "Not in the story".
 
@@ -62,11 +69,17 @@ Every chapter, light and dark, at 1440 × 900.
 | Sizes and type only this app uses | `Sources/AboutJose/StoryTheme.swift` |
 | Colours, glass, motion, backdrop (shared with Desk) | `Sources/DeskKit/` |
 | The web page | `web/index.html` (layout and behaviour) and `web/intro.html` (the intro, shared with the app), built into `docs/` |
-| The website's chat, "Ask me" | `chat/` (the part that answers, on Cloudflare's free plan), run with `scripts/chat.sh`. On since 14 Dec 2026, only at the live address. After changing the answers: `scripts/chat.sh live`. It keeps every question for 90 days, and `scripts/chat-questions.py` copies them to the vault each morning, to `Career/Website questions.md` |
+| The website's chat, "Ask my AI" | `chat/` (the part that answers, on Cloudflare's free plan), run with `scripts/chat.sh`. On since 14 Dec 2026, only at the live address. After changing the answers: `scripts/chat.sh live`. It keeps every question for 90 days, and `scripts/chat-questions.py` copies them to the vault each morning, to `Career/Website questions.md` |
 | Tests | `Tests/AboutJoseTests/` |
 
 ## Rules it keeps
 - Nothing invented: every fact comes from Jose's own notes. The ECG trace is drawn by the app and says so.
 - No grade average, no student names, no earnings. Invented ones look real, so Desk's Tutoring and History tabs stay closed in the demo.
 - No third-party packages, no network calls: links open in the browser, https only.
-- One exception, on the website only: "Ask me" sends what a visitor types to `chat/` (DECISIONS 146 and 158). The visitor counter would be the second one, also only on the website. The Mac app stays offline.
+- One exception, on the website only: "Ask my AI" sends what a visitor types to `chat/` (DECISIONS 146 and 158). The visitor counter would be the second one, also only on the website. The Mac app stays offline.
+
+## Left to do
+- **Answers waiting on Jose:** the vault's `Chat answers.md` and `Chat strategy.md` list them. After changing any answer: `scripts/chat.sh live`.
+- **Visitor counter:** step 1 above needs Jose signed in to Cloudflare in a browser. Wrangler's sign-in on this Mac does not cover Web Analytics.
+- **Content polish, left for later (Jose, 4 Dec):** the thesis note says about 86%, its chart 0.854 for real data only, and the chart's caption an earlier run at 0.866.
+- **Not for now (Jose, 4 Dec):** a downloadable About Jose app.
