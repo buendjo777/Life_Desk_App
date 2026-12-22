@@ -50,8 +50,6 @@ public struct Theme {
     /// The flat colour under the backdrop, and behind sheets.
     public var canvas: Color { by(pick(c.fieldLight[0], c.field[0]), pick(palette.sheet.light, palette.sheet.dark)) }
     public var panel: Color { by(Color(hex: isDark ? c.field[0] : c.deep).opacity(solid ? 1 : isDark ? panelGlassDark : panelGlassLight), floating) }
-    /// The slim sidebar while it is open over the page: nearly solid, so the text behind does not show through.
-    public var panelOpen: Color { Color(hex: isDark ? c.field[0] : c.deep).opacity(solid ? 1 : sidebarOpenGlass) }
     /// The main button: a white pill on the dark field, a dark one on the light field.
     public var primary: Color { ink }
     public var onPrimary: Color { by(pick(0xFFFFFF, c.field[0]), canvas) }
@@ -104,8 +102,6 @@ public struct Theme {
     public var alert: Color { signal(c.alert) }
     /// Behind white text (the banner), in both modes: the dark mode's own red is too light for that.
     public var alertFill: Color { Color(hex: c.alert.1) }
-    /// Caution on the sidebar, which is dark in both modes.
-    public var panelCaution: Color { by(Color(hex: c.caution.0), caution) }
     /// The sidebar and the round buttons get a hairline border.
     public var panelBorder: Color { isDark ? line : .clear }
     /// The window's traffic lights, drawn only in offscreen snapshots.
@@ -235,12 +231,8 @@ public struct Theme {
     public var pastOpacity: Double { by(0.6, 0.5) }
     public let captionOpacity = 0.72
     public let outOfMonthOpacity = 0.32
-    public let navIdleOpacity = 0.74
-    public let navSelectedFill = 0.07
-    public let panelBoxFill = 0.05
     public let onAccentWash = 0.12
     public let onAccentBlock = 0.82
-    public let onAccentTrack = 0.35
     /// How far a one-line label may shrink before it truncates (Comfortable density).
     public let tightScale = 0.8
 
@@ -251,13 +243,15 @@ public struct Theme {
     public var section: TextStyle { by(.init(size: 20, weight: .semibold, tracking: -0.2), .init(size: 16, weight: .semibold, tracking: -0.1)) }
     public var brand: TextStyle { by(.init(size: 24, weight: .semibold, tracking: -0.6), .init(size: 24, weight: .semibold, tracking: -0.6, width: .expanded)) }
     public var cardTitle: TextStyle { by(.init(size: 17, weight: .semibold), .init(size: 14, weight: .semibold)) }
-    public var figure: TextStyle { by(.init(size: 26, weight: .bold, tracking: -0.4, monoDigits: true), .init(size: 27, weight: .semibold, tracking: -0.8, monoDigits: true, width: .expanded)) }
+    public var figure: TextStyle { by(.init(size: 26, weight: .bold, tracking: -0.4, monoDigits: true), .init(size: 27, weight: .semibold, tracking: -0.8, width: .expanded)) }
     public var figureUnit: TextStyle { by(.init(size: 15, weight: .semibold), .init(size: 14, weight: .medium)) }
-    public var bigFigure: TextStyle { by(.init(size: 44, weight: .bold, tracking: -1, monoDigits: true), .init(size: 46, weight: .semibold, tracking: -2, monoDigits: true, width: .expanded)) }
+    public var bigFigure: TextStyle { by(.init(size: 44, weight: .bold, tracking: -1, monoDigits: true), .init(size: 46, weight: .semibold, tracking: -1.6, width: .expanded)) }
     /// The figure of a spec-sheet line, and the gauge's clock.
-    public var readout: TextStyle { .init(size: 21, weight: .semibold, tracking: -0.7, monoDigits: true, width: .expanded) }
+    public var readout: TextStyle { .init(size: 21, weight: .semibold, tracking: -0.5, width: .expanded) }
+    /// What is typed in the search panel.
+    public var searchField: TextStyle { .init(size: 19, weight: .medium, tracking: -0.2) }
     /// The number at the end of a row.
-    public var rowFigure: TextStyle { by(bodyStrong, .init(size: 16, weight: .semibold, tracking: -0.4, monoDigits: true, width: .expanded)) }
+    public var rowFigure: TextStyle { by(bodyStrong, .init(size: 16, weight: .semibold, tracking: -0.3, width: .expanded)) }
     public var body: TextStyle { .init(size: 14, weight: .regular) }
     public var bodyStrong: TextStyle { .init(size: 14, weight: .semibold) }
     public var rowTitle: TextStyle { by(.init(size: 13.5, weight: .semibold), .init(size: 14, weight: .medium)) }
@@ -271,7 +265,6 @@ public struct Theme {
     public var mono: TextStyle { .init(size: 12, weight: .regular, monospaced: true) }
     public var symbol: CGFloat { 15 }
     public var symbolSmall: CGFloat { 12 }
-    public var symbolLarge: CGFloat { 18 }
 
     // MARK: Spacing (8-point grid; Comfortable multiplies by 1.25)
 
@@ -292,7 +285,6 @@ public struct Theme {
     public var financeLabel: CGFloat { scaled(104) }
     public var financeAmount: CGFloat { scaled(72) }
     public var financeChange: CGFloat { scaled(56) }
-    public var insightHeight: CGFloat { scaled(80) }
     public var dayCell: CGFloat { scaled(40) }
 
     // MARK: Radii
@@ -303,7 +295,6 @@ public struct Theme {
     public var radiusEvent: CGFloat { by(15, 10) }
     public var radiusNav: CGFloat { by(12, 8) }
     public let radiusSmall: CGFloat = 6
-    public let radiusBar: CGFloat = 3
 
     // Feedback: one turn of a working button, how long a "done" stays, and how small the inspector starts.
     public let turn = 0.9
@@ -319,27 +310,9 @@ public struct Theme {
     public let designSize = CGSize(width: 1440, height: 900)
     /// Desk's smallest window: fits a 13-inch screen with the Dock showing. Columns and the sidebar scroll below their full height.
     public let minWindow = CGSize(width: 1100, height: 600)
-    public let sidebarWidth: CGFloat = 232
-    /// The slim sidebar: icons only, until the pointer is over it.
-    public let sidebarSlim: CGFloat = 76
-    public let sidebarOpenGlass = 0.94
-    public let sidebarDamping = 0.86
-    public let sidebarInset: CGFloat = 12
     public let railWidth: CGFloat = 336
-    public let columnGap: CGFloat = 24
     public let navRow: CGFloat = 36
-    /// Fixed in both densities: the sidebar keeps its width, so its insets do not scale.
-    public let navGap: CGFloat = 12
-    public let navIcon: CGFloat = 20
-    public let sidebarPadding: CGFloat = 12
-    /// The slim rail's inner width: an icon cell, and exactly the span of the three traffic lights.
-    public var navCell: CGFloat { sidebarSlim - 2 * sidebarPadding }
-    public let navBar: CGFloat = 3
-    public var searchHeight: CGFloat { by(46, 32) }
-    /// The search field never gets narrower than this; its scopes fold into a menu first.
-    public let searchField: CGFloat = 150
     public var iconButton: CGFloat { by(44, 32) }
-    public var statusChip: CGFloat { by(36, 32) }
     public var badge: CGFloat { by(34, 28) }
     public var badgeSmall: CGFloat { by(30, 24) }
     public let dot: CGFloat = 7
@@ -353,12 +326,8 @@ public struct Theme {
     public let hairline: CGFloat = 1
     public let stroke: CGFloat = 2
     public var runwayDot: CGFloat { by(12, 9) }
-    public let stripBar: CGFloat = 18
     public var streakCell: CGFloat { by(34, 28) }
-    public let donut: CGFloat = 132
-    public var donutLine: CGFloat { by(22, 10) }
     public let ring: CGFloat = 104
-    public var ringLine: CGFloat { by(12, 6) }
     public let chartHeight: CGFloat = 150
     public var boardCardMin: CGFloat { by(96, 76) }
     public let lightSize: CGFloat = 12
@@ -432,7 +401,6 @@ public struct Theme {
     public let liftRise: CGFloat = 2
     public let liftResponse = 0.3
     public let liftDamping = 0.8
-    /// The shape inside a stat card drifts this far towards the pointer.
     /// Sections fade up one after another when a tab opens.
     public let entranceRise: CGFloat = 12
     public let entrance = 0.36
@@ -448,9 +416,6 @@ public struct Theme {
     /// The backdrop: frames per second, and how fast the colours drift.
     public let backdropFPS = 20.0
     public let drift = 1.0
-    public let driftUrgent = 1.7
-    /// The tide a snapshot is drawn with (the demo has no ticks made "today").
-    public let showcaseTide = 0.6
     public let tideSettle = 1.4
 
     // MARK: Timing

@@ -89,6 +89,8 @@ final class Store {
     var query = ""
     var searchScope = Derived.SearchScope.all
     var showSearch = false
+    /// Counts ⌘F: each one puts the cursor in the search field, also when the panel is already open.
+    private(set) var searchAsked = 0
     /// The part of the gauge, or its row, that the pointer is on: both light up.
     var pointed: String?
     /// The needle has made its opening sweep.
@@ -330,7 +332,12 @@ final class Store {
         inspectorOpen = true
     }
 
-    /// The sidebar's tabs: those switched on, and Health only once it has data.
+    func search() {
+        showSearch = true
+        searchAsked += 1
+    }
+
+    /// The bar's tabs: those switched on, and Health and Finance only once they have data.
     var visibleTabs: [Tab] { Tab.sidebar.filter { prefs.shows($0) && ($0 != .health || d.hasHealthData) && ($0 != .finance || d.hasFinanceData) } }
 
     /// Customise → Tabs. Switching off the tab on screen goes back to Today.

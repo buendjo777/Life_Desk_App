@@ -57,7 +57,7 @@ struct DeskCommands: Commands {
             Button("Customise…") { store.showCustomise.toggle() }.keyboardShortcut("k", modifiers: .command)
             Divider()
             Button("Sync Now") { store.syncNow() }.keyboardShortcut("r", modifiers: .command)
-            Button("Find") { store.showSearch = true }.keyboardShortcut("f", modifiers: .command)
+            Button("Find") { store.search() }.keyboardShortcut("f", modifiers: .command)
             Divider()
         }
         CommandMenu("Go") {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The bar across the top of the window: the lights, the tabs over the gauge, then the last run and four buttons.
+/// The bar across the top of the window: the lights, the tabs over the gauge, then the last run and three buttons.
 struct TopBar: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -46,17 +46,17 @@ private struct BarLayout: Layout {
     }
 }
 
-/// The last run, then search, sync, Run now and Customise.
+/// The last run, then search, sync and Customise.
 private struct BarTools: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     @State private var synced = false
 
     var body: some View {
-        // In a narrow window the last run is only its lamp.
+        // In a narrow window the last run is only its time.
         ViewThatFits(in: .horizontal) {
-            tools(time: true)
-            tools(time: false)
+            tools(short: false)
+            tools(short: true)
         }
         .task(id: store.syncing) {
             // Finished without a problem: a tick for a moment. A failure shows the banner instead.
@@ -67,40 +67,36 @@ private struct BarTools: View {
         }
     }
 
-    private func tools(time: Bool) -> some View {
-        let page = Links.web(store.data.settings.links.runNow)
-        return HStack(spacing: 0) {
+    private func tools(short: Bool) -> some View {
+        HStack(spacing: 0) {
             if store.mode == .demo {
                 Text(verbatim: "Demo").style(\.smallStrong, \.inkMuted).padding(.trailing, t.sp10).help("Invented data. Nothing is written to disk.")
             }
-            RunLamp(time: time).padding(.trailing, t.sp6)
-            IconButton(symbol: "magnifyingglass", label: "Search (⌘F)") { store.showSearch = true }
+            RunLamp(short: short).padding(.trailing, t.sp6)
+            IconButton(symbol: "magnifyingglass", label: "Search (⌘F)") { store.search() }
             IconButton(symbol: "arrow.triangle.2.circlepath", label: "Sync now (⌘R)",
                        progress: store.syncing ? .busy : synced ? .done : .idle) { store.syncNow() }
-            // Opens the morning run's page, where it can be started. Without a link it is grey and says what is missing.
-            IconButton(symbol: "play.fill", label: page == nil ? "Run now needs a link: “run_now” in desk/settings.json" : "Open the morning run to start it") { Links.open(page) }
-                .disabled(page == nil)
-                .opacity(page == nil ? t.pastOpacity : 1)
             IconButton(symbol: "slider.horizontal.3", label: "Customise (⌘K)") { store.showCustomise.toggle() }
         }
         .fixedSize()
     }
 }
 
-/// The nightly run as a warning lamp with its time; a click says the rest: the run, the last sync and the vault.
+/// When the nightly run last worked, with a warning lamp only when it is late or was made by hand. A click says the rest
+/// (the run, the last sync, the vault) and offers another run.
 private struct RunLamp: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     @State private var open = false
     @State private var hovering = false
-    let time: Bool
+    let short: Bool
 
     var body: some View {
         let status = store.d.runStatus
         Button { open.toggle() } label: {
             HStack(spacing: t.sp6) {
-                Circle().fill(t.fill(status.level.accent)).frame(width: t.dot, height: t.dot)
-                if time { Text(verbatim: status.lastRunText.map { "Ran \($0)" } ?? "No run yet").style(\.small, hovering ? \.ink : \.inkMuted) }
+                if status.level != .green { Circle().fill(t.fill(status.level.accent)).frame(width: t.dot, height: t.dot) }
+                Text(verbatim: status.lastRunText.map { short ? $0 : "Ran \($0)" } ?? "No run yet").style(\.small, hovering ? \.ink : \.inkMuted)
             }
             .padding(.horizontal, t.sp6)
             .frame(height: t.iconButton)
@@ -109,23 +105,32 @@ private struct RunLamp: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .help(Text(verbatim: "\(status.level.word): \(status.lastRunText.map { "last run \($0)" } ?? "no run yet")"))
-        .accessibilityLabel(Text(verbatim: "Run status \(status.level.word)"))
-        .popover(isPresented: $open, arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: t.sp8) {
-                line("Last run", status.lastRunText.map { "\($0), \(status.level.word)" } ?? "None yet")
-                line("Synced", store.lastSync.map { store.cal.time($0) } ?? "Not yet")
-                line("Vault", store.vaultName)
+        .accessibilityLabel(Text(verbatim: "\(status.lastRunText.map { "Last run \($0)" } ?? "No run yet"), \(status.level.word)"))
+        .popover(isPresented: $open, arrowEdge: .bottom) { details(status).environment(\.theme, t) }
+    }
+
+    private func details(_ status: Derived.RunStatus) -> some View {
+        let page = Links.web(store.data.settings.links.runNow)
+        return VStack(alignment: .leading, spacing: t.sp8) {
+            line("Last run", status.lastRunText.map { "\($0), \(status.level.word)" } ?? "None yet")
+            line("Synced", store.lastSync.map { store.cal.time($0) } ?? "Not yet")
+            line("Vault", store.vaultName)
+            HStack(spacing: t.sp8) {
                 Button("Open System") {
                     open = false
                     store.show(.system)
                 }
-                .buttonStyle(.deskSecondary)
-                .padding(.top, t.sp4)
+                // The run is started on its own page, in the browser.
+                Button("Run again…") { Links.open(page) }.disabled(page == nil).help("Opens the run's page in the browser")
             }
-            .padding(t.sp16)
-            .frame(minWidth: t.inspectorWidth / 2, alignment: .leading)
-            .environment(\.theme, t)
+            .buttonStyle(.deskSecondary)
+            .padding(.top, t.sp4)
+            if page == nil {
+                Text(verbatim: "“Run again” needs a link: run_now in desk/settings.json.").style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .padding(t.sp16)
+        .frame(width: t.inspectorWidth * 0.7, alignment: .leading)
     }
 
     private func line(_ title: String, _ value: String) -> some View {
@@ -157,7 +162,7 @@ struct SearchPanel: View {
 
     var body: some View {
         @Bindable var store = store
-        let hits = Array(store.hits.prefix(t.listRows + 2))
+        let all = store.hits, hits = Array(all.prefix(t.listRows + 2))
         ZStack(alignment: .top) {
             // The page steps back while the panel is open; a click on it closes the panel.
             t.canvas.opacity(t.captionOpacity).contentShape(Rectangle()).onTapGesture(perform: close).accessibilityHidden(true)
@@ -168,14 +173,20 @@ struct SearchPanel: View {
                 }
                 CountedTabs(items: Derived.SearchScope.allCases.map { .init(id: $0, title: $0.rawValue) }, selection: $store.searchScope)
                     .padding(.leading, -t.sp10)
-                if !store.query.isEmpty { results(hits) }
+                if !store.query.isEmpty { results(hits, more: all.count - hits.count) }
             }
             .padding(t.sp20)
             .frame(width: t.searchPanel, alignment: .leading)
             .raisedPanel(shadow: true)
             .padding(.top, t.barHeight + t.margin)
         }
-        .onAppear { focused = true }
+        .task(id: store.searchAsked) {
+            // SwiftUI now and then drops the request while the page behind is still redrawing: ask until the field has it.
+            for _ in 0..<20 where !focused {
+                focused = true
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
         .onDisappear { store.returnKeys() }
         .onChange(of: store.query) { chosen = 0 }
         .onChange(of: store.searchScope) { chosen = 0 }
@@ -198,11 +209,11 @@ struct SearchPanel: View {
         @Bindable var store = store
         let placeholder = "Tasks, emails, projects, people, payments"
         if store.isSnapshot {
-            Text(verbatim: store.query.isEmpty ? placeholder : store.query).font(t.readout.font).foregroundStyle(store.query.isEmpty ? t.inkMuted : t.ink).lineLimit(1)
+            Text(verbatim: store.query.isEmpty ? placeholder : store.query).font(t.searchField.font).foregroundStyle(store.query.isEmpty ? t.inkMuted : t.ink).lineLimit(1)
         } else {
             TextField(placeholder, text: $store.query)
                 .textFieldStyle(.plain)
-                .font(t.readout.font)
+                .font(t.searchField.font)
                 .foregroundStyle(t.ink)
                 .focused($focused)
                 .onKeyPress(.downArrow) { move(1, in: hits) }
@@ -218,7 +229,7 @@ struct SearchPanel: View {
         store.showSearch = false
     }
 
-    private func results(_ hits: [Derived.SearchHit]) -> some View {
+    private func results(_ hits: [Derived.SearchHit], more: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if hits.isEmpty { EmptyState(line: "Nothing matches “\(store.query)”.") }
             ForEach(Array(hits.enumerated()), id: \.element.id) { index, hit in
@@ -226,6 +237,7 @@ struct SearchPanel: View {
                     Text(verbatim: hit.kind).style(\.small, selected ? \.onSelection : \.inkMuted)
                 }
             }
+            if more > 0 { Text(verbatim: "+ \(more) more: keep typing").style(\.small, \.inkMuted).block() }
         }
         .padding(.horizontal, t.sp2)
     }
