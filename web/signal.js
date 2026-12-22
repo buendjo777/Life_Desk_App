@@ -174,7 +174,14 @@ AJ.signal = (() => {
     const now = { kind: "", stage: 2, filters: new Set(), controller: true, since: 0, before: null };
     // Each channel gives the height of the line at a moment, from -1 to 1.
     const read = (kind, stage, filters) => kind === "ultrasound" ? (t) => stage === 3 ? ultrasound(3, t) * 1.3 - 0.55 : ultrasound(stage, t) * 0.85 : kind === "biosignal" ? (t) => biosignal(filters, t) * 0.8
-      : (t, ago) => { const i = past.length - 1 - ago * 60, k = Math.floor(i); return k < 0 ? 0 : (past[k] + ((past[k + 1] ?? past[k]) - past[k]) * (i - k)) * 0.72; };
+      : (t, ago) => {
+        // The tilt as it was that long ago, from what was written down each frame.
+        const when = model.clock - ago; let low = 0, high = past.length - 1;
+        if (high < 0 || when <= past[0][0]) return 0;
+        while (high - low > 1) { const mid = (low + high) >> 1; if (past[mid][0] <= when) low = mid; else high = mid; }
+        const [t0, a] = past[low], [t1, b] = past[high], share = t1 > t0 ? clamp((when - t0) / (t1 - t0)) : 1;
+        return Math.tanh((a + (b - a) * share) * 2.4);
+      };
     let clock = 0, shown = () => 0;
     const wake = loop(canvas, (time, dt) => {
       const sheet = fit(canvas);
@@ -183,7 +190,7 @@ AJ.signal = (() => {
       if (still.matches) clock = 2.6; else clock += dt * (now.kind === "balance" ? 1 : 0.62);
       if (now.kind === "balance") {
         model.advance(still.matches ? 0 : time, now.controller, false);
-        now.left = (now.left || 0) + dt; while (now.left > 1 / 60) { now.left -= 1 / 60; past.push(model.tilt); } if (past.length > 420) past.splice(0, past.length - 420);
+        model.clock = (model.clock || 0) + dt; past.push([model.clock, model.tilt]); if (past.length > 900) past.splice(0, 200);
       }
       const turnOver = still.matches ? 1 : smooth(now.since += dt, 0, 0.55), before = now.before, high = h * 0.42;
       const y = (x) => { const ago = (head - x) / per, t = 60 + clock - ago, v = shown(t, ago); return h / 2 - high * clamp(turnOver < 1 && before ? before(t, ago) * (1 - turnOver) + v * turnOver : v, -1.1, 1.1); };

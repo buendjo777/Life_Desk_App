@@ -55,7 +55,7 @@ AJ.desk = (() => {
       fills[i], el("span", { class: "strong", text: d.architecture[i % d.architecture.length].title }), el("span", { class: "small", text: s.text })));
     let spoken = -1;
     const show = () => {
-      const s = shotAt(steps, clock), [x, y, w] = s.camera, wide = stage.clientWidth, high = stage.clientHeight, camera = film(s.camera), down = window.innerWidth <= 820 ? "scaleY(" : "scaleX(";
+      const s = shotAt(steps, clock), [x, y, w] = s.camera, wide = stage.clientWidth, high = stage.clientHeight, camera = film(s.camera);
       const place = (at) => "translate(" + (at[0] - x) / w * wide + "px, " + (at[1] - y) / w * high + "px)";
       for (const layer of hovering ? [front, far] : [front]) layer.forEach((img, i) => {
         const now = files[i] === s.screen, shows = now ? s.dissolve : files[i] === s.before && s.dissolve < 1 ? 1 : 0;
@@ -65,7 +65,7 @@ AJ.desk = (() => {
       tick.style.display = s.tick ? "" : "none"; if (s.tick) tick.style.transform = place(s.tick) + " scale(" + s.tickSize + ")";
       hand.style.opacity = s.pointerShows; ring.style.opacity = s.click > 0 ? 1 - s.click : 0;
       if (s.pointer) { hand.style.transform = place(s.pointer) + (s.click > 0 && s.click < 0.4 ? " scale(.86)" : ""); ring.style.transform = place(steps[s.step].tap) + " scale(" + s.click + ")"; }
-      fills.forEach((fill, i) => { fill.style.transform = down + (i < s.step ? 1 : i === s.step ? s.part : 0) + ")"; });
+      fills.forEach((fill, i) => { fill.style.transform = "scaleY(" + (i < s.step ? 1 : i === s.step ? s.part : 0) + ")"; });
       if (spoken !== s.step) { spoken = s.step; marks.forEach((m, i) => { m.classList.toggle("past", i <= s.step); i === s.step ? m.setAttribute("aria-current", "step") : m.removeAttribute("aria-current"); }); }
     };
     drawDesk = loop(stage, (_, dt) => { if (!hovering && !inDesk && !still.matches) clock += dt; show(); });
@@ -73,7 +73,7 @@ AJ.desk = (() => {
     const refresh = inside(d, stage, () => shotAt(steps, clock));
     look.onChange(() => { if (near) load(front); refresh(); });
     return [
-      el("div", { class: "window-frame" }, stage), el("ol", { class: "night" }, marks.map((m) => el("li", null, m))),
+      el("div", { class: "show" }, el("div", { class: "window-frame" }, stage), el("ol", { class: "night" }, marks.map((m) => el("li", null, m)))),
       el("div", { class: "close-row" }, el("div", { class: "tabs" }, Object.assign(link(d.repoLabel, d.repoUrl), { className: "btn plain" })), el("p", { class: "small muted", text: d.loop + ". " + d.architectureNote + ". " + d.screensNote })),
     ];
   }

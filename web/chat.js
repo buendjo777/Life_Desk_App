@@ -35,7 +35,7 @@
   const type = () => { const room = MOST - box.value.length; send.setAttribute("aria-disabled", String(!box.value.trim() || busy)); left.classList.toggle("on", room < 80); left.textContent = room < 80 ? room + " characters left" : ""; if (box.value && !still.matches) eyes.style.transform = "translate(1.2px, 1.8px)"; };
   box.addEventListener("input", type);
   const form = el("form", { onsubmit: (e) => { e.preventDefault(); const text = box.value.trim(); if (!text) { box.placeholder = "Write a question first"; show(true); box.focus(); } else ask(text); } }, robot, box, send);
-  const dock = el("section", { id: "dock", "aria-label": "Ask my AI", onkeydown: (e) => { if (e.key === "Escape" && dock.classList.contains("open")) { e.stopPropagation(); show(false); } } },
+  const dock = el("div", { id: "dock", role: "region", "aria-label": "Ask my AI", onkeydown: (e) => { if (e.key === "Escape" && dock.classList.contains("open")) { e.stopPropagation(); show(false); } } },
     el("div", { class: "sheet" }, el("div", { class: "inner" }, el("div", { class: "top" }, notice, el("button", { class: "shut", type: "button", "aria-label": "Close", onclick: () => show(false) }, icon("close"))), talk, left)), form);
   document.body.append(dock);
   // A click on the page puts it away; the conversation stays.
@@ -59,7 +59,7 @@
     const chapter = mine || !/chapter|chapitre|cap[ií]tulo|kapitel/i.test(text) ? -1 : chapters.findIndex((name) => new RegExp("\\b" + story[name].rail + "\\b").test(text));
     const buttons = [chapter >= 0 ? el("button", { class: "tab", type: "button", text: "Go to " + story[chapters[chapter]].rail, onclick: () => { show(false); go(chapter); } }) : null, extra].filter(Boolean);
     if (buttons.length) talk.append(el("div", { class: "act" }, buttons));
-    if (more.childElementCount) talk.append(more);
+    if (!mine && more.childElementCount) talk.append(more);
     // A long answer is read from its top.
     down(mine ? null : line);
   }

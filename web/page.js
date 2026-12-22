@@ -58,7 +58,7 @@
           el("div", null, el("div", { class: "epoch" }, shots), el("div", { class: "scrub" }, play, slider, at), el("p", { class: "small muted", text: g.caption }))),
         el("div", { class: "pair" }, el("div", null, el("h3", { text: words.trial }), el("p", { class: "muted", text: t.finding }), el("p", { class: "strong", text: c.baselineTitle }), el("p", { class: "muted", text: c.baseline })),
           el("div", null, el("div", { class: "scores" }, rows), el("div", { class: "legend small" }, [["real", c.real], ["fake", c.synthetic], ["best", words.difference]].map(([k, name]) => el("span", null, el("i", { class: k }), name))), el("p", { class: "small muted", style: "margin-top:12px", text: cnn.detail + " " + c.caption }))),
-        el("div", { class: "verdict" }, t.figures.map((f) => figure(f, "")), el("p", { class: "muted", text: t.transform.caption }), link(t.repoLabel, t.repoUrl)),
+        el("div", { class: "verdict" }, t.figures.map((f) => figure(f, "")), link(t.repoLabel, t.repoUrl)),
       ];
     },
 
@@ -86,7 +86,7 @@
       }
       const small = el("p", { class: "small muted" });
       choose(Math.max(0, c.projects.findIndex((p) => p.kind === "ultrasound")));
-      return [head(c.headline, true), lead(c.note), el("div", { class: "channels" }, buttons), el("div", { class: "scope" }, scope.canvas), el("div", { class: "desk-row" }, controls, say, small), notes];
+      return [head(c.headline, true), lead(c.note), el("div", { class: "channels" }, buttons), el("div", { class: "desk-row" }, controls, say), el("div", { class: "scope" }, scope.canvas), small, notes];
     },
 
     desk() {
@@ -97,7 +97,7 @@
     tutoring() {
       const t = story.tutoring, lesson = el("div", { class: "lesson" });
       signal.circle(lesson, words.circle);
-      return [head(t.headline, true), lesson, el("div", { class: "cols who" }, t.subjects.map((s) => fact(s.name, s.detail)), t.facts.map((f) => fact(f.title, f.detail)))];
+      return [head(t.headline, true), lesson, el("div", { class: "cols who" }, t.facts.map((f) => fact(f.title, f.detail)))];
     },
 
     next() {

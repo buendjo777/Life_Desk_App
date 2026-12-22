@@ -11,7 +11,7 @@
   "page": {
     "filter": { "raw": "Noise", "clean": "Signal", "hint": "Move the filter" },
     "unfold": "Keep scrolling and the trace unfolds.",
-    "terrain": "A real scalogram of this rhythm, from the thesis. Time runs across, frequency into the depth, strength is the height. Drag to turn it.",
+    "terrain": "A real scalogram of this rhythm, from the MIT-BIH AF Database. Time runs across, frequency into the depth, strength is the height. Drag to turn it.",
     "fakes": "Teaching a network to invent heartbeats",
     "trial": "Did the invented ones help?",
     "difference": "Best simple baseline",
