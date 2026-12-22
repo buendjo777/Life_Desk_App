@@ -9,5 +9,5 @@ if (src / "lab.js").exists(): (out / "lab.html").write_text(page("The lab", read
 if (src / "room.js").exists(): (out / "bedroom.html").write_text(page("My room", read("world.css"), view("A bedroom full of sports things and medals"), read("engine.js") + read("place.js") + read("room.js") + "Place(ROOM);"), encoding="utf8")
 if (src / "zoom.js").exists():
     picture = "data:image/jpeg;base64," + base64.b64encode((root / "about/thesis/scalogram-afib.jpg").read_bytes()).decode()
-    (out / "thesis-zoom.html").write_text(page("The thesis", read("zoom.css"), read("zoom.html"), f'window.PICTURE="{picture}";\n' + read("engine.js") + read("zoom.js")), encoding="utf8")
+    (out / "thesis-zoom.html").write_text(page("The thesis", read("zoom.css"), read("zoom.html"), f'window.PICTURE="{picture}";\n' + read("engine.js") + read("ward.js") + read("zoom.js")), encoding="utf8")
 print("built", *sorted(p.name for p in out.glob("*.html")))

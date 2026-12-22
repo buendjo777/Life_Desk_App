@@ -151,7 +151,8 @@ float own(vec2 o){float d=Q.y/(texture(Z,min(u*k+o/F,k-.5/F)).r*2.-1.+Q.x);retur
 vec3 clean(){vec3 M=pick(vec2(0));float m=lum(M),a=lum(pick(vec2(-1,-1))),b=lum(pick(vec2(1,-1))),c=lum(pick(vec2(-1,1))),d=lum(pick(vec2(1,1))),lo=min(m,min(min(a,b),min(c,d))),hi=max(m,max(max(a,b),max(c,d)));vec3 o=M;
  if(hi-lo>max(.012,hi*.08)){vec2 v=vec2(c+d-a-b,a+c-b-d);v=clamp(v/(min(abs(v.x),abs(v.y))+max((a+b+c+d)*.03,.004)),-6.,6.);vec3 A=.5*(pick(v*-.1667)+pick(v*.1667)),B=A*.5+.25*(pick(v*-.5)+pick(v*.5));float l=lum(B);o=l<lo||l>hi?A:B;}
  return o/max(1.-max(o.r,max(o.g,o.b)),.004);}
-void main(){vec3 c=edge>0.?clean():texture(D,at(1.)).rgb;
+vec3 crisp(vec3 c){vec3 C=c/(1.+max(c.r,max(c.g,c.b))),a=pick(vec2(0,-1)),b=pick(vec2(0,1)),e=pick(vec2(1,0)),w=pick(vec2(-1,0)),lo=min(C,min(min(a,b),min(e,w))),hi=max(C,max(max(a,b),max(e,w)));C=clamp(C+(C*4.-a-b-e-w)*.34,mix(lo,C,-.12),mix(hi,C,-.12));C=max(C,0.);return C/max(1.-max(C.r,max(C.g,C.b)),.004);}
+void main(){vec3 c=crisp(edge>0.?clean():texture(D,at(1.)).rgb);
  // Camera focus: only what is at the right distance is sharp.
  if(lens>0.){vec4 b=texture(DF,at(2.));float m=(own(vec2(0))*2.+own(vec2(-1,-1))+own(vec2(1,-1))+own(vec2(-1,1))+own(vec2(1,1)))/6.;c=mix(c,b.rgb,max(m,b.a));}
  if(ao>0.)c*=mix(1.,texture(A,at(2.)).r,ao);
@@ -169,7 +170,7 @@ void main(){vec3 c=edge>0.?clean():texture(D,at(1.)).rgb;
     // W, H: room for the sharpest picture (a multiple of 28, so every smaller copy fits exactly). cw, ch: the page's own pixels.
     let T = null, W = 0, H = 0, cw = 0, ch = 0;
     function size() {
-      const d = Math.min(devicePixelRatio || 1, 1.6); let w = Math.max(2, Math.round(canvas.clientWidth * d)), h = Math.max(2, Math.round(canvas.clientHeight * d)); if (w === cw && h === ch) return; cw = canvas.width = w; ch = canvas.height = h; w = Math.ceil(w / 28) * 28; h = Math.ceil(h / 28) * 28; if (w === W && h === H) return;
+      const d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5.4e6 / Math.max(1, canvas.clientWidth * canvas.clientHeight))); let w = Math.max(2, Math.round(canvas.clientWidth * d)), h = Math.max(2, Math.round(canvas.clientHeight * d)); if (w === cw && h === ch) return; cw = canvas.width = w; ch = canvas.height = h; w = Math.ceil(w / 28) * 28; h = Math.ceil(h / 28) * 28; if (w === W && h === H) return;
       W = w; H = h; if (T) { T.t.forEach((t) => gl.deleteTexture(t)); T.r.forEach((r) => gl.deleteRenderbuffer(r)); T.f.forEach((f) => gl.deleteFramebuffer(f)); }
       const cf = hdr ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], samples = d < 1.45 ? Math.min(4, gl.getParameter(gl.MAX_SAMPLES)) : 0, rb = (f) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, f, w, h); return r; };
       const rc = samples && rb(cf[0]), rd = samples && rb(gl.DEPTH_COMPONENT24), col = texture(w, h, ...cf), dep = texture(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST), at2 = texture(w / 2, h / 2, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), at3 = texture(w / 2, h / 2, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), b = [4, 4, 4, 14, 14].map((s) => { const t = texture(w / s, h / s, ...cf); return { t, s, f: frame([gl.COLOR_ATTACHMENT0, t]) }; });
@@ -185,7 +186,7 @@ void main(){vec3 c=edge>0.?clean():texture(D,at(1.)).rgb;
       gl.bindVertexArray(null);
       return { a, n: s.i.length, many, count: many, fill(data) { gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); this.count = data.length / 8; } };
     }
-    function picture(source, mip) { const t = texture(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); const one = { t, update() { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } } }; one.update(); return one; }
+    function picture(source, mip) { const t = texture(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); const one = { t, update() { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); if (mip) { gl.generateMipmap(gl.TEXTURE_2D); const slant = gl.getExtension("EXT_texture_filter_anisotropic"); if (slant) gl.texParameterf(gl.TEXTURE_2D, slant.TEXTURE_MAX_ANISOTROPY_EXT, 8); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } } }; one.update(); return one; }
     const still = at(), zero4 = [0, 0, 0, 1];
     const drawMesh = (m) => { gl.bindVertexArray(m.a); if (m.many) gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count); else { gl.vertexAttrib4f(5, ...zero4); gl.vertexAttrib4f(6, 1, 1, 1, 1); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); } };
     const bind = (unit, t, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, unit); };

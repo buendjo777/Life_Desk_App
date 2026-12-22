@@ -3,7 +3,8 @@
 (() => {
   const { V, at, mul, mat, lin, Shape, curve, clamp, mix, smooth } = W3, TAU = Math.PI * 2, H = Math.PI / 2;
   const TEXT = [
-    ["People", "It starts with people", "Atrial fibrillation is an irregular heart rhythm. It comes and goes, so it is easy to miss. I set out to teach a computer to spot it.", "23 recordings, one for each figure"],
+    ["People", "It starts with people", "Atrial fibrillation is an irregular heart rhythm. It comes and goes, so it is easy to miss. I set out to teach a computer to spot it.", "23 recordings, one for each lit window"],
+    ["Patient", "One person, one night", "A small recorder listens to the heart for hours while life goes on around it.", ""],
     ["Sensor", "A sensor listens", "Stick a small electrode on the skin and it picks up a voltage about a thousand times weaker than an AA battery.", ""],
     ["Signal", "Ten seconds at a time", "I cut the recordings into 83,150 short clips. On its own, each one is just a wobbly line.", "Lines drawn for this page, not patient data"],
     ["Picture", "Turn the line into a picture", "A music score lets you see a melody. This does the same for a signal: time runs across, pitch runs up, and patterns start to show.", "A real clip from the thesis, with brightness as height"],
@@ -147,13 +148,13 @@
   }
 
   // ---------- The camera: distances shrink by the same share every second, so the dive never seems to stop.
-  const make = [people, sensor, signal, picture, numbers, network, answer], scenes = []; const words = document.getElementById("words"), rail = document.getElementById("rail"), play = document.getElementById("play"), note = play.querySelector("span"), button = play.querySelector("button");
+  const ward = WARD({ world, M, paint, sheet, dust, rnd, still }); const make = [ward.hospital, ward.bedside, sensor, signal, picture, numbers, network, answer], scenes = []; const words = document.getElementById("words"), rail = document.getElementById("rail"), play = document.getElementById("play"), note = play.querySelector("span"), button = play.querySelector("button");
   let pos = 0, goal = 0, last = 0, touched = -1e9, shown = -1, playing = true, dir = 1, look = [0, 0], lookTo = [0, 0], clock = 0, frozen = false, speed = 0; const wrap = (i) => ((i % N) + N) % N;
   const say = (i) => { if (i === shown) return; const first = shown < 0; shown = i; [...rail.children].forEach((b, j) => b.setAttribute("aria-current", j === i)); words.classList.add("off"); setTimeout(() => { if (shown !== i) return; const [h, p, s] = words.children; h.textContent = TEXT[i][1]; p.textContent = TEXT[i][2]; s.textContent = TEXT[i][3]; words.classList.remove("off"); }, first || still.matches ? 0 : 280); };
   const touch = () => { touched = performance.now(); }, go = (i) => { const now = Math.round(goal), d = wrap(i - now); goal = now + (d > N / 2 ? d - N : d); dir = 0; touch(); }, state = (on) => { playing = on; play.dataset.on = String(on); button.setAttribute("aria-label", on ? "Pause" : "Play"); note.textContent = on ? world?.phone ? "Swipe up or down to steer, sideways to look" : "Scroll to steer, drag to look" : "Paused"; };
   TEXT.forEach((x, i) => { const b = document.createElement("button"), s = document.createElement("span"); s.textContent = x[0]; b.type = "button"; b.append(s); b.onclick = () => go(i); rail.append(b); }); button.onclick = () => { state(!playing); touched = playing ? -1e9 : performance.now(); dir = 0; }; state(!still.matches);
   // Slow where there is something to see, fast in between; each stretch has its own pace.
-  const PACE = [1, 1.05, 0.9, 1, 1.1, 0.88, 0.85], rate = (x) => { const f = x - Math.floor(x), s = Math.sin(Math.PI * f) ** 2; return PACE[wrap(Math.floor(x + 0.5))] * (0.036 + 0.33 * s * s + 0.05 * s); };
+  const PACE = [0.95, 1, 1.05, 0.9, 1, 1.1, 0.88, 0.85], rate = (x) => { const f = x - Math.floor(x), s = Math.sin(Math.PI * f) ** 2; return PACE[wrap(Math.floor(x + 0.5))] * (0.036 + 0.33 * s * s + 0.05 * s); };
   function shot(i, q, t) {
     const s = scenes[i], phone = innerWidth < 700, wide = phone ? 1.28 : 1, D = s.dist * wide, p = clamp(q), ratio = s.end / D, dist = D * (q >= 0 ? ratio ** p : 20 ** -q), k = q >= 0 ? (dist - s.end) / (D - s.end) : 1, e = smooth(p), sway = still.matches ? 0 : Math.min(1, dist / D);
     const yaw = mix(s.yaw, s.yaw1, e) + (q < 0 ? q * 0.5 : 0) + Math.sin(t * 0.21 + i) * 0.055 * sway + look[0], pitch = clamp(mix(s.pitch, s.pitch1, e) + Math.sin(t * 0.17 + i * 2) * 0.022 * sway + look[1], -1.3, 1.42), to = V.add(s.goal, V.mul(V.sub(s.to, s.goal), k)), cam = { fov: s.fov * (phone ? 1.12 : 1), to, eye: V.add(to, V.mul([Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], dist)), near: Math.max(0.004, dist * 0.04), far: dist * 3 + 24, focus: dist, lens: s.lens, sx: phone ? 0 : 0.13 * k * smooth(q, -0.55, -0.02), sy: phone ? 0.36 : 0 };
