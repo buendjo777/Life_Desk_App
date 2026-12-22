@@ -45,9 +45,9 @@ final class Store {
     /// Live calendar events, refreshed on sync.
     @ObservationIgnored private var liveEvents: [CalEvent] = []
     @ObservationIgnored private var liveTrips: [CalEvent] = []
-    /// Live: changes waiting behind a git job, shown at once (path → text). Each path counts its waiting writes.
+    /// Live: changes waiting behind a git job, oldest first, and the text each file shows meanwhile (path → text).
+    @ObservationIgnored private var waiting: [Waiting] = []
     @ObservationIgnored private var pendingText: [String: String] = [:]
-    @ObservationIgnored private var pendingCount: [String: Int] = [:]
     /// Live: committed files changed since the last sync. They are synced together once ticking pauses.
     @ObservationIgnored private var dirty: Set<String> = []
     @ObservationIgnored private var syncTimer: Task<Void, Never>?
@@ -57,6 +57,8 @@ final class Store {
     static let syncPause: Duration = .seconds(2)
     /// How long a sync waits for the network, twice, before the banner says it failed.
     static let offlinePauses: [Duration] = [.seconds(5), .seconds(15)]
+    /// How long quitting waits for the git job in hand, so that a tick made behind it still reaches the disk.
+    static let quitPause: Duration = .seconds(8)
     /// Why the live calendar is empty, if it is.
     private(set) var calendarHint: String?
 
@@ -69,7 +71,11 @@ final class Store {
     var inspectorOpen = false
     /// Where the click that opened the inspector was, in the window (from the bottom left): it grows from there.
     @ObservationIgnored private(set) var openedFrom: CGPoint?
-    var banner: String?
+    var banner: String? { didSet { bannerKind = .edit } }
+    /// What the banner is about. A sync's problem goes with the next good sync and the note's with the next good read;
+    /// anything else ("nothing was written") stays until it is dismissed, and has nothing to retry.
+    enum BannerKind { case sync, notes, edit }
+    private(set) var bannerKind = BannerKind.edit
     /// The day shown in the timeline; `nil` means today.
     var selectedDay: Date?
     private(set) var lastSync: Date?
@@ -126,8 +132,8 @@ final class Store {
             NSTimeZone.resetSystemTimeZone()
             MainActor.assumeIsolated { self?.reload() }
         }
-        // In exam mode Studying is the first screen.
-        tab = d.examMode ? .studying : .today
+        // In exam mode Studying is the first screen, unless that tab is switched off.
+        tab = d.examMode && self.prefs.shows(.studying) ? .studying : .today
         selection = d.focus.first.map { .row($0.id) }
     }
 
@@ -162,14 +168,40 @@ final class Store {
         syncing = false
         pending = nil
         pendingText = [:]
-        pendingCount = [:]
+        waiting = []
         dirty = []
         syncTimer?.cancel()
         syncTimer = nil
         epoch += 1
         mode = next
         git = next == .live ? VaultGit(root: prefs.vaultURL) : nil
+        let vault = "\(next.rawValue)|\(vaultURL.path)"
+        if vault != shownVault { forgetOldVault() }
+        shownVault = vault
         reload()
+        // Finance and Health come and go with their data: never stay on a tab the sidebar no longer has.
+        if tab != .portfolio, !visibleTabs.contains(tab) { tab = .today }
+    }
+
+    /// Another vault: what was open, picked or typed belongs to the old one. Undo above all, which would write a click
+    /// about the old vault's proposal into the new one.
+    private func forgetOldVault() {
+        selection = nil
+        inspectorOpen = false
+        selectedDay = nil
+        targetFilter = nil
+        query = ""
+        messageText = [:]
+        lastDecided = nil
+        undo = Undo()
+        calendarHint = nil
+        importStatus = nil
+        lastImport = nil
+    }
+
+    private func show(_ problem: String, _ kind: BannerKind) {
+        banner = problem
+        bannerKind = kind
     }
 
     /// After a change in Settings: pick the mode again and, in Live, pull, load the calendar and read the
@@ -331,59 +363,66 @@ final class Store {
     }
 
     /// An edit that was not written, with the sentence for the banner.
-    private struct Refused: Error { let message: String }
-
-    /// Changes one of Jose's files. `transform` gets the file's current text and returns the new
-    /// text, or `nil` when the edit no longer applies (the file changed underneath).
-    /// The view changes at once. Live writes never overlap a running git operation: while one runs, the change
-    /// is shown from memory and written when it ends. Commits and pushes wait for a pause in ticking (`syncPause`).
-    private func edit(_ path: String, _ transform: @escaping (String) -> String?) {
-        guard canWrite(path) else {
-            banner = "Desk does not write \(path)."
-            return
-        }
-        guard mode == .live else {
-            // Demo never writes to disk.
-            if let text = transform(reader.text(path) ?? "") {
-                overlay[path] = text
-                reload(changed: path)
-            } else {
-                banner = Self.stale(path)
-                reload()
-            }
-            return
-        }
-        if busy == 0 {
-            do {
-                try applyLive(path, transform)
-            } catch {
-                banner = (error as? Refused)?.message ?? "Could not save \(path): \(error.localizedDescription)"
-                return
-            }
-            if VaultWriter.isCommitted(path) { scheduleSync(path) }
-        } else {
-            guard let shown = transform(reader.text(path) ?? "") else {
-                banner = Self.stale(path)
-                return
-            }
-            pendingText[path] = shown
-            pendingCount[path, default: 0] += 1
-            reload(changed: path)
-            enqueue(failure: "Could not save \(path)", isSync: false) { [weak self] _ in
-                defer { self?.landed(path) }
-                try self?.applyLive(path, transform)
-                if VaultWriter.isCommitted(path) { self?.scheduleSync(path) }
-            }
+    private struct Refused: Error {
+        let message: String
+        /// The file holds something Desk cannot read, so an edit would replace all of it with one entry.
+        static func unreadable(_ path: String) -> Refused {
+            Refused(message: "\(path) has a mistake in it and Desk cannot read it, so nothing was written. Correct the file, then try again.")
         }
     }
 
-    /// A waiting write has run or failed. Once none is left for `path`, the view shows the file on disk again.
-    private func landed(_ path: String) {
-        pendingCount[path, default: 1] -= 1
-        guard (pendingCount[path] ?? 0) <= 0 else { return }
-        pendingCount[path] = nil
-        pendingText[path] = nil
-        reload(changed: path)
+    /// A change that waits for the git job in front of it.
+    private struct Waiting {
+        let path: String
+        let transform: (String) throws -> String?
+    }
+
+    /// Changes one of Jose's files. `transform` gets the file's current text and returns the new
+    /// text, or `nil` when the edit no longer applies (the file changed underneath). True when it was taken.
+    /// The view changes at once. Live writes never overlap a running git operation: while one runs, the change
+    /// is shown from memory and written when it ends. Commits and pushes wait for a pause in ticking (`syncPause`).
+    @discardableResult
+    private func edit(_ path: String, _ transform: @escaping (String) throws -> String?) -> Bool {
+        do {
+            guard canWrite(path) else { throw Refused(message: "Desk does not write \(path).") }
+            if mode == .live, busy == 0 {
+                try applyLive(path, transform)
+                if VaultWriter.isCommitted(path) { scheduleSync(path) }
+                return true
+            }
+            guard let text = try transform(reader.text(path) ?? "") else {
+                if mode == .demo { reload() }
+                throw Refused(message: Self.stale(path))
+            }
+            if mode == .demo {
+                // Demo never writes to disk.
+                overlay[path] = text
+                reload(changed: path)
+            } else {
+                pendingText[path] = text
+                waiting.append(Waiting(path: path, transform: transform))
+                reload(changed: path)
+                enqueue(failure: "Could not save \(path)", isSync: false) { [weak self] _ in try self?.landNext() }
+            }
+            return true
+        } catch {
+            show((error as? Refused)?.message ?? "Could not save \(path): \(error.localizedDescription)", .edit)
+            return false
+        }
+    }
+
+    /// Writes the change that has waited longest. Once none is left for its file, the view shows the file on disk again.
+    private func landNext() throws {
+        guard !waiting.isEmpty else { return }
+        let change = waiting.removeFirst()
+        defer {
+            if !waiting.contains(where: { $0.path == change.path }) {
+                pendingText[change.path] = nil
+                reload(changed: change.path)
+            }
+        }
+        try applyLive(change.path, change.transform)
+        if VaultWriter.isCommitted(change.path) { scheduleSync(change.path) }
     }
 
     /// Commits and pushes once ticking pauses, so five quick ticks make one sync instead of five in a row.
@@ -404,15 +443,35 @@ final class Store {
         let paths = dirty.sorted()
         dirty = []
         guard !paths.isEmpty else { return }
-        enqueue(failure: "Saved locally, but the vault did not sync") { try await $0.commitAndSync(paths: paths) }
+        enqueue(failure: "Saved locally, but the vault did not sync") { [weak self] git in
+            do { try await git.commitAndSync(paths: paths) } catch {
+                // Another tool may have held the vault before anything was committed: the next sync tries these again.
+                self?.dirty.formUnion(paths)
+                throw error
+            }
+        }
     }
 
-    /// On quit: commit what was waiting for the pause, so no tick is left uncommitted. The next sync pushes it.
+    /// Quitting now would lose a change that waits in memory, or leave a tick uncommitted.
+    var hasUnfinishedWork: Bool { mode == .live && (!waiting.isEmpty || !dirty.isEmpty) }
+
+    /// On quit: lets the git job in hand end (for `quitPause` at most), then writes and commits what waited behind it.
+    func finishBeforeQuit() async {
+        let end = ContinuousClock.now + Self.quitPause
+        while mode == .live, busy > 0, ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(50)) }
+        commitBeforeQuit()
+    }
+
+    /// On quit: write what still waits in memory and commit what was waiting for the pause, so no tick is lost or left
+    /// uncommitted. The next sync pushes it.
     func commitBeforeQuit() {
-        guard mode == .live, !dirty.isEmpty, busy == 0 else { return }
-        syncTimer?.cancel()
+        guard hasUnfinishedWork else { return }
         let git = Git(root: prefs.vaultURL)
-        guard git.isRepo, git.busyReason() == nil else { return }
+        // In the middle of a rebase the files are git's; in any other phase of a sync a new edit does no harm.
+        guard !git.isRepo || git.busyReason() == nil else { return }
+        while !waiting.isEmpty { try? landNext() }
+        syncTimer?.cancel()
+        guard git.isRepo, busy == 0 else { return }
         for path in dirty.sorted() {
             _ = try? git.run(["add", "--", path])
             _ = try? git.run(["commit", "-m", VaultWriter.commitMessage(for: path), "--", path])
@@ -424,11 +483,11 @@ final class Store {
         "\(path) changed on disk, so nothing was written. The view is reloaded; try again."
     }
 
-    private func applyLive(_ path: String, _ transform: (String) -> String?) throws {
+    private func applyLive(_ path: String, _ transform: (String) throws -> String?) throws {
         // Demo never writes to disk, even if an edit was queued while the app was still Live.
         guard mode == .live else { throw Refused(message: "Not saved: Desk is no longer in Live mode.") }
         // The file on disk, not the view: a change waiting in `pendingText` is already in the view.
-        guard let text = transform(VaultReader(root: prefs.vaultURL).text(path) ?? "") else {
+        guard let text = try transform(VaultReader(root: prefs.vaultURL).text(path) ?? "") else {
             reload()
             throw Refused(message: Self.stale(path))
         }
@@ -461,7 +520,11 @@ final class Store {
     private func finished(_ problem: String?, _ queuedIn: Int, isSync: Bool) {
         guard epoch == queuedIn else { return }
         busy -= 1
-        banner = problem
+        if let problem {
+            show(problem, isSync ? .sync : .edit)
+        } else if isSync, bannerKind == .sync {
+            banner = nil
+        }
         if busy == 0 { syncing = false }
         guard isSync else { return }
         if problem == nil { lastSync = Date() }
@@ -480,7 +543,7 @@ final class Store {
     private func checkTitle(path: String, line: Int) -> String? {
         if path == VaultData.tasksFile { return data.tasks.first { $0.line == line }?.title }
         if path == data.settings.exam?.file, let study = data.study {
-            return (study.theory + study.problems + study.lists.flatMap(\.items)).first { $0.line == line }?.title
+            return (study.theory + study.problems + study.lists.flatMap(\.items) + study.review.map(\.check)).first { $0.line == line }?.title
                 ?? study.papers.first { $0.line == line }?.title
         }
         return (data.unis.first { $0.path == path }?.items ?? data.projects.first { $0.path == path }?.items)?.first { $0.line == line }?.title
@@ -489,12 +552,14 @@ final class Store {
     /// Flips a Markdown checkbox in one of Jose's files.
     /// If the file changed since it was read, the item is found again by its title; a tick never
     /// lands on a different item.
-    func toggleCheck(path: String, line: Int) {
-        guard let title = checkTitle(path: path, line: line) else { return }
-        edit(path) { Parse.toggleCheckbox(in: $0, line: line, expecting: title) }
+    @discardableResult
+    func toggleCheck(path: String, line: Int) -> Bool {
+        guard let title = checkTitle(path: path, line: line) else { return false }
+        return edit(path) { Parse.toggleCheckbox(in: $0, line: line, expecting: title) }
     }
 
-    func toggle(_ task: TaskItem) {
+    @discardableResult
+    func toggle(_ task: TaskItem) -> Bool {
         toggleCheck(path: VaultData.tasksFile, line: task.line)
     }
 
@@ -508,18 +573,21 @@ final class Store {
     }
 
     /// Appends one click to `desk/decisions.jsonl`, so the agent never re-proposes.
-    func decide(_ rowID: String, _ action: Decision.Action) {
+    @discardableResult
+    func decide(_ rowID: String, _ action: Decision.Action) -> Bool {
         func quoted(_ value: String) -> String {
             String(data: (try? JSONEncoder().encode(value)) ?? Data("\"\"".utf8), encoding: .utf8) ?? "\"\""
         }
         let line = "{\"at\": \(quoted(cal.isoStamp(now))), \"row\": \(quoted(rowID)), \"action\": \(quoted(action.rawValue))}"
-        edit(VaultData.decisionsFile) { text in
+        return edit(VaultData.decisionsFile) { text in
             text + (text.isEmpty || text.hasSuffix("\n") ? "" : "\n") + line + "\n"
         }
     }
 
-    /// Add (a proposed event) or Confirm (a proposed tick). Nothing happens without this click.
+    /// Add (a proposed event) or Confirm (a proposed tick). Nothing happens without this click, and the proposal leaves
+    /// the queue only when all of it worked.
     func accept(_ row: SnapshotRow) {
+        var done = Undo()
         if row.action == "add_event" {
             // A proposal with no event cannot be added, and must not be recorded as a clean confirmation.
             guard let event = row.event else {
@@ -530,8 +598,7 @@ final class Store {
             if mode == .live {
                 do {
                     guard let calendar else { throw Git.Failure(message: "The calendar is not available.") }
-                    try calendar.add(title: event.title, start: event.start.date, end: event.end.date, allDay: event.allDay ?? false)
-                    refreshCalendar()
+                    done.event = try calendar.add(title: event.title, start: event.start.date, end: event.end.date, allDay: event.allDay ?? false)
                 } catch {
                     banner = "Could not add the event: \(error.localizedDescription)"
                     return
@@ -540,25 +607,46 @@ final class Store {
                 addedEvents.append(CalEvent(id: "added-\(row.id)", calendar: "Desk", title: event.title,
                                             start: event.start.date, end: event.end.date, allDay: event.allDay ?? false))
             }
-            decide(row.id, .add)
-        } else {
-            if let task = d.task(titled: row.title), !task.done { toggle(task) }
-            decide(row.id, .confirm)
+        } else if let task = d.task(titled: row.title), !task.done {
+            guard toggle(task) else { return }
+            done.task = task.title
         }
+        guard decide(row.id, row.action == "add_event" ? .add : .confirm) else {
+            takeBack(done, of: row.id)
+            return
+        }
+        refreshCalendar()
+        undo = done
         lastDecided = row.id
     }
 
     func dismiss(_ row: SnapshotRow) {
-        decide(row.id, .dismiss)
+        guard decide(row.id, .dismiss) else { return }
+        undo = Undo()
         lastDecided = row.id
     }
 
-    /// Undo: puts the last decided proposal back in the queue.
+    /// Undo: takes back what the last click did and puts the proposal back in the queue.
     func reopenLast() {
-        guard let id = lastDecided else { return }
-        addedEvents.removeAll { $0.id == "added-\(id)" }
+        guard let id = lastDecided, takeBack(undo, of: id) else { return }
         decide(id, .reopen)
+        refreshCalendar()
+        undo = Undo()
         lastDecided = nil
+    }
+
+    /// Removes the event Add made and unticks the task Confirm ticked: only what that click did itself.
+    @discardableResult
+    private func takeBack(_ done: Undo, of rowID: String) -> Bool {
+        if let event = done.event {
+            do { try calendar?.remove(event) } catch {
+                banner = "Could not remove the event from the calendar: \(error.localizedDescription)"
+                return false
+            }
+        }
+        addedEvents.removeAll { $0.id == "added-\(rowID)" }
+        if let title = done.task, let task = d.task(titled: title), task.done { return toggle(task) }
+        return true
     }
 
     /// Sets a contact's status in `contacts/board.json`, in the board's own words.
@@ -577,7 +665,7 @@ final class Store {
         let cal = cal
         let first = String(d.studentName(initials).split(separator: " ").first ?? Substring(initials))
         edit(VaultData.tutoringContactsFile) { text in
-            var contacts = Parse.json([String: TutoringContact].self, text, cal) ?? [:]
+            guard var contacts = Parse.editable(TutoringContact.self, text, cal) else { throw Refused.unreadable(VaultData.tutoringContactsFile) }
             var contact = contacts[initials] ?? TutoringContact(parent: "", student: first, phone: "")
             if let parent { contact.parent = parent.trimmingCharacters(in: .whitespacesAndNewlines) }
             if let phone { contact.phone = phone.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -607,8 +695,9 @@ final class Store {
     func setCategory(_ name: String, _ category: SpendCategory) {
         let cal = cal
         edit(VaultData.categoriesFile) { text in
-            var chosen = Parse.json([String: SpendCategory].self, text, cal) ?? [:]
-            chosen[name] = category
+            // As plain words, so a category this version does not know is kept.
+            guard var chosen = Parse.editable(String.self, text, cal) else { throw Refused.unreadable(VaultData.categoriesFile) }
+            chosen[name] = category.rawValue
             return Parse.prettyJSON(chosen)
         }
     }
@@ -617,7 +706,7 @@ final class Store {
     func setBudget(_ category: SpendCategory, _ amount: Double?) {
         let cal = cal
         edit(VaultData.budgetsFile) { text in
-            var budgets = Parse.json([String: Double].self, text, cal) ?? [:]
+            guard var budgets = Parse.editable(Double.self, text, cal) else { throw Refused.unreadable(VaultData.budgetsFile) }
             budgets[category.rawValue] = amount
             return Parse.prettyJSON(budgets)
         }
@@ -631,7 +720,8 @@ final class Store {
             banner = "This list is not in internships/board.json, so its statuses cannot be set here."
             return
         }
-        edit(VaultData.boardFile) { Parse.setBoardStatus($0, id: id, status: status) }
+        let list = target.list == .applyNow ? "openings" : "targets"
+        edit(VaultData.boardFile) { Parse.setBoardStatus($0, id: id, status: status, in: list) }
     }
 
     // MARK: Tutoring (tutoring/payments.csv: local, never committed)
@@ -695,13 +785,18 @@ final class Store {
             }.value
             guard let self else { return }
             self.importing = false
-            guard self.epoch == queuedIn, self.mode == .live else { return }
+            guard self.epoch == queuedIn, self.mode == .live else {
+                // The vault changed while Notes was being read: the new one still needs its own read.
+                self.importClasses(explicit: false)
+                return
+            }
             let time = self.cal.format(Date(), "HH:mm")
             self.lastImport = Date()
             if let error = outcome.error {
                 self.importStatus = "Not read from Notes at \(time): \(error)"
-                if explicit { self.banner = "The Classes note was not imported. \(error)" }
+                if explicit { self.show("The Classes note was not imported. \(error)", .notes) }
             } else {
+                if self.bannerKind == .notes { self.banner = nil }
                 self.importStatus = "Read from Notes at \(time)"
                     + (outcome.checks > 0 ? " · \(outcome.checks) to check in \(ClassesImport.reviewFile)" : "")
             }
@@ -710,6 +805,12 @@ final class Store {
     }
 
     // MARK: Sync
+
+    /// ⌘R, the round button and Retry: the vault, the calendar and the Classes note.
+    func syncNow() {
+        sync(byHand: true)
+        importClasses(explicit: true)
+    }
 
     /// Live: `git pull --ff-only`, then re-read the vault and the calendar. On failure, a banner:
     /// never a silently stale view. Demo: re-read the bundled vault.
@@ -739,13 +840,15 @@ final class Store {
     /// Live: asks for calendar access once, then loads events around today.
     func refreshCalendar() {
         guard mode == .live, prefs.wantsCalendar, let calendar else { return }
+        let cal = cal, queuedIn = epoch, today = Date()
         Task { [weak self] in
             let granted = await calendar.requestAccess()
-            guard let self, self.mode == .live else { return }
+            let events = granted ? await calendar.events(from: cal.add(days: -62, to: today), to: cal.add(days: 120, to: today)) : []
+            let trips = granted ? await calendar.trips(from: cal.add(days: -730, to: today), to: cal.add(days: 365, to: today)) : []
+            guard let self, self.epoch == queuedIn, self.mode == .live else { return }
             self.calendarHint = granted ? nil : "Calendar access is off: System Settings → Privacy & Security → Calendars → Desk."
-            let today = Date()
-            self.liveEvents = granted ? calendar.events(from: self.cal.add(days: -62, to: today), to: self.cal.add(days: 120, to: today)) : []
-            self.liveTrips = granted ? calendar.trips(from: self.cal.add(days: -730, to: today), to: self.cal.add(days: 365, to: today)) : []
+            self.liveEvents = events
+            self.liveTrips = trips
             self.reload()
         }
     }

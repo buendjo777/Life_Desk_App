@@ -21,7 +21,7 @@ struct SettingsView: View {
                 Toggle("Use the live vault when the folder exists", isOn: $prefs.wantsLive)
                 Text(verbatim: status).font(t.small.font).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Sync now") { store.sync() }.keyboardShortcut("r", modifiers: .command)
+                Button("Sync now") { store.syncNow() }.keyboardShortcut("r", modifiers: .command)
             }
             Section("Look") {
                 Picker("Appearance", selection: $prefs.appearance) {
@@ -42,8 +42,10 @@ struct SettingsView: View {
 
     private var status: String {
         switch store.mode {
-        case .live:
+        case .live where Git(root: store.prefs.vaultURL).isRepo:
             "Live: reading \(store.prefs.vaultURL.path). Ticks and clicks are committed and pushed; agent/ is never written."
+        case .live:
+            "Live: reading \(store.prefs.vaultURL.path). Ticks and clicks are saved in that folder only: it is not a git repository, so there is no copy anywhere else."
         case .demo where !store.prefs.wantsLive:
             "Demo: the bundled demo vault. Nothing is written to disk."
         case .demo:
@@ -52,7 +54,9 @@ struct SettingsView: View {
     }
 
     private func apply() {
-        store.prefs.vaultPath = path.trimmingCharacters(in: .whitespaces)
+        let typed = path.trimmingCharacters(in: .whitespaces)
+        store.prefs.vaultPath = typed.isEmpty ? Preferences.defaultVaultPath : typed
+        path = store.prefs.vaultPath
         store.settingsChanged()
     }
 

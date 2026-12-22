@@ -10,6 +10,7 @@ struct DeskApp: App {
                 .environment(store)
                 .frame(minWidth: Theme().minWindow.width, minHeight: Theme().minWindow.height)
                 .fitsScreen()
+                .onAppear { delegate.store = store }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(Theme().designSize)
@@ -22,6 +23,18 @@ struct DeskApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    weak var store: Store?
+
+    /// A tick made while a sync runs is still in memory: quitting waits a moment for it to reach the disk.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let store, store.hasUnfinishedWork else { return .terminateNow }
+        Task {
+            await store.finishBeforeQuit()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Needed when the binary runs outside its bundle (swift run).
         NSApp.setActivationPolicy(.regular)
@@ -41,11 +54,7 @@ struct DeskCommands: Commands {
         CommandGroup(after: .sidebar) {
             Button("Customise…") { store.showCustomise.toggle() }.keyboardShortcut("k", modifiers: .command)
             Divider()
-            Button("Sync Now") {
-                store.sync(byHand: true)
-                store.importClasses(explicit: true)
-            }
-            .keyboardShortcut("r", modifiers: .command)
+            Button("Sync Now") { store.syncNow() }.keyboardShortcut("r", modifiers: .command)
             Button("Find") { store.searchFocus += 1 }.keyboardShortcut("f", modifiers: .command)
             Divider()
         }
