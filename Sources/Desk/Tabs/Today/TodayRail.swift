@@ -101,40 +101,24 @@ struct ConfirmCard: View {
     var body: some View {
         let pending = store.d.toConfirm
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                if let done {
-                    Label(done, systemImage: "checkmark.circle.fill").font(t.label.font).foregroundStyle(t.good).transition(.opacity)
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: t.sp8) {
-                        Text(verbatim: "Needs confirmation").style(\.section, \.ink)
-                        if !pending.isEmpty { Text(verbatim: String(pending.count)).style(\.small, \.inkMuted) }
+            SectionHeader(title: "Needs confirmation", subtitle: pending.isEmpty ? nil : String(pending.count)) {
+                HStack(spacing: t.sp12) {
+                    if let done { Label(done, systemImage: "checkmark.circle.fill").font(t.chip.font).foregroundStyle(t.good).transition(.opacity) }
+                    if pending.count > 1 {
+                        Button { index += 1 } label: { Text(verbatim: "\(pending.count - 1) more").style(\.chip, \.inkMuted) }
+                            .accessibilityLabel("Next proposal")
                     }
-                    .transition(.opacity)
-                }
-                Spacer()
-                if pending.count > 1 {
-                    Button {
-                        index += 1
-                    } label: {
-                        Text(verbatim: "\(pending.count - 1) more").style(\.chip, \.inkMuted)
+                    if store.lastDecided != nil {
+                        Button(action: store.reopenLast) { Text(verbatim: "Undo").style(\.chip, \.ink) }
+                            .help("Take the last click back")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Next proposal")
                 }
-                if store.lastDecided != nil {
-                    Button {
-                        store.reopenLast()
-                    } label: {
-                        Text(verbatim: "Undo").style(\.chip, \.ink)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Take the last click back")
-                }
+                .buttonStyle(.plain)
             }
             if pending.isEmpty {
-                Text(verbatim: "Nothing to confirm.").style(\.body, \.inkMuted).padding(.top, t.sp8)
+                EmptyState(line: "Nothing to confirm.")
             } else {
-                ProposalView(row: pending[index % pending.count]) { done = $0 }
+                ProposalView(row: pending[index % pending.count]) { done = $0 }.block()
             }
         }
         .deskAnimation(done)
@@ -143,10 +127,6 @@ struct ConfirmCard: View {
             try? await Task.sleep(for: .seconds(t.doneStays))
             if !Task.isCancelled { done = nil }
         }
-        .padding(.horizontal, t.sp16)
-        .padding(.vertical, t.sp12 + t.sp2 + t.hairline)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .raisedPanel()
     }
 }
 
@@ -164,7 +144,6 @@ struct ProposalView: View {
             Text(verbatim: row.event?.title ?? row.title)
                 .style(\.bodyStrong, \.ink)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, t.sp8)
             Text(verbatim: meta(d))
                 .style(\.small, \.inkMuted)
                 .padding(.top, t.sp2)
@@ -203,7 +182,7 @@ struct ProposalView: View {
     }
 }
 
-/// The day's timeline: a time column, the events, past ones faded, and a line for now.
+/// The day's timeline: a time column, the events, past ones in the muted grey, and a line for now.
 struct DayTimeline: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -278,12 +257,11 @@ struct EventRow: View {
                 .style(\.smallStrong, \.inkMuted).monospacedDigit()
                 .frame(width: t.timeColumn, alignment: .leading)
             VStack(alignment: .leading, spacing: t.sp2) {
-                Text(verbatim: d.displayTitle(event)).style(\.rowTitle, \.ink).lineLimit(1)
+                Text(verbatim: d.displayTitle(event)).style(\.rowTitle, past && !lit ? \.inkMuted : \.ink).lineLimit(1)
                 Text(verbatim: d.eventSubtitle(event)).style(\.small, \.inkMuted).lineLimit(1)
             }
             Spacer(minLength: 0)
         }
-        .opacity(past && !lit ? t.pastOpacity : 1)
         .frame(height: t.eventCard)
         .background { RowPlate(hovering: lit) }
         .contentShape(Rectangle())

@@ -41,8 +41,8 @@ struct TutoringMonthList: View {
                             .filter { !$0.isEmpty }).joined(separator: ", "),
                         selected: store.selection == .student(entry.student.initials), action: { store.open(.student(entry.student.initials)) }) { selected in
                     Text(verbatim: "\(Derived.plural(entry.lessons, "lesson")), \(Derived.hoursText(entry.hours)) of \(Parse.number(entry.plannedHours))")
-                        .style(\.small, selected ? \.onAccent : \.inkMuted)
-                    Chip(text: d.money(entry.amount), accent: .good, onAccent: selected)
+                        .style(\.small, selected ? \.onSelection : \.inkMuted)
+                    Text(verbatim: d.money(entry.amount)).style(\.bodyStrong, selected ? \.onSelection : \.ink)
                 }
             }
         }
@@ -50,31 +50,32 @@ struct TutoringMonthList: View {
     }
 }
 
-/// A card for one invoice with its actions.
-private struct InvoiceCard<Actions: View>: View {
+/// One invoice and what to do with it.
+private struct InvoiceRow<Actions: View>: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     let payment: Payment
     let detail: String
+    let reminder: Bool
     @ViewBuilder var actions: Actions
 
     var body: some View {
         let d = store.d
-        VStack(alignment: .leading, spacing: t.sp8) {
+        VStack(alignment: .leading, spacing: t.sp12) {
             HStack(spacing: t.sp10) {
-                Badge(content: .initials(payment.initials), accent: .caution)
+                Badge(content: .initials(payment.initials))
                 VStack(alignment: .leading, spacing: t.sp2) {
                     Text(verbatim: "\(d.studentName(payment.initials)), \(d.monthName(payment.month))").style(\.rowTitle, \.ink)
                     Text(verbatim: detail).style(\.small, \.inkMuted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                Text(verbatim: d.money(payment.amount)).style(\.cardTitle, \.ink)
+                FigureText(parts: Derived.moneyParts(d.money(payment.amount)), style: \.rowFigure).foregroundStyle(t.ink)
             }
             HStack(spacing: t.sp8) { actions }
         }
-        .padding(t.sp12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .raisedPanel(radius: t.radiusRow)
+        .block()
+        // The message opens beside the invoice it is for.
+        .detailsStandBeside(store.inspector == .message(payment.id, reminder: reminder))
     }
 }
 
@@ -89,7 +90,7 @@ struct WaitingPayments: View {
             SectionHeader(title: "Waiting for payment")
             if d.waitingForPayment.isEmpty { EmptyState(line: "Nobody owes anything.") }
             ForEach(d.waitingForPayment) { payment in
-                InvoiceCard(payment: payment, detail: payment.sent.map { "Sent \(d.cal.shortDay($0)), \(d.ago($0))" } ?? "Sent") {
+                InvoiceRow(payment: payment, detail: payment.sent.map { "Sent \(d.cal.shortDay($0)), \(d.ago($0))" } ?? "Sent", reminder: true) {
                     Button("Write reminder") { store.open(.message(payment.id, reminder: true)) }.buttonStyle(.deskPrimary)
                     Button("Mark paid") { store.markPaid(payment) }.buttonStyle(.deskSecondary)
                 }
@@ -113,7 +114,7 @@ struct MonthEnd: View {
                            hint: "\(d.monthName(d.currentMonth, pattern: "LLLL")) appears here on the 1st.")
             }
             ForEach(d.monthEnd) { payment in
-                InvoiceCard(payment: payment, detail: "\(Derived.plural(payment.lessons, "lesson")), \(Derived.hoursText(payment.hours))") {
+                InvoiceRow(payment: payment, detail: "\(Derived.plural(payment.lessons, "lesson")), \(Derived.hoursText(payment.hours))", reminder: false) {
                     Button("Write message") { store.open(.message(payment.id, reminder: false)) }.buttonStyle(.deskPrimary)
                     Button("Mark sent") { store.markSent(payment) }.buttonStyle(.deskSecondary)
                 }
@@ -141,7 +142,7 @@ struct PaymentsTable: View {
                         subtitle: "\(Derived.plural(payment.lessons, "lesson")), \(Derived.hoursText(payment.hours))"
                             + (payment.paid.map { ", paid \(d.cal.shortDay($0))" } ?? payment.sent.map { ", sent \(d.cal.shortDay($0))" } ?? ""),
                         selected: store.selection == .student(payment.initials), action: { store.open(.student(payment.initials)) }) { selected in
-                    Text(verbatim: d.money(payment.amount)).style(\.bodyStrong, selected ? \.onAccent : \.ink)
+                    Text(verbatim: d.money(payment.amount)).style(\.bodyStrong, selected ? \.onSelection : \.ink)
                     if payment.status == .sent {
                         Button("Mark paid") { store.markPaid(payment) }.buttonStyle(.deskSecondary)
                     }
@@ -162,7 +163,7 @@ extension Payment.Status {
         switch self {
         case .notSent: .neutral
         case .sent: .caution
-        case .paid: .good
+        case .paid: .neutral
         }
     }
 }
@@ -204,11 +205,10 @@ private struct WeekRow: View {
     var body: some View {
         HStack(spacing: t.sp12) {
             Text(verbatim: day).style(\.smallStrong, \.inkMuted).frame(width: t.timeColumn, alignment: .leading)
-            Text(verbatim: name).style(\.rowTitle, \.ink).lineLimit(1)
+            Text(verbatim: name).style(\.rowTitle, past && !hovering ? \.inkMuted : \.ink).lineLimit(1)
             Spacer(minLength: 0)
             Text(verbatim: detail).style(\.small, \.inkMuted).monospacedDigit().lineLimit(1)
         }
-        .opacity(past && !hovering ? t.pastOpacity : 1)
         .frame(height: t.sp32 + t.sp2)
         .background { RowPlate(hovering: hovering) }
         .contentShape(Rectangle())

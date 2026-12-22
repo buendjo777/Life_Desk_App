@@ -75,9 +75,22 @@ extension Derived {
     }
 
     private func spent(_ row: CategorySpend, _ period: SpendPeriod) -> Double {
-        guard period == .year else { return row.spent }
-        let counted = months(.year).intersection(fullMonths).union([currentMonth])
-        return -spending.filter { $0.category == row.category && counted.contains($0.month) }.map(\.amount).reduce(0, +)
+        period == .year ? spentThisYear[row.category] ?? 0 : row.spent
+    }
+
+    /// Per category over the twelve months, without a first month cut short by the start of the history.
+    private var spentThisYear: [SpendCategory: Double] {
+        once {
+            let counted = months(.year).intersection(fullMonths).union([currentMonth])
+            return spending.filter { counted.contains($0.month) }.reduce(into: [:]) { $0[$1.category, default: 0] -= $1.amount }
+        }
+    }
+
+    /// Against a usual month: "+20%", "3×".
+    static func changeText(_ change: Double) -> String {
+        if abs(change) < 0.05 { return "usual" }
+        if change >= 1 { return "\(Parse.number(((change + 1) * 10).rounded() / 10))×" }
+        return (change > 0 ? "+" : "−") + "\(Int(abs(change * 100).rounded()))%"
     }
 
     /// Highest first, each with its usual month.
@@ -317,14 +330,14 @@ extension Derived {
         var id: String { title }
     }
 
-    /// Up to six short findings, the most telling first.
+    /// Up to five short findings, the most telling first. How the month will end is in the sentence at the top.
     var insights: [Insight] {
         var found: [Insight] = []
         let thisMonth = categorySpend(.thisMonth)
         let pace = monthPace
         if let jump = thisMonth.filter({ ($0.change(pace: pace) ?? 0) > 0.15 && $0.spent >= 20 })
             .max(by: { $0.spent - $0.expected(pace: pace) < $1.spent - $1.expected(pace: pace) }), let change = jump.change(pace: pace) {
-            found.append(Insight(symbol: "chart.line.uptrend.xyaxis", hue: jump.category.hue, title: "\(jump.category.title) is up \(Int((change * 100).rounded()))%",
+            found.append(Insight(symbol: "chart.line.uptrend.xyaxis", hue: jump.category.hue, title: "\(jump.category.title): \(change >= 1 ? "\(Self.changeText(change)) the usual" : "up \(Int((change * 100).rounded()))%")",
                                  detail: "\(money(jump.spent.rounded())) so far, against \(money(jump.expected(pace: pace).rounded())) by this day in a usual month."))
         }
         if let trip = trips.first(where: { !$0.upcoming }), trip.total > 0, cal.days(from: trip.end, to: today) <= 45 {
@@ -336,12 +349,6 @@ extension Derived {
             found.append(Insight(symbol: "repeat", hue: SpendCategory.subscriptions.hue, title: "A new monthly charge",
                                  detail: "\(charge.name), \(money(charge.amount)), for the second month running."))
         }
-        if let usual = usualSpending, let projected = projectedSpending {
-            let change = projected / max(usual, 1) - 1
-            found.append(Insight(symbol: change > 0 ? "gauge.with.dots.needle.67percent" : "leaf", hue: change > 0 ? 0 : 1,
-                                 title: "\(monthName(currentMonth, pattern: "LLLL")) is \(Int(abs(change * 100).rounded()))% \(change > 0 ? "over" : "under") usual",
-                                 detail: "At this pace it ends near \(money(Self.roundUp(projected))), against a usual \(money(usual.rounded()))."))
-        }
         let fixedNames = Set(fixedCosts.map { $0.name.lowercased() })
         if let place = topPlaces.first(where: { !fixedNames.contains($0.key.lowercased()) }) {
             found.append(Insight(symbol: "storefront", hue: category(of: place.key).hue, title: "Top place: \(place.key)",
@@ -351,6 +358,6 @@ extension Derived {
             found.append(Insight(symbol: "calendar", hue: 2, title: "Weekends take \(Int((share * 100).rounded()))%",
                                  detail: "Of the last 90 days' spending, against 29% if every day cost the same."))
         }
-        return Array(found.prefix(6))
+        return found
     }
 }

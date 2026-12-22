@@ -41,7 +41,7 @@ struct FinishedExam: View {
     }
 }
 
-/// How far each part of the plan is: the line over a part fills as it gets done.
+/// How far each part of the plan is: the line at the foot of a part fills as it gets done.
 struct StudyParts: View {
     @Environment(Store.self) private var store
 
@@ -112,7 +112,7 @@ struct StudyReview: View {
         if let path = d.data.settings.exam?.file, let review = d.study?.review, !review.isEmpty {
             let half = (review.count + 1) / 2
             VStack(alignment: .leading, spacing: t.rowGap) {
-                SectionHeader(title: "Review", subtitle: "\(d.reviewProgress.text) solid, practise in the papers, not in the meter")
+                SectionHeader(title: "Review", subtitle: "\(d.reviewProgress.done) of \(d.reviewProgress.total) solid")
                 SurfaceCard {
                     HStack(alignment: .top, spacing: t.sp16) {
                         column(review.prefix(half), path)
@@ -350,12 +350,13 @@ struct PlanChartView: View {
             let size = proxy.size
             let todayX = CGFloat(chart.done.count - 1) / CGFloat(chart.days) * size.width
             ZStack(alignment: .topLeading) {
-                Rectangle().fill(t.onAccent.opacity(t.onAccentTrack)).frame(height: t.hairline).offset(y: size.height - t.hairline)
+                Rectangle().fill(t.line).frame(height: t.hairline).offset(y: size.height - t.hairline)
                 line(chart.plan, in: size, stepped: false)
-                    .stroke(t.onAccent.opacity(t.captionOpacity), style: StrokeStyle(lineWidth: t.stroke, dash: [t.sp6, t.sp4]))
+                    .stroke(t.ink.opacity(t.captionOpacity), style: StrokeStyle(lineWidth: t.stroke, dash: [t.sp6, t.sp4]))
                 line(chart.done, in: size, stepped: true)
-                    .stroke(t.onAccent, style: StrokeStyle(lineWidth: t.stroke + t.hairline, lineCap: .round, lineJoin: .round))
-                Circle().fill(t.onAccent).frame(width: t.runwayDot, height: t.runwayDot)
+                    .stroke(t.ink, style: StrokeStyle(lineWidth: t.stroke + t.hairline, lineCap: .round, lineJoin: .round))
+                // Today, in the needle's colour.
+                Circle().fill(t.focus).frame(width: t.runwayDot, height: t.runwayDot)
                     .offset(x: todayX - t.runwayDot / 2,
                             y: size.height - CGFloat(chart.done.last ?? 0) / CGFloat(max(chart.total, 1)) * size.height - t.runwayDot / 2)
             }

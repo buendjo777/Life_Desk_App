@@ -71,23 +71,35 @@ struct CategoryCard: View {
                 CountedTabs(items: Derived.SpendPeriod.allCases.map { .init(id: $0, title: $0.title) }, selection: $period)
             }
             if rows.isEmpty { EmptyState(line: "No spending in this period.") }
-            ForEach(rows) { row in categoryRow(row, top: top, d: d) }
+            ForEach(rows) { row in
+                CategoryRow(row: row, period: period, top: top, open: open == row.category) { open = open == row.category ? nil : row.category }
+            }
         }
     }
+}
 
-    @ViewBuilder private func categoryRow(_ row: Derived.CategorySpend, top: Double, d: Derived) -> some View {
-        let change = d.change(row, period)
+/// One category. A view of its own: the pointer on one row does not work out the others again.
+private struct CategoryRow: View {
+    @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
+    let row: Derived.CategorySpend
+    let period: Derived.SpendPeriod
+    let top: Double
+    let open: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        let d = store.d, change = d.change(row, period)
         let id = Derived.pointID(row.category)
         VStack(spacing: 0) {
-            Button {
-                open = open == row.category ? nil : row.category
-            } label: {
+            Button(action: toggle) {
                 HStack(spacing: t.sp10) {
                     Badge(content: .symbol(row.category.symbol), small: true)
                     Text(verbatim: row.category.title).style(\.rowTitle, \.ink).lineLimit(1).frame(width: t.financeLabel, alignment: .leading)
                     ShareBar(share: row.spent / top, color: t.ink)
                     FigureText(parts: Derived.moneyParts(d.money(row.spent.rounded())), style: \.rowFigure).foregroundStyle(t.ink).frame(width: t.financeAmount, alignment: .trailing)
-                    Text(verbatim: changeText(change, d)).style(\.small, (change ?? 0) > 0.15 ? \.alert : \.inkMuted).monospacedDigit()
+                    // Nothing to compare with: "new" this month, or blank while the history is too short.
+                    Text(verbatim: change.map(Derived.changeText) ?? (d.fullMonths.isEmpty ? "" : "new")).style(\.small, (change ?? 0) > 0.15 ? \.alert : \.inkMuted).monospacedDigit()
                         .frame(width: t.financeChange, alignment: .trailing)
                 }
                 .frame(height: t.sp32 + t.sp2)
@@ -97,7 +109,7 @@ struct CategoryCard: View {
             .buttonStyle(.plain)
             .onHover { store.point(id, $0) }
             .accessibilityLabel(Text(verbatim: "\(row.category.title): \(d.money(row.spent)). Show its places"))
-            if open == row.category {
+            if open {
                 ForEach(d.places(in: row.category, period).prefix(5)) { place in
                     HStack {
                         Text(verbatim: place.key).style(\.small, \.ink).lineLimit(1)
@@ -109,14 +121,6 @@ struct CategoryCard: View {
                 }
             }
         }
-    }
-
-    /// Against a usual month: "+20%", "3×". Nothing to compare with: "new" this month, or blank while the history is too short.
-    private func changeText(_ change: Double?, _ d: Derived) -> String {
-        guard let change else { return d.fullMonths.isEmpty ? "" : "new" }
-        if abs(change) < 0.05 { return "usual" }
-        if change >= 1 { return "\(Parse.number(((change + 1) * 10).rounded() / 10))×" }
-        return (change > 0 ? "+" : "−") + "\(Int(abs(change * 100).rounded()))%"
     }
 }
 
@@ -197,7 +201,7 @@ struct Budgets: View {
             if d.budgets.isEmpty { EmptyState(line: "No usual months yet.") }
             ForEach(d.budgets) { budget in
                 let due = budget.due(pace: pace)
-                let status: (String, Accent) = budget.share > 1 ? ("Over", .alert) : budget.share > due + 0.15 ? ("Ahead", .caution) : ("On track", .good)
+                let status: (String, Accent) = budget.share > 1 ? ("Over", .alert) : budget.share > due + 0.15 ? ("Ahead", .caution) : ("On track", .neutral)
                 VStack(alignment: .leading, spacing: t.sp6) {
                     HStack(spacing: t.sp8) {
                         Badge(content: .symbol(budget.category.symbol), small: true)
@@ -289,15 +293,15 @@ struct SpendingCalendar: View {
     }
 
     private func dayCell(_ number: Int, month: String, spent: Double, top: Double, selected: Bool, d: Derived) -> some View {
-        let heat = spent > 0 ? 0.15 + 0.85 * spent / top : 0
+        let heat = spent > 0 ? 0.1 + 0.8 * spent / top : 0
         return Button { picked = number } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: String(number)).style(\.micro, heat > 0.6 ? \.onFocus : \.inkMuted)
-                Text(verbatim: spent > 0 ? Parse.number(spent.rounded()) : " ").style(\.smallStrong, heat > 0.6 ? \.onFocus : \.ink)
+                Text(verbatim: String(number)).style(\.micro, heat > 0.5 ? \.onSelection : \.inkMuted)
+                Text(verbatim: spent > 0 ? Parse.number(spent.rounded()) : " ").style(\.smallStrong, heat > 0.5 ? \.onSelection : \.ink)
             }
             .padding(.horizontal, t.sp6)
             .frame(maxWidth: .infinity, minHeight: t.dayCell, alignment: .leading)
-            .background(spent > 0 ? t.focus.opacity(heat) : t.surface, in: RoundedRectangle(cornerRadius: t.radiusSmall))
+            .background(spent > 0 ? t.ink.opacity(heat) : t.surface, in: RoundedRectangle(cornerRadius: t.radiusSmall))
             .overlay(RoundedRectangle(cornerRadius: t.radiusSmall).strokeBorder(selected ? t.ink : .clear, lineWidth: t.hairline * 2))
         }
         .buttonStyle(.plain)

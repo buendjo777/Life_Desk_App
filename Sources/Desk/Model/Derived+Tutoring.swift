@@ -74,11 +74,6 @@ extension Derived {
         return initials
     }
 
-    /// Paid this month.
-    var receivedThisMonth: Double {
-        allPayments.filter { $0.paid.map { cal.monthKey($0) == currentMonth } == true }.map(\.amount).reduce(0, +)
-    }
-
     /// Earned so far this month, from the Classes note (or the calendar).
     var earnedThisMonth: Double { thisMonth.map(\.amount).reduce(0, +) }
 
@@ -219,8 +214,6 @@ extension Derived {
         }
         return (logged + planned).sorted { $0.start < $1.start }
     }
-
-    func lastNote(_ initials: String) -> LessonNote? { data.tutoring.notes[initials]?.last }
 
     /// The next lesson, and the messages that wait. The hours and the money are on the gauge and beside it.
     var tutoringSummary: [Phrase] {

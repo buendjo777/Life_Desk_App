@@ -101,7 +101,7 @@ struct StudentTotals: View {
             ForEach(rows.prefix(shown)) { student in
                 ListRow(leading: .initials(student.initials, student.current ? .caution : .neutral), title: student.name,
                         subtitle: "\(d.monthName(student.first, pattern: "MMM yyyy")) – \(d.monthName(student.last, pattern: "MMM yyyy")), \(Derived.plural(student.total.lessons, "lesson"))") { _ in
-                    if student.current { Chip(text: "Current", accent: .caution) }
+                    if student.current { Chip(text: "Current") }
                     Text(verbatim: d.money(student.total.amount)).style(\.bodyStrong, \.ink)
                 }
             }

@@ -250,7 +250,7 @@ final class DerivedTests: XCTestCase {
         let list = try XCTUnwrap(d.openLists.first)
         XCTAssertEqual(list.title, "This week")
         XCTAssertEqual(d.daysLeft(list), 5)
-        XCTAssertEqual(d.listSubtitle(list), "Due Sun 15 Nov, 5 days left, 5 to go")
+        XCTAssertEqual(d.listSubtitle(list), "Due Sun 15 Nov, 5 to go")
         // Five days for 2 lectures and 3 sheets: one of each today, so both groups end on Sunday.
         XCTAssertEqual(d.todaysShare(list).map(\.title), ["Lecture 6 · Beam deflection · 110 min", "Sheet 2 · Torsion of shafts"])
         let target = try XCTUnwrap(d.studyTarget)
@@ -258,11 +258,11 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(target.detail, "5 left, due Sunday. 1 h 50 of video today.")
         XCTAssertEqual(target.checks.count, 2)
         XCTAssertEqual(Derived.minutesLeft(list.groups[0]), 210)
-        XCTAssertTrue(d.studyingSummary.map(\.text).joined().contains("This week: 2 of 7 done (due Sunday 15 Nov)."))
+        XCTAssertTrue(d.studyingSummary.map(\.text).joined().contains("This week: 2 of 7 done. "))
         // On the due day everything left is today's.
         let sunday = at("2026-11-15T09:00:00+01:00")
         XCTAssertEqual(sunday.todaysShare(list).count, 5)
-        XCTAssertEqual(sunday.listSubtitle(list), "Due Sun 15 Nov, due today, 5 to go")
+        XCTAssertEqual(sunday.listSubtitle(list), "Due Sun 15 Nov, today, 5 to go")
         // After it the list shows as late and leads the target, ahead of the paper plan.
         let monday = at("2026-11-16T09:00:00+01:00")
         XCTAssertEqual(monday.listSubtitle(list), "Due Sun 15 Nov, 1 day late, 5 to go")
@@ -275,7 +275,6 @@ final class DerivedTests: XCTestCase {
     func testTutoringMoney() throws {
         XCTAssertEqual(d.thisMonth.map(\.lessons), [3, 1, 3, 1])
         XCTAssertEqual(d.thisMonth.map(\.amount), [75, 22, 135, 22])
-        XCTAssertEqual(d.receivedThisMonth, 398)
         XCTAssertEqual(d.waitingForPayment.map(\.id), ["2026-10-EM"])
         XCTAssertEqual(d.pendingAmount, 405)
         XCTAssertEqual(d.monthEnd.count, 0)

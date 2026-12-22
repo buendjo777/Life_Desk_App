@@ -228,16 +228,13 @@ extension Derived {
         return work.done >= work.total ? "Today's work is done" : "\(work.done) of \(work.total) done today"
     }
 
-    /// A deadline within two days: the backdrop drifts faster.
-    var deadlineIsClose: Bool { (distinctDeadlines.first?.daysLeft ?? .max) <= 2 }
-
-    /// "Due Sun 15 Nov · 4 days left · 20 to go".
+    /// "Due Sun 15 Nov, 20 to go".
     func listSubtitle(_ list: StudyList) -> String {
         let left = list.open.count
         guard let due = list.due, let days = daysLeft(list) else { return left == 0 ? "All done" : "\(left) to go" }
         if left == 0 { return "All done, due \(cal.weekdayDay(due))" }
-        let when = days < 1 ? "\(Self.plural(1 - days, "day")) late" : days == 1 ? "due today" : "\(Self.plural(days, "day")) left"
-        return "Due \(cal.weekdayDay(due)), \(when), \(left) to go"
+        let when = days < 1 ? ", \(Self.plural(1 - days, "day")) late" : days == 1 ? ", today" : ""
+        return "Due \(cal.weekdayDay(due))\(when), \(left) to go"
     }
 
     struct StudyTarget {
@@ -346,10 +343,8 @@ extension Derived {
         }
         var phrases: [Phrase] = []
         if let list = openLists.first {
-            phrases += [Phrase(text: "\(list.title): \(list.items.count - list.open.count) of \(list.items.count) done", strong: true),
-                        Phrase(text: list.due.map { " (due \(cal.format($0, "EEEE d MMM"))). " } ?? ". ")]
+            phrases += [Phrase(text: "\(list.title): \(list.items.count - list.open.count) of \(list.items.count) done", strong: true), Phrase(text: ". ")]
         }
-        if let date = examDate { phrases.append(Phrase(text: "The exam is on \(examText(date)). ")) }
         if examMode {
             phrases.append(Phrase(text: "Exam mode is on."))
         } else if let start = Parse.day(data.settings.exam?.modeStarts, cal), start > now {

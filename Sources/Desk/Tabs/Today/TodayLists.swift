@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Today's list: Focus (the agent's rows) · Due · Leftovers. Worked out by code.
+/// Today's list: Focus (the agent's rows), what else is due, and leftovers. Worked out by code.
 struct TodayList: View {
     enum ListTab: Hashable { case focus, due, leftovers }
 
@@ -15,7 +15,7 @@ struct TodayList: View {
             SectionHeader(title: "Today's list") {
                 CountedTabs(items: [
                     .init(id: ListTab.focus, title: "Focus", count: d.focus.count),
-                    .init(id: ListTab.due, title: "Due", count: d.dueList.count),
+                    .init(id: ListTab.due, title: "Also due", count: d.dueList.count),
                     .init(id: ListTab.leftovers, title: "Leftovers", count: d.leftovers.count),
                 ], selection: $tab)
             }
@@ -39,11 +39,6 @@ struct TodayList: View {
         }
         if d.focus.count > limit(d.focus.count) {
             MoreLine(phrases: [.init(text: "+ "), .init(text: String(d.focus.count - limit(d.focus.count)), strong: true), .init(text: d.focus.count - limit(d.focus.count) == 1 ? " more focus item" : " more focus items")]) { expanded = true }
-        } else if !d.dueList.isEmpty || !d.leftovers.isEmpty {
-            MoreLine(phrases: [
-                .init(text: "+ "), .init(text: String(d.dueList.count), strong: true), .init(text: " more due today, "),
-                .init(text: String(d.leftovers.count), strong: true), .init(text: " \(d.leftovers.count == 1 ? "leftover" : "leftovers") from earlier days"),
-            ]) { tab = d.dueList.isEmpty ? .leftovers : .due }
         }
     }
 
@@ -60,7 +55,7 @@ struct TodayList: View {
     }
 }
 
-/// A Focus row. Email items carry an Email chip; items tied to a deadline show its days left.
+/// A Focus row: a tick like every other thing to do. At its end, "Email" for one that came from a mail, or the days left to its deadline.
 struct FocusRow: View {
     @Environment(Store.self) private var store
     let row: SnapshotRow
@@ -68,18 +63,12 @@ struct FocusRow: View {
     var body: some View {
         let d = store.d
         let done = d.isDone(row)
-        let deadline = d.deadline(for: row)
-        let leading: RowLeading =
-            done ? .tick(done: true, toggle: { store.toggleFocus(row) })
-            : row.gmailThread != nil ? .symbol("envelope", .info)
-            : deadline != nil ? .symbol("pencil", .caution)
-            : .tick(done: false, toggle: { store.toggleFocus(row) })
-        ListRow(leading: leading, title: row.title, subtitle: row.detail,
+        ListRow(leading: .tick(done: done, toggle: { store.toggleFocus(row) }), title: row.title, subtitle: row.detail,
                 selected: store.selection == .row(row.id), done: done, action: { store.open(.row(row.id)) }) { selected in
             if row.gmailThread != nil {
-                Chip(text: "Email", accent: .info, onAccent: selected)
-            } else if let deadline {
-                Chip(text: "\(deadline.daysLeft) d", accent: .caution, onAccent: selected)
+                Chip(text: "Email", onAccent: selected)
+            } else if let deadline = d.deadline(for: row) {
+                Chip(text: "\(deadline.daysLeft) d", accent: Derived.urgency(deadline.daysLeft), onAccent: selected)
             }
         }
     }
@@ -207,9 +196,7 @@ struct DraftList: View {
                 ForEach(d.draftRows) { row in
                     ListRow(leading: .symbol("square.and.pencil", .info), title: row.title,
                             subtitle: d.draft(for: row).map { "\($0.status.capitalized), \($0.to)" },
-                            selected: store.selection == .row(row.id), action: { store.open(.row(row.id)) }) { selected in
-                        Chip(text: "Draft", accent: .info, onAccent: selected)
-                    }
+                            selected: store.selection == .row(row.id), action: { store.open(.row(row.id)) })
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)
@@ -234,7 +221,7 @@ struct WaitingList: View {
                     ListRow(leading: .symbol("hourglass", .caution), title: row.title, subtitle: row.detail,
                             selected: store.selection == .row(row.id), action: { store.open(.row(row.id)) }) { selected in
                         if let since = row.when?.date {
-                            Chip(text: "\(d.cal.days(from: since, to: d.today)) d", accent: .caution, onAccent: selected)
+                            Chip(text: "\(d.cal.days(from: since, to: d.today)) d", onAccent: selected)
                         }
                     }
                 }
