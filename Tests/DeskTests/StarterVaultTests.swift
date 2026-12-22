@@ -27,6 +27,8 @@ final class StarterVaultTests: XCTestCase {
         // Studying was chosen: its sample exam is a month away and its first list is due this week.
         XCTAssertEqual(derived.examDaysLeft, StarterVault.examDays)
         XCTAssertEqual(derived.openLists.first?.title, "This week")
+        // The plan starts today, so the gauge has its needle from the first day.
+        XCTAssertEqual(derived.studyTimeGone, 0)
     }
 
     @MainActor func testOnlyChosenTabsGetFilesAndASidebarRow() throws {

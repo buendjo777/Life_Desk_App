@@ -70,6 +70,7 @@ enum StarterVault {
         // Only the tabs that were chosen get their sample files.
         if tabs.contains(.studying) {
             let study = folder.appendingPathComponent(studyFile)
+            try fill(study, todayToken, day.string(from: today))
             try fill(study, examDateToken, day.string(from: today.addingTimeInterval(Double(examDays) * 86_400)))
             try fill(study, weekEndToken, day.string(from: today.addingTimeInterval(Double(weekDays) * 86_400)))
         } else {

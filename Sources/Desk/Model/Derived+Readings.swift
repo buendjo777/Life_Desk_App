@@ -1,7 +1,8 @@
 import Foundation
 
-/// What the gauge shows. Each tab gives one reading and the same gauge shows them all.
-/// The rule never changes: the needle is today, what is lit is done. Compare the two.
+/// What the gauge shows. Each tab gives one reading and the same gauge shows them all. The needle is always today.
+/// On a scale of time, what is ahead is bright and what has passed is dim, as in the lists. On a scale of amounts the lit
+/// band is what is done so far, and the needle stands where it usually is by now; the line at the foot says the difference.
 struct GaugeReading: Equatable {
     enum Tone { case bright, dim, faint, free, now, alert }
 
@@ -42,9 +43,10 @@ struct GaugeReading: Equatable {
     var mark: Double?
     /// From here on the scale is in the red.
     var red: Double?
-    /// In the opening at the foot: the time or the date, and a line under it.
+    /// In the opening at the foot: the time or the date, and a line under it, in fewer words where the gauge is small.
     var clock: String?
     var foot: String?
+    var footShort: String?
 
     /// The arc at a place on the scale. A thin one can be caught from just beside it; of two, the nearer one answers.
     func arc(at place: Double, reach: Double = 0.012) -> Arc? {
@@ -80,9 +82,9 @@ extension Derived {
         switch tab {
         case .today: dayReading(day ?? today)
         case .studying: studyReading
-        case .projects: seasonReading(tab, steps: Self.progress(projects(.active).flatMap(\.items)), word: "steps done", empty: "No dates ahead")
+        case .projects: seasonReading(tab, work: Self.progress(projects(.active).flatMap(\.items)), word: "steps done", empty: "No dates ahead")
         case .internships: seasonReading(tab, empty: "No open deadlines")
-        case .uni: seasonReading(tab, steps: Progress(done: uniCards.filter(\.isSubmitted).count, total: uniCards.count), word: "submitted", empty: "No deadlines ahead")
+        case .uni: seasonReading(tab, work: Progress(done: uniCards.filter(\.isSubmitted).count, total: uniCards.count), word: "submitted", empty: "No deadlines ahead")
         case .tutoring: hoursReading
         case .history: yearReading
         case .finance: spendingReading
@@ -162,16 +164,23 @@ extension Derived {
 
     private var studyReading: GaugeReading? {
         guard let days = examDaysLeft, !examDone, study != nil else { return nil }
-        let done = studyProgress
-        // Time runs from the plan's first day to the exam.
-        let gone = planChart.map { Double($0.done.count - 1) / Double($0.days) }
+        let done = studyProgress, gone = studyTimeGone
         let arc = GaugeReading.Arc(id: "study.done", start: 0, end: done.fraction,
                                    face: .init(value: [.init(text: String(Int((done.fraction * 100).rounded()))), .init(text: "%", unit: true)],
                                                title: "of the work done", note: "\(done.done) of \(done.total)"))
         return GaugeReading(
-            id: Tab.studying.id, face: .init(value: Self.parts(days: max(days, 0)), title: "to the exam", note: "\(done.percent) of the work done"),
+            id: Tab.studying.id, face: .init(value: Self.parts(days: max(days, 0)), title: "to the exam", note: examDate.map { examText($0, day: "EEE d MMM") }),
             arcs: done.fraction > 0 ? [arc] : [], needle: gone, ticks: GaugeReading.even(40, longEvery: 10) { String($0 * 5 / 2) },
-            clock: examDate.map { cal.weekdayDay($0) }, foot: gone.map { "\(Int(($0 * 100).rounded()))% of the time gone" })
+            clock: cal.shortDay(now), foot: "\(done.percent) done" + (gone.map { " in \(Int(($0 * 100).rounded()))% of the time" } ?? ""),
+            footShort: "\(done.percent) done" + (gone.map { ", \(Int(($0 * 100).rounded()))% gone" } ?? ""))
+    }
+
+    /// How much of the time from the plan's first day to the exam has gone. The first day is the file's `plan_start` or its
+    /// first dated paper; `nil` when neither is there.
+    var studyTimeGone: Double? {
+        let firsts = [study?.planStart, study?.papers.compactMap(\.date).min()].compactMap { $0 }
+        guard let start = firsts.min().map(cal.startOfDay), let end = examDate.map(cal.startOfDay), start < end else { return nil }
+        return min(1, max(0, Double(cal.days(from: start, to: today)) / Double(cal.days(from: start, to: end))))
     }
 
     // MARK: Projects, internships, university: the months ahead
@@ -186,7 +195,8 @@ extension Derived {
         let opens: DeskItem
     }
 
-    /// Everything with a date from today on, nearest first. Empty on the tabs without a season.
+    /// Everything with a date from today on, nearest first; a deadline leaves the moment it closes. Empty on the tabs without a season.
+    /// Two programmes of one school that close the same day are one date.
     func seasonDates(_ tab: Tab) -> [SeasonDate] {
         let all: [SeasonDate] = switch tab {
         case .projects: ProjectStatus.allCases.flatMap(projects).compactMap { project in
@@ -195,16 +205,22 @@ extension Derived {
         case .internships: applyNow.filter { $0.status == .open && !lapsed($0) }.compactMap { target in
             target.deadline.map { .init(id: target.id, title: target.company, detail: cal.weekdayDay(closing($0)), date: closing($0), opens: .target(target.id)) }
         }
-        case .uni: uniCards.compactMap { card in
-            card.deadline.map { .init(id: card.id, title: card.school, detail: cal.weekdayDay($0), date: $0, done: card.isSubmitted, opens: .uni(card.id)) }
-        }
+        case .uni: uniDates
         default: []
         }
         return all.filter { cal.days(from: today, to: $0.date) >= 0 }.sorted { ($0.date, $0.title) < ($1.date, $1.title) }
     }
 
+    private var uniDates: [SeasonDate] {
+        Dictionary(grouping: uniCards.filter { $0.deadline != nil && !$0.isClosed }) { "\($0.school) \(cal.isoDay($0.deadline ?? now))" }.values.compactMap { same in
+            guard let first = same.first, let date = first.deadline else { return nil }
+            let detail = same.count == 1 ? cal.weekdayDay(date) : "\(same.count) programmes, \(cal.weekdayDay(date))"
+            return .init(id: first.id, title: first.school, detail: detail, date: date, done: same.allSatisfy(\.isSubmitted), opens: .uni(first.id))
+        }
+    }
+
     /// From the first of this month to the end of the last date's month: three months at least, eight at most.
-    private func seasonReading(_ tab: Tab, steps: Progress? = nil, word: String = "", empty: String) -> GaugeReading {
+    private func seasonReading(_ tab: Tab, work: Progress? = nil, word: String = "", empty: String) -> GaugeReading {
         let dates = seasonDates(tab)
         let first = cal.monthStart(now)
         let last = (3...8).map { cal.add(months: $0, to: first) }.first { end in dates.last.map { $0.date < end } ?? true } ?? cal.add(months: 8, to: first)
@@ -213,19 +229,18 @@ extension Derived {
         let arcs = dates.filter { $0.date < last }.map { item in
             let days = cal.days(from: today, to: item.date)
             return GaugeReading.Arc(id: item.id, start: max(0, place(item.date) - 0.006), end: min(1, place(item.date) + 0.006), tone: item.done ? .dim : .bright,
-                                    face: .init(value: Self.parts(days: days), title: "to \(item.title)", note: item.done ? "Submitted" : cal.weekdayDay(item.date)), opens: item.opens)
+                                    face: .init(value: Self.parts(days: days), title: "to \(item.title)", note: item.done ? "Submitted" : item.detail), opens: item.opens)
         }
         let months = (0..<8).map { cal.add(months: $0, to: first) }.filter { $0 < last }
         let weeks = stride(from: 7.0, to: span, by: 7).map { GaugeReading.Tick(at: $0 / span) }
         let next = dates.first { !$0.done }
-        let work = steps.flatMap { $0.total > 0 ? $0 : nil }
         return GaugeReading(
             id: tab.id,
-            face: next.map { .init(value: Self.parts(days: cal.days(from: today, to: $0.date)), title: "to \($0.title)", note: cal.weekdayDay($0.date)) }
+            face: next.map { .init(value: Self.parts(days: cal.days(from: today, to: $0.date)), title: "to \($0.title)", note: $0.detail) }
                 ?? .init(value: [.init(text: "—")], title: empty),
             arcs: arcs, needle: place(today),
             ticks: weeks + months.map { .init(at: place($0), long: true, text: cal.format($0, "MMM")) },
-            steps: work, clock: cal.shortDay(now), foot: work.map { "\($0.done) of \($0.total) \(word)" })
+            clock: cal.shortDay(now), foot: work.flatMap { $0.total > 0 ? "\($0.done) of \($0.total) \(word)" : nil })
     }
 
     // MARK: Tutoring, History, Finance, Health: so far against usual
@@ -236,9 +251,9 @@ extension Derived {
         let face: GaugeReading.Face
     }
 
-    /// Amounts laid end to end. The needle is where the usual amount would stand today; the scale runs a little past it,
-    /// in the red where more is worse.
-    private func paced(_ tab: Tab, _ face: GaugeReading.Face, parts: [Part], usual: Double, pace: Double, clock: String?, foot: String?, warns: Bool = false) -> GaugeReading {
+    /// Amounts laid end to end. The needle is where the usual period stands by now; the scale runs a little past the whole of
+    /// it, in the red where more is worse. With nothing on either side there is nothing to put on the scale.
+    private func paced(_ tab: Tab, _ face: GaugeReading.Face, parts: [Part], usual: Double, byNow: Double, foot: (long: String, short: String)?, warns: Bool = false) -> GaugeReading {
         let total = parts.map(\.amount).reduce(0, +)
         let full = max(usual * 1.2, total * 1.04, 0.001)
         var arcs: [GaugeReading.Arc] = [], from = 0.0
@@ -246,49 +261,60 @@ extension Derived {
             arcs.append(.init(id: part.id, start: from / full, end: (from + part.amount) / full, face: part.face))
             from += part.amount
         }
-        return GaugeReading(id: tab.id, face: face, arcs: arcs, needle: usual > 0 ? min(1, pace * usual / full) : nil, ticks: GaugeReading.round(to: full),
-                            mark: usual > 0 ? usual / full : nil, red: warns && usual > 0 ? usual / full : nil, clock: clock, foot: foot)
+        return GaugeReading(id: tab.id, face: face, arcs: arcs, needle: usual > 0 ? min(1, byNow / full) : nil, ticks: total > 0 || usual > 0 ? GaugeReading.round(to: full) : [],
+                            mark: usual > 0 ? usual / full : nil, red: warns && usual > 0 ? usual / full : nil, clock: cal.shortDay(now), foot: foot?.long, footShort: foot?.short)
     }
 
-    /// How far into the month today is.
-    private var monthGone: (day: Int, days: Int, share: Double) {
-        let first = cal.monthStart(now)
-        let days = cal.days(from: first, to: cal.add(months: 1, to: first)), day = cal.days(from: first, to: today) + 1
-        return (day, days, Double(day) / Double(days))
+    /// The difference to the usual amount by now, in words: "324 € over the usual by now". Within 2% of a whole period it is the usual.
+    private func verdict(_ amount: Double, byNow: Double, usual: Double, _ text: (Double) -> String) -> (long: String, short: String)? {
+        guard usual > 0 else { return nil }
+        let off = amount - byNow, by = "\(text(abs(off))) \(off > 0 ? "over" : "under")"
+        return abs(off) < usual * 0.02 ? ("as usual by now", "as usual by now") : ("\(by) the usual by now", "\(by) by now")
     }
 
+    /// The lessons up to tonight: that is where the needle stands.
     private var hoursReading: GaugeReading? {
         let month = thisMonth
         let taught = month.map(\.hours).reduce(0, +), planned = max(taught, month.map(\.plannedHours).reduce(0, +))
         guard planned > 0 else { return nil }
-        let gone = monthGone
+        let known = Set(data.tutoring.students.map(\.initials))
+        let tonight = tutoringEvents.filter { cal.isSameDay($0.start, now) && $0.end > now && known.contains($0.title.trimmingCharacters(in: .whitespaces)) }
+            .map { $0.end.timeIntervalSince($0.start) / 3600 }.reduce(0, +)
+        let left = tonight > 0 ? "\(Self.hoursText((tonight * 100).rounded() / 100)) more today" : "nothing more today"
         return paced(.tutoring, .init(value: [.init(text: Parse.number(taught)), .init(text: "h", unit: true)],
                                       title: "taught in \(monthName(currentMonth, pattern: "LLLL"))", note: "of \(Parse.number(planned)) planned"),
                      parts: month.map { .init(id: "student.\($0.id)", amount: $0.hours, face: .init(value: [.init(text: Parse.number($0.hours)), .init(text: "h", unit: true)],
                                                                                               title: studentName($0.student.initials), note: money($0.amount))) },
-                     usual: planned, pace: gone.share, clock: cal.shortDay(now), foot: "day \(gone.day) of \(gone.days)")
+                     usual: planned, byNow: taught + tonight, foot: (left, left))
     }
 
     private var yearReading: GaugeReading? {
         let before = earnings(inYear: previousYear).amount, total = earnings(inYear: currentYear).amount
         guard total > 0 || before > 0 else { return nil }
-        let start = cal.date(year: Int(currentYear) ?? 0, month: 1, day: 1) ?? now
-        let gone = Double(cal.days(from: start, to: today) + 1) / Double(max(1, cal.days(from: start, to: cal.add(months: 12, to: start))))
-        let months = earningsByMonth.filter { $0.key.hasPrefix(currentYear) }.sorted { $0.key < $1.key }
+        let months = earningsByMonth
+        // Last year by this day: its months up to this one, and this month's by the share of it that has gone.
+        let sameMonth = "\(previousYear)-\(currentMonth.suffix(2))"
+        let byNow = months.filter { $0.key.hasPrefix(previousYear) && $0.key < sameMonth }.map(\.amount).reduce(0, +)
+            + (months.first { $0.key == sameMonth }?.amount ?? 0) * monthPace
+        let off = total - byNow, by = money(abs(off).rounded())
         return paced(.history, .init(value: Self.moneyParts(money(total)), title: "earned in \(currentYear)", note: before > 0 ? "of \(money(before)) in \(previousYear)" : nil),
-                     parts: months.map { .init(id: "month.\($0.key)", amount: $0.amount, face: .init(value: Self.moneyParts(money($0.amount)), title: monthName($0.key), note: Self.plural($0.lessons, "lesson"))) },
-                     usual: before, pace: gone, clock: cal.shortDay(now), foot: "\(Int((gone * 100).rounded()))% of the year gone")
+                     parts: months.filter { $0.key.hasPrefix(currentYear) }.map {
+                         .init(id: "month.\($0.key)", amount: $0.amount, face: .init(value: Self.moneyParts(money($0.amount)), title: monthName($0.key), note: Self.plural($0.lessons, "lesson")))
+                     },
+                     usual: before, byNow: byNow, foot: before > 0 ? ("\(by) \(off < 0 ? "behind" : "ahead of") \(previousYear) by now", "\(by) \(off < 0 ? "behind" : "ahead") by now") : nil)
     }
 
     private var spendingReading: GaugeReading? {
         guard hasFinanceData else { return nil }
-        let gone = monthGone, usual = usualSpending ?? 0
+        let usual = usualSpending ?? 0, spent = moneyThisMonth.spent
+        // Fixed costs are due in full whatever the day; only the rest is spread over the month.
+        let fixed = min(fixedTotal, usual), byNow = fixed + (usual - fixed) * monthPace
         let rows = categorySpend(.thisMonth), total = max(rows.map(\.spent).reduce(0, +), 1)
-        return paced(.finance, .init(value: Self.moneyParts(money(moneyThisMonth.spent.rounded())), title: "spent in \(monthName(currentMonth, pattern: "LLLL"))",
+        return paced(.finance, .init(value: Self.moneyParts(money(spent.rounded())), title: "spent in \(monthName(currentMonth, pattern: "LLLL"))",
                                      note: usual > 0 ? "of a usual \(money(usual.rounded()))" : "no usual month yet"),
                      parts: rows.map { .init(id: Self.pointID($0.category), amount: $0.spent, face: .init(value: Self.moneyParts(money($0.spent.rounded())), title: $0.category.title,
                                                                                                         note: "\(Int(($0.spent / total * 100).rounded()))% of this month")) },
-                     usual: usual, pace: monthPace, clock: cal.shortDay(now), foot: "day \(gone.day) of \(gone.days)", warns: true)
+                     usual: usual, byNow: byNow, foot: verdict(spent, byNow: byNow, usual: usual) { money($0.rounded()) }, warns: true)
     }
 
     /// A category's arc on the gauge and its row beside it.
@@ -298,11 +324,11 @@ extension Derived {
         guard hasHealthData else { return nil }
         let past = weekBars.filter { !$0.isCurrent }.map(\.seconds)
         let usual = past.isEmpty ? 0 : Double(past.reduce(0, +)) / Double(past.count)
-        let day = (streak.firstIndex(where: \.isToday) ?? 0) + 1
+        let byNow = usual * Double((streak.firstIndex(where: \.isToday) ?? 0) + 1) / 7
         return paced(.health, .init(value: Self.parts(minutes: Int((Double(weekSeconds) / 60).rounded())), title: "trained this week", note: usual > 0 ? "of a usual \(Self.durationText(Int(usual)))" : nil),
                      parts: weekActivities.sorted { $0.date.date < $1.date.date }.map { .init(id: $0.id, amount: Double($0.durationS) / 3600, face: .init(value: Self.parts(minutes: Int((Double($0.durationS) / 60).rounded())),
                                                                                                                                                 title: $0.name, note: cal.weekdayDay($0.date.date))) },
-                     usual: usual / 3600, pace: Double(day) / 7, clock: cal.weekdayDay(now), foot: "day \(day) of 7")
+                     usual: usual / 3600, byNow: byNow / 3600, foot: verdict(Double(weekSeconds), byNow: byNow, usual: usual) { Self.durationText(Int($0)) })
     }
 
     /// "994 €" as a figure and its unit.
@@ -327,6 +353,6 @@ extension Derived {
         return GaugeReading(id: Tab.system.id, face: .init(value: [.init(text: String(ok))], title: "of \(nights.count) nights ran", note: failed == 0 ? "none failed" : "\(failed) failed"),
                             arcs: arcs, needle: 1 - step / 2,
                             ticks: nights.enumerated().map { .init(at: (Double($0) + 0.5) * step, long: $0 % 3 == 0, text: $0 % 3 == 0 ? cal.format($1.date, "d") : nil) },
-                            clock: runStatus.lastRunText, foot: runStatus.lastRunText == nil ? "no run yet" : "last run")
+                            clock: cal.shortDay(now), foot: runStatus.lastRunText.map { "last run \($0)" } ?? "no run yet")
     }
 }

@@ -1,6 +1,7 @@
 ---
 exam: My exam
 date: {{exam_date}}
+plan_start: {{today}}
 plan_per_day: 1
 ---
 
