@@ -62,6 +62,16 @@ def load_key():
 
 # MARK: Garmin
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Python would send the key along to wherever an answer points. It goes to Garmin's address only: a redirect is an error."""
+
+    def redirect_request(self, *_):
+        return None
+
+
+OPENER = urllib.request.build_opener(NoRedirect)
+
+
 class Garmin:
     """`call(method, path, query, header)` returns the answer's text; the tests pass their own."""
 
@@ -76,7 +86,7 @@ class Garmin:
         url = HOST + path + ("?" + urllib.parse.urlencode(query) if query else "")
         request = urllib.request.Request(url, method=method, data=b"" if method == "POST" else None,
                                          headers={"Authorization": authorization, "Accept": "application/json, text/plain", "User-Agent": "desk-garmin/1"})
-        with urllib.request.urlopen(request, timeout=30) as answer:
+        with OPENER.open(request, timeout=30) as answer:
             return answer.read().decode("utf-8")
 
     def token(self):

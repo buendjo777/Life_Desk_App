@@ -1,10 +1,10 @@
 # Desk — design: "the instrument"
 
-This is the look on the branch `desk-redesign`. The earlier one (glass cards, sidebar, tide) is on `main`, with its own copy of this file. Pictures of this one: `design/redesign/`.
+This is the branch `desk-base`: one app, two looks. This file describes the instrument look, which is the default, and then what glass changes. The earlier app (glass cards, sidebar, tide) is on `main`, with its own copy of this file. Pictures: `design/redesign/` (three of the glass look begin with `glass-`).
 
 **The idea.** Desk is a car's instrument, not a dashboard of cards. Jose asked for "more expensive, like Apple or Tesla" and "heavy", and he likes cars. So: one matte sheet, hairlines, wide numbers, and one gauge in the middle of every tab. It answers one question before anything is read: am I on time?
 
-**Two looks, one kit.** `Theme.look` in DeskKit is `.glass` for About Jose and `.instrument` for Desk. A token that differs is written `by(glass, instrument)`. Changing Desk must leave About Jose's pictures byte for byte the same.
+**Two looks, one kit.** `Theme.look` in DeskKit is `.glass` or `.instrument`. Desk has both, as Style in Customise; About Jose is always glass. A token that differs is written `by(glass, instrument)`, so a new block is drawn once and works in both. Changing Desk must leave About Jose's pictures byte for byte the same. **Glass** today has the earlier colours, type, rounded chips and the gradient behind; the structure, the bar and the gauge are shared. Its sidebar, moving background and cards are still to come.
 
 ## Rules
 1. **The needle is now.** On every tab it stands at today, on that tab's own scale. The hot colour marks now and nothing else: the needle, the time under it, today in the calendar, this month in a chart.
@@ -27,10 +27,13 @@ This is the look on the branch `desk-redesign`. The earlier one (glass cards, si
 | Finance | spent this month | euros, a usual month marked | spent, fixed costs first | "325 € over the usual by now" |
 | Health | time this week | hours, a usual week marked | time trained | "1 h 05 over the usual by now" |
 | System | nights that ran | the last 14 nights | runs that worked | "last run 06:34" |
+| Year | the day of the year, or the day under the pointer | 365 days, a full circle | three rings: spent, taught, trained | none |
 
 - On a scale of amounts the needle stands where the usual stretch would be by now. On Finance the fixed costs count in full from the first day; only the rest is spread over the month.
 - Nothing to measure, nothing shown: without a usual month or a start date there is no needle and there are no numbers.
 - The pointer on a part of the gauge puts that part in the middle and lights its row; the pointer on a row lights its mark. A click opens it.
+- The year's dial is 1.45 times the others (`yearDial`), because it holds a bar per day. Its rings are on a square-root scale.
+- Any tab can have any gauge (Customise → Gauge).
 - The band is drawn as filled pieces, not strokes. The numbers step aside for the needle and for the words in the middle. In a small gauge the foot uses its short wording.
 
 ## Colour
@@ -66,31 +69,35 @@ No uppercase labels, no dots between words in Desk's own text. Titles from the v
 - **The bar**, 52 pt: the window's lights, the tabs as words in their four groups, centred over the gauge; on the right Demo or Live, when the run last worked, search, sync, Customise. The tab words are always visible, so the page has the full width.
 - **The head of a tab:** left the title, one sentence and the lines beside the gauge; the gauge in the middle; right, what comes next.
 - **Below:** sections in two or three columns, each a title, a hairline and rows. An empty section takes no room.
+- **Blocks** can stand in four places: left of the gauge, right of it, below, below on the right. Each has a home; `TabLayout` lists them all once. A block must read well in the narrowest place: scales go under a chart, column names stand upright, filters become a menu.
+- **Three tabs of his own** hold any blocks. In a narrow window the last tab words go into "More".
 - **Rows** are 50 pt (60 in Comfortable): an icon, initials or a tick, a title, a second line, and on the right a figure or a word.
 - **Details** stand beside the row they belong to, on the side with room, level with it, never on it (`DetailsPlace`). From search or a key they stand in the top right corner. Esc or the cross closes them.
-- **Search** (⌘F) is a panel over the page: one field, scopes, results. Arrows choose, Return opens.
-- **Customise** (⌘K) is a panel on the right edge; the page behind it changes at once. Look, tabs, and the sections of the tab on screen. Sections are saved by id: never change one.
+- **Find** (⌘F) is a panel over the page: one field, scopes, results. Arrows choose, Return opens. An answer is one large figure, what it counts, its time, and a few lines behind it. Another month rolls the digits; another question is another figure.
+- **Cockpit** (⌘D) covers the window: three gauges, the middle one larger, a menu under each, and today's three.
+- **Customise** (⌘K) is a panel on the right edge; the page behind it changes at once. Look, tabs, the blocks of the tab on screen, and setups. Blocks are saved by id: never change one.
 - **Welcome** uses the gauge to count its three steps.
 
 ## Per tab
-- **Today:** deadlines | gauge | timeline. Then today's list (Focus, Also due, Leftovers), important emails, needs confirmation; drafts, waiting, study today, the month.
+- **Today:** deadlines | gauge | timeline. Then today's three, today's list (Focus, Also due, Leftovers), important emails, needs confirmation; drafts, waiting, study today, the month.
+- **Year:** spent, taught, trained | the year's dial | the day under the pointer. Then what goes with what.
 - **Studying:** the parts of the plan | gauge | today's target. Then Jose's own lists, the topics to review, theory and problems, past papers against the plan.
 - **Projects:** active | gauge | waiting and frozen. Ideas below.
 - **Internship apps:** gauge | the deadlines after the nearest. Then the board.
-- **Uni apps:** programmes | gauge | the next step of each, to tick in place. Then the contacts.
+- **Uni apps:** programmes | gauge | the next step of each, to tick in place. Then the step grid and the contacts.
 - **Tutoring:** money | gauge | this week's lessons. Then waiting for payment, month end, the payments.
 - **History:** best month and all time | gauge | by year. Then 24 months and by student.
-- **Finance:** balance and received | gauge | by category. Then insights, budgets, fixed costs, the calendar, trips, months, places, payments.
-- **Health:** sessions, distance and streak | gauge | activities. Then twelve weeks.
+- **Finance:** balance and received | gauge | by category. Then money ahead, insights, budgets, fixed costs, the calendar, trips, months, places, payments.
+- **Health:** last night's signs, each on its usual range | gauge | activities. Then the nights, sessions, distance and streak, twelve weeks.
 - **System:** the latest run | gauge | models. Then the history and the way to the portfolio page.
 
 ## Motion
-- **The one effect:** when Desk opens, the needle runs up the scale and back to now, once. When a tab opens it swings to its place.
+- **The one effect:** when Desk opens, the needle runs up the scale and back to now, once. When a tab opens it swings to its place; on Year it draws the days as it passes them.
 - Everything else answers an action: a tick pops, sync turns and then ticks, a confirmed proposal says so and offers Undo, digits roll, lines fill.
 - The background never moves. All motion is off with Reduce Motion, in Low Power Mode, in snapshots, and with Motion off in Customise.
 
 ## Keyboard and VoiceOver
-⌘1 to ⌘9 and ⌘0 for the tabs, ⌘R sync, ⌘F search, ⌘K Customise, Space ticks, Return opens, Esc closes. Every button has words; a row is a button only when it opens something, and it says its status. The gauge reads out as one sentence.
+⌘1 to ⌘9 and ⌘0 for the tabs, ⌘R sync, ⌘F find, ask or add, ⌘D the cockpit, ⌘K Customise, Space ticks, Return opens, Esc closes. Space and Return act on the chosen row, which is let go when the tab changes. Every button has words; a row is a button only when it opens something, and it says its status. The gauge reads out as one sentence.
 
 ## Where this bends Jose's design rules, and why
 - **"Shapes on cards are childish"** (121). The gauge is a shape, but one that measures. There is one, it is the page's only picture, and there are no cards.

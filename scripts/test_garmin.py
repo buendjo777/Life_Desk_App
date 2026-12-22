@@ -1,13 +1,15 @@
-"""Checks `garmin.py` against made-up answers in the shape of Garmin's own specification. No network, no Keychain.
+"""Checks `garmin.py` against made-up answers in the shape of Garmin's own specification. No internet, no Keychain.
 
     /usr/bin/python3 scripts/test_garmin.py
 """
 import datetime
+import http.server
 import json
 import pathlib
 import stat
 import sys
 import tempfile
+import threading
 import unittest
 import urllib.error
 
@@ -64,6 +66,33 @@ class GarminTests(unittest.TestCase):
         self.assertEqual([call for call in fake.calls if "the-key" in str(call)], [("POST", garmin.TOKEN, None, "ApiKey the-key")])
         self.assertEqual({call[3] for call in fake.calls[1:]}, {"Bearer a.b.c"})
         self.assertTrue(all(call[0] == "GET" for call in fake.calls[1:]))
+
+    def test_the_key_does_not_follow_a_redirect(self):
+        asked = []
+
+        class Elsewhere(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                asked.append(self.path)
+                self.send_response(302)
+                self.send_header("Location", "/elsewhere")
+                self.end_headers()
+
+            do_GET = do_POST
+
+            def log_message(self, *_):
+                pass
+
+        server = http.server.HTTPServer(("127.0.0.1", 0), Elsewhere)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        host, garmin.HOST = garmin.HOST, "http://127.0.0.1:{}".format(server.server_port)
+        try:
+            with self.assertRaises(urllib.error.HTTPError):
+                garmin.Garmin("the-key", pause=0).token()
+        finally:
+            garmin.HOST = host
+            server.shutdown()
+            server.server_close()
+        self.assertEqual(asked, [garmin.TOKEN])
 
     def test_long_spans_are_cut_up(self):
         fake = Fake()
