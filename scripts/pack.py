@@ -37,6 +37,15 @@ def hdr(path):
     return o[..., :3] * np.exp2(o[..., 3:].astype(float) - 136)
 c = hdr(RAW / "studio_small_09/sky.hdr"); c = c / (1 + c.max(2, keepdims=True)); write("sky-studio", data(Image.fromarray((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype("uint8")), "WEBP", 88))
 
+def once(parts):  # A picture used by several parts is stored once; the others point to the first part that has it.
+    for k in "cr":
+        seen = {}
+        for i, p in enumerate(parts):
+            if p[k] in seen: p[k] = seen[p[k]]
+            else: seen[p[k]] = i
+    return parts
+
+
 # ---- Models. size of pictures, and a filter on the name of the part.
 KIND = {5126: "f4", 5123: "u2", 5125: "u4", 5121: "u1", 5122: "i2", 5120: "i1"}; WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 MODELS = {"desk_lamp_arm_01": 1024, "potted_plant_04": 512, "modern_arm_chair_01": 1024, "modern_wooden_cabinet": 1024, "modern_ceiling_lamp_01": 512, "stationery_supplies": 512, "wall_clock": 512, "pachira_aquatica_01": 1024, "retro_multimeter": 512, "metal_tool_chest": 1024, "steel_frame_shelves_01": 512, "metal_stool_01": 1024, "wheelchair_01": 512, "mid_century_lounge_chair": 1024}
@@ -69,4 +78,4 @@ for name, size in MODELS.items():
         x = np.clip((U[:, 0] % 1) * size, 0, size - 1).astype(int); y = np.clip((U[:, 1] % 1) * size, 0, size - 1).astype(int); lo, hi = P.min(0), P.max(0); U = U.copy(); U[:, 1] = 1 - U[:, 1]; ul, uh = U.min(0), U.max(0) + 1e-6; q = lambda a, l, h, k, t: np.round((a - l) / np.maximum(h - l, 1e-9) * k).astype(t).tobytes(); big = len(P) > 65535; tris += len(I) // 3
         out.append({"glass": bool(m.get("alphaMode") == "BLEND" and clear or "KHR_materials_transmission" in m.get("extensions", {})), "n": len(P), "lo": lo.round(5).tolist(), "hi": hi.round(5).tolist(), "ul": ul.round(5).tolist(), "uh": uh.round(5).tolist(), "big": big, "c": data(pic, "WEBP", 80), "r": data(Image.fromarray(np.dstack([nor[..., 0], nor[..., 1], arm[..., 1]]).astype("uint8")), "JPEG", 78),
                     "d": base64.b64encode(q(P, lo, hi, 65535, "<u2") + q(U, ul, uh, 65535, "<u2") + np.round(N * 127).astype("i1").tobytes() + arm[y, x, 2].astype("u1").tobytes() + c[y, x].astype("u1").tobytes() + I.astype("<u4" if big else "<u2").tobytes()).decode()})
-    print(f"  {tris} triangles, {(every.max(0) - every.min(0)).round(2).tolist()} m"); write("m-" + name, out)
+    print(f"  {tris} triangles, {(every.max(0) - every.min(0)).round(2).tolist()} m"); write("m-" + name, once(out))
