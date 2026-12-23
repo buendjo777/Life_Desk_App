@@ -117,7 +117,7 @@ float ggx(float nh,float a){float d=nh*nh*(a*a-1.)+1.;return a*a/(3.1416*d*d);}
 vec3 wrap=vec3(0);
 vec3 lit(vec3 N,vec3 E,vec3 L,vec3 col,vec3 F0,float r,float m){float d=dot(N,L),nl=max(d,0.);vec3 H=normalize(E+L);float a=max(r*r,.02),nv=max(dot(N,E),.05),g=(r+1.)*(r+1.)/8.;vec3 F=F0+(1.-F0)*pow(1.-max(dot(H,E),0.),5.);
  float G=1./((nl*(1.-g)+g)*(nv*(1.-g)+g)*4.);return col*(1.-m)/3.1416*(1.-F)*clamp((d+wrap)/(1.+wrap),0.,1.)+F*ggx(max(dot(N,H),0.),a)*G*nl;}
-void main(){if(useMap==4.||useMap==6.){vec3 d=normalize(w-eye),t=textureLod(map,vec2(fract((atan(d.z,d.x)+bump)/6.28318+.5),1.-acos(clamp(d.y,-1.,1.))/3.14159),0.).rgb;if(useMap==6.){t=pow(t,vec3(2.2));t/=1.04-max(t.r,max(t.g,t.b));}o=vec4(t*glow,1.);return;}
+void main(){if(useMap==4.||useMap==6.){vec3 d=normalize(w-eye);if(useMap==6.)d=normalize(d+vec3(0.,1.-tint.x,0.));vec3 t=textureLod(map,vec2(fract((atan(d.z,d.x)+bump)/6.28318+.5),1.-acos(clamp(d.y,-1.,1.))/3.14159),0.).rgb;if(useMap==6.){t=pow(t,vec3(2.2));t/=1.04-max(t.r,max(t.g,t.b));}o=vec4(t*glow,1.);return;}
  vec3 N=normalize(n),E=normalize(eye-w);if(!gl_FrontFacing)N=-N;vec3 Ng=N,col=c*tint;float r=k.x,ty=floor(k.y*.1+.02),m=k.y-ty*10.;if(ty<.5)ty=bump;vec3 em=vec3(0);
  if(ty==1.){vec3 q=w*60.;float a=no(q),e=.35;N=normalize(N+(vec3(no(q+vec3(e,0,0)),no(q+vec3(0,e,0)),no(q+vec3(0,0,e)))-a)*1.1);float f=no(w*7.);col*=.86+.24*f+.12*a;r=clamp(r+.2*a-.1,.1,1.);wrap=vec3(.4,.15,.08);}
  else if(ty>1.5&&ty!=4.){int t=int(ty+.5);bool up=t==12;vec3 p=ob,a=pow(abs(normalize(on)),vec3(6.));a/=a.x+a.y+a.z;if(up){p=p.yxz;a=a.yxz;}p/=SC[t];float l=LY[t];vec4 X=texture(MT,vec3(p.zy,l)),Y=texture(MT,vec3(p.xz,l)),Z=texture(MT,vec3(p.xy,l)),g=X*a.x+Y*a.y+Z*a.z;vec3 d=vec3(0,X.y-.5,X.x-.5)*a.x+vec3(Y.x-.5,0,Y.y-.5)*a.y+vec3(Z.xy-.5,0)*a.z;if(up)d=d.yxz;
@@ -233,7 +233,7 @@ void main(){vec3 c=crisp(edge>0.?clean():texture(D,at(1.)).rgb);
     async function model(parts) {
       return Promise.all(parts.map(async (p) => { const b = Uint8Array.from(atob(p.d), (c) => c.charCodeAt(0)).buffer, n = p.n, P = new Uint16Array(b, 0, n * 3), U = new Uint16Array(b.slice(n * 6, n * 10)), N = new Int8Array(b, n * 10, n * 3), K = new Uint8Array(b, n * 13, n), C = new Uint8Array(b, n * 14, n * 3), I = new (p.big ? Uint32Array : Uint16Array)(b.slice(n * 17)), v = new Float32Array(n * 14);
         for (let i = 0; i < n; i++) { const o = i * 14; for (let a = 0; a < 3; a++) { v[o + a] = p.lo[a] + (p.hi[a] - p.lo[a]) * P[i * 3 + a] / 65535; v[o + 3 + a] = N[i * 3 + a] / 127; v[o + 6 + a] = (C[i * 3 + a] / 255) ** 2.2; } v[o + 9] = 0.6; v[o + 10] = K[i] / 255; for (let a = 0; a < 2; a++) v[o + 12 + a] = p.ul[a] + (p.uh[a] - p.ul[a]) * U[i * 2 + a] / 65535; }
-        const m = mesh({ v, i: I }); if (p.glass) return { mesh: m, glass: 1, alpha: 0.04, cast: false }; const [c, q] = await Promise.all([open(p.c), open(p.r)]); return { mesh: m, map: picture(c, true, true), nr: picture(q, true, true), mapKind: 5 }; }));
+        const m = mesh({ v, i: I }); m.raw = { v, i: I }; if (p.glass) return { mesh: m, glass: 1, alpha: 0.04, cast: false }; const [c, q] = await Promise.all([open(p.c), open(p.r)]); let mean; if (W3.keep) { const k = document.createElement("canvas"); k.width = k.height = 32; const g = k.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(c, 0, 0, 32, 32); const e = g.getImageData(0, 0, 32, 32).data; mean = [0, 0, 0]; for (let i = 0; i < 4096; i += 4) for (let a = 0; a < 3; a++) mean[a] += (e[i + a] / 255) ** 2.2 / 1024; } return { mesh: m, mean, map: picture(c, true, true), nr: picture(q, true, true), mapKind: 5 }; }));
     }
     const photoSky = async (src) => picture(await open(src));
     const noCube = gl.createTexture(); gl.bindTexture(gl.TEXTURE_CUBE_MAP, noCube); gl.texStorage2D(gl.TEXTURE_CUBE_MAP, 1, gl.RGBA8, 1, 1);
@@ -332,5 +332,9 @@ void main(){vec3 c=crisp(edge>0.?clean():texture(D,at(1.)).rgb);
     return { gl, mesh, picture, surfaces, model, photoSky, probe, volume, sky, draw, pace, ray, phone, get scale() { return scale; }, fix(v) { scale = v; } };
   }
   const hit = (o, d, lo, hi) => { let a = 0, b = 1e9; for (let i = 0; i < 3; i++) { const p = (lo[i] - o[i]) / d[i], q = (hi[i] - o[i]) / d[i]; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); } return a <= b ? a : null; };
-  return { V, at, mul, point, mat, lin, Shape, curve, make, hit, clamp, mix, smooth, keep: false };
+  // Gives a list of materials its kind of surface: made(M, { wood: ["oak"] }).
+  const made = (M, kinds) => { for (const [k, names] of Object.entries(kinds)) for (const n of names) M[n].k[1] += 10 * KIND[k]; return M; };
+  // For scripts/bake.mjs: every triangle in the room, with its colour and how much it glows.
+  const dump = (items) => { const out = []; for (const i of items) { if (i.hide || i.glass || i.add || (i.alpha ?? 1) < 0.6 || [2, 4, 6].includes(i.mapKind) || !i.mesh.shape) continue; const { v, i: x } = i.mesh.shape, M = i.m || at(), c = i.mesh.copies, n = c ? i.mesh.count : 1, tint = i.mean || i.tint || [1, 1, 1], lit = i.map && (i.mapKind || 1) === 1; for (let q = 0; q < n; q++) for (let t = 0; t < x.length; t += 3) { for (let a = 0; a < 3; a++) { const o = x[t + a] * 14, z = c ? c[q * 8 + 3] : 1; out.push(...point(M, [0, 1, 2].map((b) => v[o + b] * z + (c ? c[q * 8 + b] : 0)))); } const o = x[t] * 14, col = [0, 1, 2].map((a) => Math.min(0.85, v[o + 6 + a] * tint[a] * (c ? c[q * 8 + 4 + a] : 1) * (lit ? 0.05 : 1))), g = lit ? 0 : v[o + 11] * (i.glow ?? 1) * (c ? c[q * 8 + 7] : 1); out.push(...col, ...col.map((y) => y * g)); } } return new Float32Array(out); };
+  return { made, dump, V, at, mul, point, mat, lin, Shape, curve, make, hit, clamp, mix, smooth, keep: false };
 })();

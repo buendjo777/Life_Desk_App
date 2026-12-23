@@ -15,7 +15,7 @@ SURF = {"planks": ("laminate_floor_02", 1024, 2.0), "wood": ("oak_veneer_01", 10
 out = {}
 for name, (folder, n, metres) in SURF.items():
     im = lambda f: Image.open(RAW / folder / f).convert("RGB").resize((n, n), Image.LANCZOS)
-    c = lin(np.asarray(im("Diffuse.jpg"), float)); c = np.sqrt(np.clip((c / c.mean((0, 1))) ** (0.35 if name == 'plaster' else 1), 0, 4) / 4) * 255; nor = np.asarray(im("nor_gl.jpg"), float); r = np.asarray(im("Rough.jpg"), float)[..., 0]
+    c = lin(np.asarray(im("Diffuse.jpg"), float)); c = np.sqrt(np.clip((c / c.mean((0, 1))) ** (0.1 if name == 'plaster' else 1), 0, 4) / 4) * 255; nor = np.asarray(im("nor_gl.jpg"), float); r = np.asarray(im("Rough.jpg"), float)[..., 0]
     if name in ("wood", "planks") and np.abs(np.diff(c, axis=0)).mean() < np.abs(np.diff(c, axis=1)).mean():  # the grain has to run sideways
         c, r = np.rot90(c), np.rot90(r); nor = np.rot90(nor); nor = np.dstack([255 - nor[..., 1], nor[..., 0], nor[..., 2]])
     out[name] = {"c": data(Image.fromarray(c.astype("uint8")), "WEBP", 78), "n": data(Image.fromarray(np.dstack([nor[..., 0], nor[..., 1], np.clip(r - r.mean() + 127.5, 0, 255)]).astype("uint8")), "JPEG", 80), "size": metres}
