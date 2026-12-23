@@ -43,6 +43,16 @@ A small map jumps between them, and a two-minute tour shows the main points.
 | 13 | The study with the trick emails. | Showing how an AI is kept safe is clearer than claiming it. | Each email was sent and stopped at the right gate. |
 | 14 | One page around all chapters, with the map and the tour. | Easy to get around in, whatever you came for. | Going in, back, and straight to a chapter by its address. |
 | 15 | Speed: what is hidden or out of view is not drawn, and shadows stay while nothing moves. | The richer rooms had dropped to 15 frames a second. | Time per picture measured part by part, before and after. |
+| 16 | Every picture builds on the ones before it, each seen from a hair's breadth away. | Edges and small text are sharp without asking more of the computer. | Close-ups of the same corner, before and after. |
+| 17 | Chapters open in about half the time. | Waiting breaks the spell. | From disk on an M1 Mac: lab 3.2 to 1.6 seconds, bedroom 3.1 to 2.0, thesis about 5.9 to 3.4. |
+| 18 | Phones, upright and sideways: words below, picture above, bigger buttons. | Many people will open the link on a phone. | Every chapter at 390 and 360 points wide, and at 844 by 390. |
+| 19 | Click anywhere on the floor, drag from a label, tap a label while it moves. | Clicks near furniture did nothing and first taps were lost. | A script repeated each case. |
+| 20 | Sharpness holds when the browser saves battery. | A laptop in low power mode draws 30 pictures a second, and the page took it for a slow computer. | Seven pretend computers, from fast to hopeless. |
+| 21 | A new night view, made by `scripts/night.py`: far-off lights over the same water you see by day. | The first one showed a famous tower in Shanghai, which could suggest something untrue about me. | Seen from all three rooms: no place can be recognised. |
+| 22 | Better daylight: brighter bedroom, calmer sun in the study, leather that looks like leather. | The bedroom was brown at noon and the study's window was burnt out. | Each stop seen by day and by night. |
+| 23 | If the browser takes the graphics back, the chapter opens again where it was. A slow chapter offers the plain page. | Without this the screen would stay black. | The graphics were taken away on purpose, four times in a row. |
+| 24 | Things that move keep smooth edges, and each chapter starts with the sharpness the last one could hold. | The very first second of the opening looked jagged. | The same moment photographed before and after. |
+| 25 | A long look for flaws in every chapter. | To judge it as a stranger would. | Fixed: hidden hospital sign, faint menu, labels over the device, a covered word on a screen, striped sound waves, an odd slider in Safari, old map pictures, furniture files that held the same picture twice. |
 
 ## How a picture is made
 1. **Shapes** come from code (`Shape` in `engine.js`) or from a scan packed by `scripts/pack.py`.
@@ -51,7 +61,8 @@ A small map jumps between them, and a two-minute tour shows the main points.
 4. **Bounced light** is read from a grid of about 40,000 points per room, by day and by night. `scripts/bake.mjs` follows 400 rays from each point, five bounces deep.
 5. **Reflections** come from a picture of the room in six directions, lined up with its walls.
 6. **The camera** adds focus, glow, beams of light and a colour grade.
-7. A slower computer gets fewer pixels, not fewer frames.
+7. **Each picture joins the ones before it**, so detail adds up over a fraction of a second.
+8. A slower computer gets fewer pixels, not fewer frames.
 
 ## Files
 | File | What it holds |
@@ -65,9 +76,9 @@ A small map jumps between them, and a two-minute tour shows the main points.
 | `web/world/house.js`, `place.js` | What all rooms share: walls, windows, furniture, walking, panels |
 | `web/world/engine.js` | The 3D engine |
 | `web/world/pack/` | Scans, surfaces, skies and baked light |
-| `scripts/worlds.py`, `pack.py`, `bake.mjs`, `rounds.py` | Build the page, pack the scans, work out the light, pack the generator's output |
+| `scripts/worlds.py`, `pack.py`, `night.py`, `bake.mjs`, `rounds.py` | Build the page, pack the scans, make the night view, work out the light, pack the generator's output |
 
-To change a room: edit its file, run `python3 scripts/worlds.py`, then `node scripts/bake.mjs room` (about three minutes), then `worlds.py` again.
+To change a room: edit its file, run `python3 scripts/worlds.py`, then `node scripts/bake.mjs room` (about four minutes), then `worlds.py` again.
 
 ## Rules for the words
 - Plain and short: the idea first, then what I did, then where it is used.
@@ -78,10 +89,10 @@ To change a room: edit its file, run `python3 scripts/worlds.py`, then `node scr
 Scans, surfaces and skies: [Poly Haven](https://polyhaven.com), CC0 (free, no conditions).
 - **Skies:** The Sky Is On Fire, Venice Sunset, Shanghai Bund, Studio Small 09.
 - **Models:** Desk Lamp Arm 01, Potted Plant 04, Pachira Aquatica 01, Modern Arm Chair 01, Mid Century Lounge Chair, Modern Wooden Cabinet, Modern Ceiling Lamp 01, Stationery Supplies, Wall Clock, Retro Multimeter, Metal Tool Chest, Steel Frame Shelves 01, Metal Stool 01, Wheelchair 01.
-- **Surfaces:** SURFACES.
+- **Surfaces:** Laminate Floor 02, Oak Veneer 01, Rough Linen, White Plaster 02, Brushed Concrete, Pavement 02.
 
 Heartbeat pictures: made by my own thesis network. Recordings behind them: the public MIT-BIH Atrial Fibrillation Database on PhysioNet.
 
 ## Not done yet
-- Not tried on a true phone, only at phone size.
+- Not tried on a true phone, only at phone size. Not tried in Firefox. Safari was checked through its engine, not the app itself.
 - The chat works only on the live address, so it has not been tried from inside the 3D page.

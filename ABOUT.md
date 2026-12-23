@@ -2,6 +2,8 @@
 
 A storytelling portfolio for Mac, built on the same platform as Desk (`Sources/DeskKit`). One window, six chapters: Opening, Thesis, ICAI, AI, Tutoring, Next. Scroll, press the arrow keys, or click the rail on the left. The ICAI chapter turns sideways: three coursework projects on a carousel in depth (← → to turn, Return to open a project's bench, Esc to close). The glow at the bottom rises as the story goes on. Top right: three colourways and light or dark.
 
+**A 3D version is being built** on the branch `portfolio-next`: [BUILD.md](BUILD.md) has every step. The live page does not change until Jose chooses.
+
 ## Change the words
 Everything the app says is in **`about/story.json`**. Edit it, then build again. No code needed.
 
@@ -72,6 +74,7 @@ Every chapter, light and dark, at 1440 × 900.
 | Colours, glass, motion, backdrop (shared with Desk) | `Sources/DeskKit/` |
 | The web page | `web/`: `style.css`, `kit.js` (helpers, colours, one drawing loop), `signal.js` (everything the line does), `desk.js` (the film and the way in), `page.js` (the chapters), `chat.js`. Built into `docs/` |
 | The website's chat, "Ask my AI" | `chat/` (the part that answers, on Cloudflare's free plan), run with `scripts/chat.sh`. On since 14 Dec 2026, only at the live address. After changing the answers: `scripts/chat.sh live`. It keeps every question for 90 days, and `scripts/chat-questions.py` copies them to the vault each morning, to `Career/Website questions.md` |
+| The 3D version (not live) | `web/world/`, built by `python3 scripts/worlds.py` into `previews/portfolio/`. See [BUILD.md](BUILD.md) |
 | Tests | `Tests/AboutJoseTests/` |
 
 ## Rules it keeps
@@ -81,6 +84,7 @@ Every chapter, light and dark, at 1440 × 900.
 - One exception, on the website only: "Ask my AI" sends what a visitor types to `chat/` (DECISIONS 146 and 158). The visitor counter would be the second one, also only on the website. The Mac app stays offline.
 
 ## Left to do
+- **Choose what goes live:** the 3D version, the new flat page, the page as it is, or a mix. Then record it in `DECISIONS.md`.
 - **Answers waiting on Jose:** the vault's `Chat answers.md` and `Chat strategy.md` list them. After changing any answer: `scripts/chat.sh live`.
 - **Visitor counter:** step 1 above needs Jose signed in to Cloudflare in a browser. Wrangler's sign-in on this Mac does not cover Web Analytics.
 - **Content polish, left for later (Jose, 4 Dec):** the thesis note says about 86%, its chart 0.854 for real data only, and the chart's caption an earlier run at 0.866.

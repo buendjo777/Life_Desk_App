@@ -97,3 +97,12 @@ All motion is off with Reduce Motion, in Low Power Mode, in snapshots, and when 
 - Pastel pink, yellow or lavender. Glassmorphism. Gradients. Drop shadows on canvas cards (only raised panels get a soft one).
 - Photos, illustrations or avatars of people (use initials in circles).
 - Colour-only status.
+
+## The 3D portfolio
+It has its own look; [BUILD.md](BUILD.md) tells how it is made.
+- **One signature effect: the place itself.** Nothing decorative is stacked on top of it.
+- **Colours:** near-black, white text, and one orange that marks what you can touch or where you are.
+- **Words:** the system font. Big, tight titles; short lines of 16 points or more; one dark glass panel at a time, at the bottom left, or at the bottom on a phone.
+- **Light:** one sun by day, lamps and far-off city lights by night. The lamp button changes between them, in every room at once.
+- **Movement has a reason:** a device comes apart to show what is inside, a pulse travels to show distance. With Reduce Motion on, nothing plays by itself and the camera does not fly.
+- **Always a way out:** the map, the plain page, Esc and the back button work everywhere.
