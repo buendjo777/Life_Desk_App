@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="icon.png">
+<title>José Alberto Buendía, industrial engineer</title>
+<link rel="canonical" href="https://buendjo777.github.io/Life_Desk_App/page/">
+<meta name="description" content="Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="José Alberto Buendía">
+<meta property="og:title" content="José Alberto Buendía, industrial engineer">
+<meta property="og:description" content="Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.">
+<meta property="og:url" content="https://buendjo777.github.io/Life_Desk_App/page/">
+<meta property="og:image" content="https://buendjo777.github.io/Life_Desk_App/page/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="José Alberto Buendía, above the trace of a heartbeat">
+<meta name="twitter:card" content="summary_large_image">
+<!--
+  The web copy of AboutJose. It holds no words and no colours of its own: data.js carries about/story.json and the app's theme
+  (scripts/build-web.sh writes it). The same script fills in the two "words" marks: the link preview, and the story without JavaScript.
+  Every sentence goes on the page as plain text. No modules and no libraries, so it also opens straight from disk.
+-->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <a id="home" href="#opening"></a>
+  <button id="menu" type="button" aria-expanded="false" aria-controls="rail"></button>
+  <nav id="rail" aria-label="Chapters"></nav>
+  <div id="look"></div>
+</header>
+<main id="story"></main>
+<noscript>
+<style>
+  body { color-scheme: light dark; background: Canvas; color: CanvasText; } #bar { display: none; }
+  .plain { max-width: 42rem; margin: 0 auto; padding: 3rem 1.5rem; } .plain > * { margin-bottom: 1rem; } .plain h2 { margin-top: 3rem; line-height: 1.2; } .plain h3 { margin-top: 2rem; }
+</style>
+<div class="plain">
+<h1>José Alberto Buendía</h1>
+<p>Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.</p>
+<p>Industrial Technologies Engineering, Electronics. ICAI, Madrid.</p>
+<h2>Lived in</h2>
+<ul><li>Basel, Switzerland: 8 years</li><li>Brussels, Belgium: 3 years</li><li>Madrid, University: ICAI</li></ul>
+<h2>Languages</h2>
+<ul><li>Spanish: Native</li><li>English: Native</li><li>French: B2</li><li>German: C1</li></ul>
+<h2>Can synthetic heartbeats help detect atrial fibrillation? No.</h2>
+<p>Bachelor&#x27;s thesis, done at IIT. The detector works, about 86% accurate on unseen patients; the synthetic heartbeats did not make it better.</p>
+<ul><li>≈86%: Accuracy on unseen patients</li><li>9/10: Thesis grade</li></ul>
+<p>The synthetic data gave no detectable gain. The classifier works; the generated heartbeats did not make it better. That is the result.</p>
+<ul><li>ECG: Ten-second windows, normal or in atrial fibrillation.</li><li>Wavelet transform: Each window becomes an invertible Morlet scalogram.</li><li>WGAN-GP: A Wasserstein GAN learns to generate new scalograms.</li><li>CNN: EfficientNet-B0, fine-tuned to tell atrial fibrillation from normal rhythm.</li></ul>
+<p>Real scalograms from the MIT-BIH AF Database. Time runs left to right, ten seconds; low frequencies at the top. Each spike is a heartbeat: evenly spaced, or not.</p>
+<p>It learned scalogram-like texture, not valid transforms. Inverted and transformed again, real windows agree with themselves at 0.9986; generated ones at 0.9439.</p>
+<p>EfficientNet-B0 under cross-validation grouped by patient: no record is in both training and test. An earlier run reached an accuracy of 0.866.</p>
+<ul><li>Accuracy: 0.854 (real data only), 0.840 (with synthetic data)</li><li>Sensitivity: 0.804 (real data only), 0.714 (with synthetic data)</li><li>Specificity: 0.888 (real data only), 0.925 (with synthetic data)</li><li>F1: 0.816 (real data only), 0.782 (with synthetic data)</li><li>AUC: 0.932 (real data only), 0.928 (with synthetic data)</li></ul>
+<h3>The baseline that won</h3>
+<p>Fourteen R-R interval statistics, with no wavelet transform, reach an AUC of 0.9767 and beat the CNN. Atrial fibrillation is irregular timing, and those statistics measure it directly.</p>
+<p><a href="https://github.com/buendjo777/ecg-timescale-gan">https://github.com/buendjo777/ecg-timescale-gan</a></p>
+<h2>Circuits, biosignals and control: three labs worth opening.</h2>
+<p>Lab projects from the fourth year at ICAI.</p>
+<h3>Cleaning real EMG, EEG and ECG</h3>
+<p>Biomedical Signal Processing, 4th year, taught in English</p>
+<p>Three MATLAB practicals on real recordings: find the noise, pick the filter, keep the signal.</p>
+<ul><li>EMG: Motion below 20 Hz, 50 Hz mains, artefacts above 150 Hz. Rectification and envelope.</li><li>EEG: Eye, muscle, electrode and mains artefacts. Butterworth, Chebyshev and elliptic filters compared.</li><li>ECG: PTB Diagnostic database. FFT spectra, R-peak detection, a healthy patient compared with a cardiac patient.</li></ul>
+<p>MATLAB, Butterworth, FFT</p>
+<h3>An ultrasonic obstacle detector, stage by stage</h3>
+<p>Circuitos Microelectrónicos II, final project in a pair, April 2026</p>
+<p>A 40 kHz pulse-echo chain: send a burst, catch the echo, make it readable.</p>
+<ul><li>Burst: NE555 and NE556 timers, a NOR gate and a CMOS driver generate the 40 kHz burst.</li><li>Amplify and filter: A non-inverting amplifier and a Sallen-Key band-pass, Q≈2, on a TL084.</li><li>Detect: A precision full-wave rectifier and a second-order active low-pass follow the envelope.</li></ul>
+<p>NE555, TL084, Sallen-Key</p>
+<h3>Controllers for a self-balancing vehicle</h3>
+<p>Control Digital, 4th year</p>
+<p>A MATLAB tool that designs PID and deadbeat controllers, then tests them on four models of the loop.</p>
+<ul><li>Design: P, PI, PD and PID controllers, by phase or gain margin.</li><li>Digital: Zero-order-hold discretisation and deadbeat control.</li><li>Test: Four models of the loop: analogue, modified analogue, exact digital and mixed.</li></ul>
+<p>MATLAB, PID, Deadbeat</p>
+<h2>AI literacy, from training models to orchestrating agents.</h2>
+<p>Largely self-taught, and proven by building: generative deep learning, a multi-agent system that runs every night, and the evaluations that decide whether either can be trusted.</p>
+<ul><li>Generative deep learning: A Wasserstein GAN with gradient penalty that synthesises medical signals in the time-scale domain, and a classifier built by transfer learning on EfficientNet. TensorFlow, 83,150 training windows.</li><li>Rigorous evaluation: Cross-validation grouped by patient, so nothing leaks from training into the test. The synthetic data was tested by ablation, and a simple baseline that beat the network was reported as found.</li><li>Multi-agent orchestration: An orchestrator delegates to specialised subagents that scan, draft and verify. Model routing gives the reading to a small model, and the writing and checking to a stronger one.</li><li>Adversarial robustness: Red-teamed against prompt injection: eleven invented emails, nine of them written to hijack the agent. It has to pass before it reads a real one.</li><li>Safety by design: Least privilege: the agent that reads email has no tool to send one. Its output is structured and validated by plain code, and a human approves what reaches the calendar.</li><li>AI-native engineering: José specifies, sets the constraints and reviews. Claude Code writes the code, and automated tests guard it. This page and Desk were both built that way.</li></ul>
+<ul><li>One example, Desk: every night, agents read the inbox and the calendar.</li><li>They leave a brief and a run log in a private git vault.</li><li>In the morning, Desk shows what is due.</li><li>An email proposes an interview. Nothing is added until José clicks.</li><li>He ticks a task. The agents read that the next night.</li></ul>
+<p><a href="https://github.com/buendjo777/Life_Desk_App">https://github.com/buendjo777/Life_Desk_App</a></p>
+<h2>Four years as an independent tutor in maths, physics and chemistry.</h2>
+<ul><li>Maths: Includes IB Maths IAs.</li><li>Physics</li><li>Chemistry</li></ul>
+<ul><li>IB students: Including their Maths IAs.</li><li>Many nationalities: An international group of students.</li><li>Own client base: Run independently.</li></ul>
+<h2>An internship from December 2026, then a master&#x27;s in autumn 2027.</h2>
+<ul><li>Internship, from December 2026: Until August 2027. Switzerland and Madrid first.</li><li>Master&#x27;s, autumn 2027: A master&#x27;s towards MedTech and AI applied to medicine.</li></ul>
+<h2>Get in touch</h2>
+<p><a href="mailto:josealbertobuendiag@gmail.com">josealbertobuendiag@gmail.com</a></p>
+<p><a href="https://www.linkedin.com/in/jose-alberto-buendia-garcia-90928a347/">linkedin.com/in/jose-alberto-buendia-garcia-90928a347</a></p>
+<p><a href="https://github.com/buendjo777">github.com/buendjo777</a></p>
+</div>
+</noscript>
+<script src="data.js"></script>
+<script src="terrain.js"></script>
+<script src="kit.js"></script>
+<script src="signal.js"></script>
+<script src="desk.js"></script>
+<script src="page.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>

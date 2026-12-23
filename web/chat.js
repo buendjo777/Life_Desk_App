@@ -113,6 +113,7 @@
     if (!told.length) { told.push({ role: "assistant", content: hello.greeting }); say(hello.greeting, { fresh: true }); }
   }
   told.forEach((m) => say(m.content, { mine: m.role === "user" }));   // the conversation so far, after a reload
+  if (location.hash === "#ask") show(true);   // from the map of the 3D portfolio
   // On a phone the dock fills what the keyboard leaves free.
   const seen = window.visualViewport, measure = () => dock.style.setProperty("--seen", seen.height + "px");
   seen?.addEventListener("resize", measure); if (seen) measure();

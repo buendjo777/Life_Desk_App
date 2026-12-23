@@ -102,7 +102,7 @@ layout(location=0) in vec3 P;layout(location=1) in vec3 N;layout(location=2) in 
 uniform mat4 VP,M,SM;out vec3 w,n,c,k,ob,on;out vec2 u;out vec4 s;
 void main(){vec4 q=M*vec4(P*I.w+I.xyz,1.);w=q.xyz;n=mat3(M)*N;ob=P*I.w;on=N;c=C*J.rgb;k=vec3(K.xy,K.z*J.a);u=U;s=SM*q;gl_Position=VP*q;}`;
   const FS = `#version 300 es
-precision highp float;precision highp sampler2DShadow;precision highp sampler3D;precision highp sampler2DArray;in vec3 w,n,c,k,ob,on;in vec2 u;in vec4 s;out vec4 o;uniform float lod,turn;
+precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;precision highp sampler3D;precision highp sampler2DArray;in vec3 w,n,c,k,ob,on;in vec2 u;in vec4 s;out vec4 o;uniform float lod,turn;
 uniform mat4 M;uniform vec3 eye,sunD,sunC,skyT,skyB,box,fogC,tint,CA,CB,GB;uniform float fog,alpha,glow,time,bump,useMap,shade,GM,soft,glass;uniform sampler2D map,SR;uniform sampler2DShadow sh;uniform sampler3D NZ,G0,G1;uniform samplerCube CU;uniform sampler2DArray MT;uniform vec4 LP[4],CP,GA;uniform vec3 LC[4];
 // Turned off the axes, so the grain never lines up with a wall.
 const mat3 TW=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);
@@ -148,7 +148,7 @@ col=pow(C.rgb,vec3(2.2))*tint;vec3 q=texture(NR,u,lod).rgb,x=cross(dFdy(w),N),y=
  L+=em+col*k.z*(useMap==1.?0.:1.)*glow;float f=1.-exp(-pow(length(eye-w)*fog,2.));o=vec4(mix(L,fogC,f),alpha*(useMap==2.?t.a:1.));}`;
   // The surfaces themselves, drawn once at the start. Red and green: relief. Blue: colour. Alpha: shine.
   const MA = `#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform float L,part;
+precision highp float;precision highp int;precision highp sampler2D;in vec2 u;out vec4 o;uniform float L,part;
 float h(vec2 p,vec2 P){p=mod(p,P);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float v(vec2 p,vec2 P){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h(i,P),h(i+vec2(1,0),P),f.x),mix(h(i+vec2(0,1),P),h(i+1.,P),f.x),f.y);}
 float V(vec2 p,vec2 P){return v(p*P,P);}float fb(vec2 p,vec2 P){float s=0.,a=.52;for(int i=0;i<5;i++){s+=a*V(p,P);P*=2.;a*=.5;}return s;}
@@ -167,7 +167,7 @@ vec3 H(vec2 p){
 void main(){float e=1./1024.;vec3 a=H(u);vec2 g=vec2(a.x-H(u+vec2(e,0)).x,a.x-H(u+vec2(0,e)).x);o=part>.5?vec4(vec3(sqrt(clamp(a.y,0.,1.)*.5)),1.):vec4(clamp(g*1.4,-1.,1.)*.5+.5,clamp(a.z,0.,1.),1.);}`;
   // A sky with sun, haze, clouds and stars, unrolled into one wide picture.
   const SK = `#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform vec3 sun,zen,hor,low,hot,lit,dim;uniform float cover,stars;
+precision highp float;precision highp int;precision highp sampler2D;in vec2 u;out vec4 o;uniform vec3 sun,zen,hor,low,hot,lit,dim;uniform float cover,stars;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float v(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<7;i++){s+=a*v(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
 float cl(vec2 p){float n=fb(p*.5+7.),m=fb(p*1.9+n*2.4);return smoothstep(1.-cover,1.-cover+.34,n*.66+m*.42);}
@@ -177,7 +177,7 @@ void main(){float a=(u.x-.5)*6.28318,b=(1.-u.y)*3.14159;vec3 d=vec3(cos(a)*sin(b
  c=mix(c,hor+hot*pow(g,8.)*.5,exp(-max(y,0.)*22.)*.6);c=mix(c,low,smoothstep(.0,-.05,y));o=vec4(c,1.);}`;
   // Light shafts: walks from the eye to what it sees and counts how much of the air on the way is in the sun.
   const SH = `#version 300 es
-precision highp float;precision highp sampler2DShadow;in vec2 u;out vec4 o;uniform sampler2D Z;uniform sampler2DShadow sh;uniform mat4 IV,SM;uniform vec3 eye;uniform vec2 k,F;uniform float reach,turn;
+precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;in vec2 u;out vec4 o;uniform sampler2D Z;uniform sampler2DShadow sh;uniform mat4 IV,SM;uniform vec3 eye;uniform vec2 k,F;uniform float reach,turn;
 void main(){vec4 p=IV*vec4(vec3(u,texture(Z,min(u*k,k-.5/F)).r)*2.-1.,1.);vec3 e=p.xyz/p.w-eye;float l=min(length(e),reach),a=fract(52.98*fract(dot(gl_FragCoord.xy+turn,vec2(.0671,.00584)))),t=0.;e=normalize(e)*l;for(int i=0;i<18;i++){vec4 q=SM*vec4(eye+e*((float(i)+a)/18.),1.);vec3 v=q.xyz*.5+.5;if(all(greaterThan(v,vec3(0)))&&all(lessThan(v,vec3(1))))t+=texture(sh,v-vec3(0,0,.001));}o=vec4(vec3(t/18.*l),1.);}`;
   const SV = `#version 300 es
 layout(location=0) in vec3 P;layout(location=5) in vec4 I;uniform mat4 VP,M;void main(){gl_Position=VP*M*vec4(P*I.w+I.xyz,1.);}`;
@@ -186,27 +186,27 @@ precision mediump float;void main(){}`;
   const PV = `#version 300 es
 out vec2 u;void main(){u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(u*2.-1.,0,1);}`;
   const AO = `#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform sampler2D D;uniform vec4 Q;uniform vec2 S,k,F;uniform float R,turn;
+precision highp float;precision highp int;precision highp sampler2D;in vec2 u;out vec4 o;uniform sampler2D D;uniform vec4 Q;uniform vec2 S,k,F;uniform float R,turn;
 vec3 pos(vec2 p){float z=texture(D,min(p*k,k-.5/F)).r*2.-1.,d=Q.w/(z+Q.z);return vec3((p*2.-1.)*d/Q.xy,-d);}
 void main(){vec3 p=pos(u);vec3 N=normalize(cross(dFdx(p),dFdy(p)));float a=fract(52.98*fract(dot(gl_FragCoord.xy+turn,vec2(.0671,.00584))))*6.28,s=0.,rad=R*Q.y/-p.z*.5;for(int i=0;i<10;i++){a+=2.4;float f=sqrt((float(i)+.5)/10.);vec3 q=pos(u+vec2(cos(a),sin(a))*f*min(rad,.14)*vec2(S.y/S.x,1.))-p;float l=length(q);s+=max(dot(N,q)/max(l,1e-4)-.12,0.)*smoothstep(R*1.6,R*.2,l);}o=vec4(vec3(clamp(1.-s/10.*2.1,0.,1.)),1.);}`;
   const BL = `#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform sampler2D D;uniform vec2 S,k,F;uniform float cut,n;void main(){vec3 s=vec3(0);
+precision highp float;precision highp int;precision highp sampler2D;in vec2 u;out vec4 o;uniform sampler2D D;uniform vec2 S,k,F;uniform float cut,n;void main(){vec3 s=vec3(0);
  // First only the bright parts, at a quarter of the size. The other passes blur that.
  if(cut>0.){for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec3 c=texture(D,u+(vec2(x,y)*2.-1.)/F).rgb;c=min(c/max(1.-max(c.r,max(c.g,c.b)),.004),vec3(14.));s+=c*smoothstep(cut,cut*2.2,max(c.r,max(c.g,c.b)));}o=vec4(s/4.,1.);return;}
  float t=0.;for(int i=-6;i<=6;i++){float g=exp(-float(i*i)/14.);vec3 c=min(texture(D,min((u+S*float(i))*k,k-.5*n/F)).rgb,vec3(14.));s+=c*g;t+=g;}o=vec4(s/t,1.);}`;
   // Out-of-focus blur: near things spill over what is behind them, never the other way round.
   const DF = `#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform sampler2D D,Z;uniform vec2 S,Q,k,F;uniform float focus,lens,turn;
+precision highp float;precision highp int;precision highp sampler2D;in vec2 u;out vec4 o;uniform sampler2D D,Z;uniform vec2 S,Q,k,F;uniform float focus,lens,turn;
 vec2 at(vec2 p){return min(p*k,k-.5/F);}float far(vec2 p){return Q.y/(texture(Z,at(p)).r*2.-1.+Q.x);}float soft(float d){return min(abs(d-focus)/d*lens,.016)*S.y;}
 // A sharp thing leaves its place to whatever lies behind it, so its colour never leaks into the blur around it. Alpha: how much a nearer blurred thing covers this place.
 void main(){float d=far(u),m=soft(d),R=.016*S.y,a=fract(52.9829189*fract(dot(gl_FragCoord.xy+turn,vec2(.06711056,.00583715))))*6.2832,own=smoothstep(.05,.24,m/R),t=.01+own,n=0.;vec3 c=min(texture(D,at(u)).rgb,vec3(9.))*t;
  for(int i=0;i<TAPS;i++){a+=2.39996;float r=sqrt((float(i)+.5)/float(TAPS))*R;vec2 q=u+vec2(cos(a),sin(a))*r/S;float e=far(q),b=soft(e),w;if(e>d)w=mix(.2*smoothstep(.05,.24,b/R),smoothstep(r-1.,r+1.,min(b,m*2.)),own);else{w=smoothstep(r-1.,r+1.,b);if(e<d*.98)n+=w;}c+=min(texture(D,at(q)).rgb,vec3(9.))*w;t+=w;}o=vec4(c/t,smoothstep(0.,.3,n/float(TAPS)));}`;
   // Smooths the grain of the two passes above, four by four pixels at a time.
   const SM = `#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform sampler2D D;uniform vec2 k,F;void main(){vec4 s=vec4(0);for(int y=0;y<2;y++)for(int x=0;x<2;x++)s+=texture(D,min(u*k+(vec2(x,y)*2.-1.5)*2./F,k-1./F));o=s/4.;}`;
+precision highp float;precision highp int;precision highp sampler2D;in vec2 u;out vec4 o;uniform sampler2D D;uniform vec2 k,F;void main(){vec4 s=vec4(0);for(int y=0;y<2;y++)for(int x=0;x<2;x++)s+=texture(D,min(u*k+(vec2(x,y)*2.-1.5)*2./F,k-1./F));o=s/4.;}`;
   // Gets a frame ready to be added to the ones before it: focus, corners and light shafts go on, and for every place it notes the range of colours around it and where it was a frame ago.
   const PRE = `#version 300 es
-precision highp float;in vec2 u;layout(location=0) out vec4 o;layout(location=1) out vec4 low;layout(location=2) out vec4 high;layout(location=3) out vec4 way;uniform sampler2D D,Z,A,DF,VO;uniform vec2 k,F,S,J,Q;uniform mat4 RP;uniform vec3 mist;uniform float ao,focus,lens;
+precision highp float;precision highp int;precision highp sampler2D;in vec2 u;layout(location=0) out vec4 o;layout(location=1) out vec4 low;layout(location=2) out vec4 high;layout(location=3) out vec4 way;uniform sampler2D D,Z,A,DF,VO;uniform vec2 k,F,S,J,Q;uniform mat4 RP;uniform vec3 mist;uniform float ao,focus,lens;
 vec3 sq(vec3 c){c=min(c,vec3(3e4));return c/(1.+max(c.r,max(c.g,c.b)));}
 float own(vec2 e){float d=Q.y/(texture(Z,min((gl_FragCoord.xy+e)/F,k-.5/F)).r*2.-1.+Q.x);return smoothstep(.05,.24,min(abs(d-focus)/d*lens,.016)/.016);}
 void main(){ivec2 c=ivec2(gl_FragCoord.xy),top=ivec2(S)-1,bi=c;vec2 q=gl_FragCoord.xy/F;float oc=1.,z0=1.,calm=1.,blur=0.;vec3 add=vec3(0),far=vec3(0),mid=vec3(0),m=vec3(0),v=vec3(0),lo=vec3(9),hi=vec3(0);
@@ -218,10 +218,10 @@ void main(){ivec2 c=ivec2(gl_FragCoord.xy),top=ivec2(S)-1,bi=c;vec2 q=gl_FragCoo
   // Things that move by themselves say where each of their points was a frame ago, so their earlier frames can be used too. At an edge the nearer thing decides.
   const WV = `#version 300 es
 layout(location=0) in vec3 P;layout(location=5) in vec4 I;layout(location=7) in vec4 I0;uniform mat4 VP,CP,OP,M,OM;uniform float many;out vec4 a,b;void main(){vec4 q=M*vec4(P*I.w+I.xyz,1.),l=mix(I,I0,many);a=CP*q;b=OP*(OM*vec4(P*l.w+l.xyz,1.));gl_Position=VP*q;}`, WF = `#version 300 es
-precision highp float;in vec4 a,b;out vec4 o;void main(){o=vec4((b.xy/b.w-a.xy/a.w)*.5,1.004/a.w,1.);}`;
+precision highp float;precision highp int;precision highp sampler2D;in vec4 a,b;out vec4 o;void main(){o=vec4((b.xy/b.w-a.xy/a.w)*.5,1.004/a.w,1.);}`;
   // Adds this frame to the ones before it. Every frame looks from a hair's breadth away, so together they show far more detail than one.
   const TA = `#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform sampler2D D,L,HI,MO,P;uniform vec2 k,F,S,J,G;uniform float keep,rest;
+precision highp float;precision highp int;precision highp sampler2D;in vec2 u;out vec4 o;uniform sampler2D D,L,HI,MO,P;uniform vec2 k,F,S,J,G;uniform float keep,rest;
 // The picture so far, read sharply at any place.
 vec4 past(vec2 p){vec2 x=p*G,c=floor(x-.5)+.5,f=x-c,a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),d=f*(.5+f*(2.-1.5*f)),e=f*f*(-.5+.5*f),w=b+d,l=(c-1.)/G,m=(c+d/w)/G,h=(c+2.)/G;
  vec4 s=texture(P,vec2(m.x,l.y))*w.x*a.y+texture(P,vec2(l.x,m.y))*a.x*w.y+texture(P,m)*w.x*w.y+texture(P,vec2(h.x,m.y))*e.x*w.y+texture(P,vec2(m.x,h.y))*w.x*e.y;return clamp(s/(w.x*a.y+a.x*w.y+w.x*w.y+e.x*w.y+w.x*e.y),0.,1.);}
@@ -236,7 +236,7 @@ void main(){vec2 q=u*S+J,c=floor(q)+.5,d=(c-q)*G/S,t=min(q/F,k-.5/F),mo;vec3 nea
  vec3 now=texture(D,min((c+(q-c)*mix(1.,.25,min(age*4.,1.)))/F,k-.5/F)).rgb,old=free>.999?H.rgb:mix(clamp(H.rgb,lo.rgb,texture(HI,t).rgb),H.rgb,free);
  float a=max(mix(.17,.09,free)*W,.012);if(lo.a>.99)a=max(a,W/(1.+age*20.));if(lo.a<.45){now=edge(t);a=mix(.42,a,lo.a/.45);}o=vec4(mix(old,now,a),age);}`;
   const FX = `#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform sampler2D D,B,B2;uniform vec3 cool,warm;uniform float bloom,expo,alpha,time,vig;uniform vec2 k,F,G;
+precision highp float;precision highp int;precision highp sampler2D;in vec2 u;out vec4 o;uniform sampler2D D,B,B2;uniform vec3 cool,warm;uniform float bloom,expo,alpha,time,vig;uniform vec2 k,F,G;
 vec2 at(float n){return min(u*k,k-.5*n/F);}vec3 pick(vec2 o){return texture(D,u+o/G).rgb;}
 vec3 crisp(){vec3 C=pick(vec2(0)),a=pick(vec2(0,-1)),b=pick(vec2(0,1)),e=pick(vec2(1,0)),w=pick(vec2(-1,0)),lo=min(C,min(min(a,b),min(e,w))),hi=max(C,max(max(a,b),max(e,w)));C=clamp(C+(C*4.-a-b-e-w)*.3,mix(lo,C,-.15),mix(hi,C,-.15));C=max(C,0.);return C/max(1.-max(C.r,max(C.g,C.b)),.004);}
 void main(){vec3 c=crisp();
@@ -262,18 +262,20 @@ void main(){vec3 c=crisp();
       try { const at = src.indexOf(","), b = bytes(src.slice(at + 1)), im = await createImageBitmap(new Blob([b], { type: src.slice(5, src.indexOf(";")) }), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none", ...(size ? { resizeWidth: size, resizeHeight: size, resizeQuality: "high" } : {}) }); im.turned = true; return im; } catch {
         return new Promise((ok) => { const im = new Image(); im.onload = () => { if (!size) return ok(im); const c = document.createElement("canvas"); c.width = c.height = size; c.getContext("2d").drawImage(im, 0, 0, size, size); ok(c); }; im.onerror = () => ok(null); im.src = src; }); }
     };
+    // Once the graphics card has its copy, the unpacked picture is let go: on a phone they add up.
+    const free = (im) => im?.close?.();
     // Photographed surfaces take the place of the drawn ones as soon as they have loaded.
     async function surfaces(pack) {
-      await Promise.all(Object.entries(pack).map(async ([name, q]) => { const k = KIND[name], im = await Promise.all([open(q.n, side), open(q.c, side)]); if (!im[0] || !im[1]) return; im.forEach((x, i) => { gl.bindTexture(A2, mats[i]); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !x.turned); gl.texSubImage3D(A2, 0, 0, 0, LY[k], side, side, 1, gl.RGBA, gl.UNSIGNED_BYTE, x); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); }); for (const j of name === "wood" ? [2, 12] : [k]) { SC[j] = q.size; ST[j] = 1.5; RS[j] = 0.8; } })); finish();
+      await Promise.all(Object.entries(pack).map(async ([name, q]) => { const k = KIND[name], im = await Promise.all([open(q.n, side), open(q.c, side)]); if (!im[0] || !im[1]) return; im.forEach((x, i) => { gl.bindTexture(A2, mats[i]); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !x.turned); gl.texSubImage3D(A2, 0, 0, 0, LY[k], side, side, 1, gl.RGBA, gl.UNSIGNED_BYTE, x); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); free(x); }); for (const j of name === "wood" ? [2, 12] : [k]) { SC[j] = q.size; ST[j] = 1.5; RS[j] = 0.8; } })); finish();
     }
     // A scanned object from web/world/pack: gives back items to place with m.
     async function model(parts) {
       const pics = {}, pic = (p, k) => { const from = typeof p[k] === "number" ? p[k] : parts.indexOf(p); return pics[k + from] ||= open(parts[from][k]).then((im) => ({ im, map: picture(im, true, true) })); }; // Parts that share a picture point to it by number.
-      return Promise.all(parts.map(async (p) => { const b = bytes(p.d).buffer, n = p.n, P = new Uint16Array(b, 0, n * 3), U = new Uint16Array(b.slice(n * 6, n * 10)), N = new Int8Array(b, n * 10, n * 3), K = new Uint8Array(b, n * 13, n), C = new Uint8Array(b, n * 14, n * 3), I = new (p.big ? Uint32Array : Uint16Array)(b.slice(n * 17)), v = new Float32Array(n * 14);
+      const all = await Promise.all(parts.map(async (p) => { const b = bytes(p.d).buffer, n = p.n, P = new Uint16Array(b, 0, n * 3), U = new Uint16Array(b.slice(n * 6, n * 10)), N = new Int8Array(b, n * 10, n * 3), K = new Uint8Array(b, n * 13, n), C = new Uint8Array(b, n * 14, n * 3), I = new (p.big ? Uint32Array : Uint16Array)(b.slice(n * 17)), v = new Float32Array(n * 14);
         for (let i = 0; i < n; i++) { const o = i * 14; for (let a = 0; a < 3; a++) { v[o + a] = p.lo[a] + (p.hi[a] - p.lo[a]) * P[i * 3 + a] / 65535; v[o + 3 + a] = N[i * 3 + a] / 127; v[o + 6 + a] = (C[i * 3 + a] / 255) ** 2.2; } v[o + 9] = 0.6; v[o + 10] = K[i] / 255; for (let a = 0; a < 2; a++) v[o + 12 + a] = p.ul[a] + (p.uh[a] - p.ul[a]) * U[i * 2 + a] / 65535; }
-        const m = mesh({ v, i: I }); m.raw = { v, i: I }; if (p.glass) return { mesh: m, glass: 1, alpha: 0.04, cast: false }; const [{ im: c, map }, { map: nr }] = await Promise.all([pic(p, "c"), pic(p, "r")]); const k = document.createElement("canvas"); k.width = k.height = 64; const g = k.getContext("2d", { willReadFrequently: true }); g.drawImage(c, 0, 0, 64, 64); const e = g.getImageData(0, 0, 64, 64).data, mean = [0, 0, 0]; let cut = false; for (let i = 0; i < e.length; i += 4) { if (e[i + 3] < 120) cut = true; for (let a = 0; a < 3; a++) mean[a] += (e[i + a] / 255) ** 2.2 / 4096; } return { mesh: m, mean, cut, map, nr, mapKind: 5 }; }));
+        const m = mesh({ v, i: I }); m.raw = { v, i: I }; if (p.glass) return { mesh: m, glass: 1, alpha: 0.04, cast: false }; const [{ im: c, map }, { map: nr }] = await Promise.all([pic(p, "c"), pic(p, "r")]); const k = document.createElement("canvas"); k.width = k.height = 64; const g = k.getContext("2d", { willReadFrequently: true }); g.drawImage(c, 0, 0, 64, 64); const e = g.getImageData(0, 0, 64, 64).data, mean = [0, 0, 0]; let cut = false; for (let i = 0; i < e.length; i += 4) { if (e[i + 3] < 120) cut = true; for (let a = 0; a < 3; a++) mean[a] += (e[i + a] / 255) ** 2.2 / 4096; } return { mesh: m, mean, cut, map, nr, mapKind: 5 }; })); for (const q of Object.values(pics)) free((await q).im); return all;
     }
-    const photoSky = async (src) => picture(await open(src));
+    const photoSky = async (src) => { const im = await open(src), one = picture(im); free(im); return one; };
     const noCube = gl.createTexture(); gl.bindTexture(gl.TEXTURE_CUBE_MAP, noCube); gl.texStorage2D(gl.TEXTURE_CUBE_MAP, 1, gl.RGBA8, 1, 1);
     // W, H: room for the sharpest picture (a multiple of 28, so every smaller copy fits exactly). cw, ch: the page's own pixels.
     let T = null, W = 0, H = 0, cw = 0, ch = 0, count = 0; const slots = [], halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }, nudge = Array.from({ length: 32 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);

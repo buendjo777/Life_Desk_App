@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>AI literacy</title><meta name="robots" content="noindex"><script>onerror=onunhandledrejection=()=>{if(parent!==window)parent.postMessage({broke:1},"*")}</script>
+<style>
+:root{--ink:#f2f3f5;--muted:#a9adb6;--focus:#ff7a45;--canvas:#0a0b0e;--pane:rgba(14,15,19,.72);--line:rgba(255,255,255,.14);--tint:rgba(255,255,255,.08);--spring:cubic-bezier(.3,1.25,.5,1);--settle:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0}html{background:var(--canvas)}html,body{height:100%;overflow:hidden;color:var(--ink);font:400 16px/1.48 -apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;outline:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:60vh;pointer-events:none;z-index:1;background:radial-gradient(ellipse 62vw 52vh at 8% 0,rgba(6,7,10,.66),transparent);transition:opacity .4s}body.at::before{opacity:0}
+/* The picture must stay above the body, or the body takes every click meant for it. */
+#head,#spots button,#pane,#nav,#lamp,#dive{z-index:2}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:8px}
+#head{position:fixed;left:clamp(20px,4.4vw,72px);top:clamp(24px,5.5vh,60px);max-width:min(620px,80vw);pointer-events:none;transition:opacity .4s,transform .5s var(--settle)}
+#head h1{font-size:clamp(34px,5vw,72px);font-weight:600;letter-spacing:-.042em;line-height:.98;text-wrap:balance}#head p{margin-top:14px;font-size:clamp(16px,1.4vw,20px);max-width:30em}
+.at #head{opacity:0;transform:translateY(-14px)}
+#spots button{position:fixed;left:0;top:0;min-height:44px;padding:0 16px 0 12px;border-radius:99px;background:var(--pane);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;font-weight:600;display:flex;align-items:center;gap:9px;white-space:nowrap;will-change:transform;transition:opacity .3s}
+#spots button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--focus);transition:transform .3s var(--spring)}#spots button:hover::before{transform:scale(1.5)}
+.at #spots button{opacity:0;pointer-events:none}
+#pane{position:fixed;left:clamp(16px,3.4vw,56px);bottom:clamp(84px,11vh,112px);width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 150px);display:flex;flex-direction:column;padding:26px;border-radius:24px;background:var(--pane);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:inset 0 0 0 1px var(--line),0 24px 70px rgba(0,0,0,.28);opacity:0;transform:translateY(18px) scale(.985);visibility:hidden;transition:opacity .3s,transform .45s var(--settle),visibility 0s .3s}
+.at #pane{opacity:1;transform:none;visibility:visible;transition-delay:.18s}
+#pane h2{font-size:clamp(26px,2.3vw,33px);font-weight:600;letter-spacing:-.032em;line-height:1.05;text-wrap:balance}#pane p{margin-top:12px}#pane .use{color:var(--muted);font-size:15px}#pane .use b{color:var(--ink);font-weight:600}
+.words{min-height:0;overflow:auto;scrollbar-width:none;margin:-6px;padding:6px}.words>:first-child{margin-top:0}#pane>.row{flex:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{min-height:44px;padding:0 16px;border-radius:99px;font-size:14px;font-weight:600;box-shadow:inset 0 0 0 1px var(--line);background:var(--tint);transition:background .2s,color .2s,transform .25s var(--spring)}.chip:active{transform:scale(.95)}.chip[aria-pressed=true],.chip.main{background:var(--ink);color:var(--canvas)}.chip:disabled{opacity:.5;cursor:default}
+.slide{width:100%;margin-top:18px;display:block}.slide span{display:flex;justify-content:space-between;font-size:14px;font-weight:600}.slide input{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;--track:linear-gradient(to right,var(--focus) var(--at,50%),rgba(255,255,255,.24) 0)}
+.slide input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:var(--track)}.slide input::-moz-range-track{height:5px;border-radius:5px;background:var(--track)}
+.slide input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8.5px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45);transition:transform .2s cubic-bezier(.3,1.25,.5,1)}.slide input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45)}.slide input:active::-webkit-slider-thumb{transform:scale(1.18)}
+.state{min-height:22px;font-size:14px;color:var(--muted);margin-top:12px}
+#nav{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:2px;padding:5px;border-radius:99px;background:var(--pane);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px var(--line);max-width:calc(100vw - 20px);overflow:auto;scrollbar-width:none}
+#nav button{flex:none;min-height:44px;min-width:44px;padding:0 15px;border-radius:99px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap;transition:background .25s,color .2s}#nav button[aria-current=true]{background:var(--ink);color:var(--canvas)}
+#lamp{position:fixed;right:clamp(14px,3vw,40px);top:clamp(18px,4vh,36px);width:46px;height:46px;border-radius:50%;background:var(--pane);box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center}#lamp svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+#dive{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;background:color-mix(in srgb,var(--canvas) 86%,transparent);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);opacity:0;visibility:hidden;transform:translateY(40px);transition:opacity .35s,transform .55s var(--settle),visibility 0s .4s;padding:clamp(80px,10vh,110px) clamp(20px,6vw,110px) 90px}
+.deep #dive{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+#dive .up{position:fixed;top:22px;left:clamp(20px,6vw,110px);z-index:2;background:var(--ink);color:var(--canvas)}
+#dive h2{font-size:clamp(34px,4.8vw,68px);font-weight:600;letter-spacing:-.042em;line-height:1;max-width:16ch}#dive>.lead{margin-top:16px;font-size:clamp(17px,1.5vw,21px);color:var(--muted);max-width:36em}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:44px clamp(24px,3.5vw,56px);margin-top:46px}.ideas canvas{width:100%;height:210px;border-radius:18px;background:var(--tint);touch-action:pan-y;cursor:ew-resize;display:block}.ideas h3,.also h3{font-size:21px;font-weight:600;letter-spacing:-.02em;margin-top:16px}.ideas p{color:var(--muted);margin-top:5px;max-width:38em}
+.also{margin-top:60px;border-top:1px solid var(--line);padding-top:10px}.also dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px 40px;margin-top:16px}.also dt{font-weight:600}.also dd{margin:4px 0 0;color:var(--muted)}
+@media(max-width:700px){#pane .chip{padding:0 13px}#pane{left:10px;right:10px;width:auto;bottom:calc(80px + env(safe-area-inset-bottom));padding:18px 20px;max-height:50dvh;border-radius:22px}#pane p{margin-top:8px;font-size:15px;line-height:1.42}.row{margin-top:12px}#nav{justify-content:flex-start}#nav button{padding:0 12px}#head{top:26px;max-width:calc(100vw - 40px)}#head h1{max-width:min(7.4em,calc(100vw - 168px))}#head p{margin-top:22px;max-width:19em}.slide{margin-top:10px}.state{margin-top:8px}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+
+/* Walking around */
+#look{position:fixed;right:clamp(70px,calc(3vw + 58px),100px);top:clamp(20px,4.2vh,38px);min-height:42px;z-index:2;font-size:14px;font-weight:600;color:var(--ink);background:var(--pane);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);border-radius:999px;padding:0 16px;cursor:pointer}
+#look:hover{border-color:var(--ink)}.at #look,.deep #look{display:none}@media(max-width:900px){#look{display:none}}
+#aim{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0006;z-index:2;display:none;pointer-events:none}.lock #aim{display:block}.lock #look{opacity:.4}
+#head{transition:opacity .6s}.moved #head p{opacity:0;transition:opacity .8s 2.5s}#spots button[data-on]{border-color:var(--ink)}
+#nav:has(>:nth-child(8)) button{padding:0 11px;font-size:13px}
+#spots button{text-shadow:none;opacity:0}#head{text-shadow:0 1px 24px rgba(0,0,0,.5)}
+#head::before{content:"";position:fixed;left:0;top:0;width:min(100vw,900px);height:min(46vh,330px);background:radial-gradient(farthest-side at 0 0,rgba(8,9,11,.62),transparent);z-index:-1;pointer-events:none}@media(max-width:700px){#head::before{background:linear-gradient(rgba(8,9,11,.72),rgba(8,9,11,.5) 55%,transparent)}}
+</style></head><body>
+<canvas id="view" tabindex="-1" role="img" aria-label="A study at night with a machine that checks emails in three steps"></canvas>
+<script src="pack/surfaces.js?v=02b081f3"></script>
+<script src="pack/sky-sea.js?v=eaeed00b"></script>
+<script src="pack/sky-city.js?v=6698325a"></script>
+<script src="pack/light-study.js?v=d9eee098"></script>
+<script src="pack/m-modern_wooden_cabinet.js?v=bca01d1d"></script>
+<script src="pack/m-mid_century_lounge_chair.js?v=55b31439"></script>
+<script src="pack/m-steel_frame_shelves_01.js?v=336193a4"></script>
+<script src="pack/m-pachira_aquatica_01.js?v=3338bc6c"></script>
+<script src="pack/m-wall_clock.js?v=e112b8a8"></script>
+<script src="pack/m-desk_lamp_arm_01.js?v=3d534a54"></script>
+<script src="pack/m-modern_ceiling_lamp_01.js?v=91c9b73c"></script>
+<script src="pack/m-potted_plant_04.js?v=7ca3a121"></script>
+<script src="pack/m-stationery_supplies.js?v=d494f673"></script>
+<script src="engine.js?v=7acf9558"></script>
+<script src="house.js?v=0646ce0f"></script>
+<script src="place.js?v=7f37e26c"></script>
+<script src="study.js?v=caf271b1"></script>
+<script>Place(STUDY);</script>
+</body></html>

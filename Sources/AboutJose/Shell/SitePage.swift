@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import WebKit
 import DeskKit
 
-/// The window: the website's own page (`docs/`, bundled as `site/`), so the app and the website are always the same story.
+/// The window: the website's page version (`docs/page/`, bundled as `site/`), so the app and the website are always the same story.
 /// Over it, the one thing the website does not have: "Ask the story".
 struct SiteWindow: View {
     @Environment(Reader.self) private var reader

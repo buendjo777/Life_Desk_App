@@ -149,7 +149,9 @@
 
   // ---------- The look: light or dark on top, the three colourways at the end of the page.
   const mode = el("button", { class: "mode", type: "button", onclick: () => look.set({ scheme: look.scheme === "dark" ? "light" : "dark" }) });
-  document.getElementById("look").append(mode);
+  // The page version sits beside the 3D portfolio, on the web only.
+  const world = !window.IN_APP && document.createElement("canvas").getContext("webgl2") ? el("a", { class: "tab world", href: location.protocol === "file:" ? "../index.html" : "../", text: words.world }) : null;
+  document.getElementById("look").append(...[world, mode].filter(Boolean));
   const swatches = theme.order.map((id) => el("button", { type: "button", title: theme.palettes[id].title, "aria-label": words.colours + ": " + theme.palettes[id].title, onclick: () => look.set({ palette: id }) }, el("i")));
   main.after(el("footer", null, el("p", { class: "small muted", text: story.desk.platformNote }), el("div", { class: "swatches", role: "group", "aria-label": words.colours }, swatches)));
   look.onChange(() => {

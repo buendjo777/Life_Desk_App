@@ -1,8 +1,7 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="icon.png">
 <title>José Alberto Buendía, industrial engineer</title>
 <link rel="canonical" href="https://buendjo777.github.io/Life_Desk_App/">
@@ -15,28 +14,25 @@
 <meta property="og:image" content="https://buendjo777.github.io/Life_Desk_App/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="José Alberto Buendía, above the trace of a heartbeat">
+<meta property="og:image:alt" content="José Alberto Buendía, beside a wearable sensor that comes apart into its layers">
 <meta name="twitter:card" content="summary_large_image">
-<!--
-  The web copy of AboutJose. It holds no words and no colours of its own: data.js carries about/story.json and the app's theme
-  (scripts/build-web.sh writes it). The same script fills in the two "words" marks: the link preview, and the story without JavaScript.
-  Every sentence goes on the page as plain text. No modules and no libraries, so it also opens straight from disk.
--->
-<link rel="stylesheet" href="style.css">
+<!-- scripts/worlds.py fills in the two "words" marks from about/story.json: the title and link preview, and the story for whoever has no JavaScript. -->
+<link rel="stylesheet" href="shell.css?v=66c51645">
 </head>
 <body>
-<header id="bar">
-  <a id="home" href="#opening"></a>
-  <button id="menu" type="button" aria-expanded="false" aria-controls="rail"></button>
-  <nav id="rail" aria-label="Chapters"></nav>
-  <div id="look"></div>
-</header>
-<main id="story"></main>
+<main id="stage" aria-live="polite"></main>
+<div id="veil"><div><h2></h2><p></p><i></i><a href="page/index.html" hidden>Taking a while? Read it as a page</a></div></div>
+<nav id="way" aria-label="Chapters"><span></span><button id="open" type="button" aria-expanded="false">Map</button></nav>
+<div id="tour" hidden><span></span><button type="button">Stop the tour</button></div>
+<section id="atlas" role="dialog" aria-modal="true" aria-label="Map" hidden>
+  <button id="shut" type="button" aria-label="Close the map"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>Where to?</h2>
+  <ol></ol>
+  <div id="ways"><button id="two" type="button">Take the two-minute tour</button><a id="flat" href="page/index.html">Read it as a page</a><a id="ask" href="page/index.html#ask" hidden>Ask my AI</a></div>
+  <p id="reach"><a href="mailto:josealbertobuendiag@gmail.com">josealbertobuendiag@gmail.com</a><a href="https://www.linkedin.com/in/jose-alberto-buendia-garcia-90928a347/">LinkedIn</a><a href="https://github.com/buendjo777">GitHub</a></p>
+</section>
 <noscript>
-<style>
-  body { color-scheme: light dark; background: Canvas; color: CanvasText; } #bar { display: none; }
-  .plain { max-width: 42rem; margin: 0 auto; padding: 3rem 1.5rem; } .plain > * { margin-bottom: 1rem; } .plain h2 { margin-top: 3rem; line-height: 1.2; } .plain h3 { margin-top: 2rem; }
-</style>
+<style>html, body { height: auto; overflow: auto; color-scheme: light dark; background: Canvas; color: CanvasText; } #stage, #veil, #way { display: none; }</style>
 <div class="plain">
 <h1>José Alberto Buendía</h1>
 <p>Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.</p>
@@ -90,12 +86,6 @@
 <p><a href="https://github.com/buendjo777">github.com/buendjo777</a></p>
 </div>
 </noscript>
-<script src="data.js"></script>
-<script src="terrain.js"></script>
-<script src="kit.js"></script>
-<script src="signal.js"></script>
-<script src="desk.js"></script>
-<script src="page.js"></script>
-<script src="chat.js"></script>
+<script src="shell.js?v=d597ad95"></script>
 </body>
 </html>

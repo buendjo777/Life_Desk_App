@@ -6,8 +6,8 @@ cd "$(dirname "$0")/.."
 # The repo is in iCloud Drive, which moves old build files off the Mac; a build would then wait for each of them.
 export SWIFTPM_BUILD_DIR="${SWIFTPM_BUILD_DIR:-$HOME/Library/Caches/AboutJose}"
 
-# The app shows the website's page. If the words changed since docs/ was built, build that first.
-if ! sed -e '1s/^window\.STORY = //' -e '/^;$/,$d' docs/data.js | cmp -s - about/story.json; then
+# The app shows the website's page version. If the words changed since docs/ was built, build that first.
+if ! sed -e '1s/^window\.STORY = //' -e '/^;$/,$d' docs/page/data.js | cmp -s - about/story.json; then
   scripts/build-web.sh
 fi
 
@@ -23,7 +23,7 @@ cp "$BIN" "$APP/Contents/MacOS/AboutJose"
 cp scripts/AboutJose-Info.plist "$APP/Contents/Info.plist"
 cp about/story.json "$APP/Contents/Resources/story.json"
 # The website's own page, pictures and shader (with its licence).
-cp -R docs "$APP/Contents/Resources/site"
+cp -R docs/page "$APP/Contents/Resources/site"
 
 # The icon is drawn by the app itself, then packed with iconutil.
 ICONSET="$STAGE/AppIcon.iconset"

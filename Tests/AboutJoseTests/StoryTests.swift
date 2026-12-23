@@ -43,12 +43,33 @@ final class StoryTests: XCTestCase {
     /// The web copy in docs/ carries the same words as the app. If this fails, run scripts/build-web.sh.
     func testTheWebCopyHasTheCurrentStory() throws {
         let root = Resources.story.deletingLastPathComponent().deletingLastPathComponent()
-        let web = root.appendingPathComponent("docs/data.js")
+        let web = root.appendingPathComponent("docs/page/data.js")
         guard FileManager.default.fileExists(atPath: web.path) else { throw XCTSkip("docs/ has not been built") }
         let page = try String(contentsOf: web, encoding: .utf8)
         let words = try String(contentsOf: Resources.story, encoding: .utf8)
-        XCTAssertTrue(page.contains(words), "docs/data.js is older than about/story.json")
+        XCTAssertTrue(page.contains(words), "docs/page/data.js is older than about/story.json")
         for palette in Palette.allCases { XCTAssertTrue(page.contains("\"\(palette.rawValue)\""), palette.rawValue) }
+    }
+
+    /// The 3D portfolio online is the one in web/world/. If this fails, run python3 scripts/worlds.py docs.
+    func testTheWebsiteHasTheCurrentWorlds() throws {
+        let root = Resources.story.deletingLastPathComponent().deletingLastPathComponent(), files = FileManager.default
+        let made = root.appendingPathComponent("web/world"), live = root.appendingPathComponent("docs")
+        guard files.fileExists(atPath: live.path) else { throw XCTSkip("docs/ has not been built") }
+        for folder in ["", "pack", "shots"] {
+            for name in try files.contentsOfDirectory(atPath: made.appendingPathComponent(folder).path) where name.hasSuffix(".js") || name.hasSuffix(".jpg") {
+                let path = folder.isEmpty ? name : "\(folder)/\(name)"
+                XCTAssertTrue(files.contentsEqual(atPath: made.appendingPathComponent(path).path, andPath: live.appendingPathComponent(path).path), "docs/\(path) is not the one in web/world/")
+            }
+        }
+        // Every script a chapter asks for is there.
+        for name in try files.contentsOfDirectory(atPath: live.path) where name.hasSuffix(".html") {
+            let page = try String(contentsOf: live.appendingPathComponent(name), encoding: .utf8)
+            for part in page.components(separatedBy: "src=\"").dropFirst() {
+                let file = String(part.prefix { $0 != "\"" && $0 != "?" })
+                XCTAssertTrue(files.fileExists(atPath: live.appendingPathComponent(file).path), "\(name) asks for \(file)")
+            }
+        }
     }
 
     func testTheTideRisesWithTheChapters() throws {

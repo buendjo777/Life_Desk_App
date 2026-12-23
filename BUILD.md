@@ -2,17 +2,17 @@
 
 My portfolio as a place you walk through: a device that comes apart, a lab, a hospital, a study at night and a bedroom. It runs in the browser with no library, no server and nothing to install.
 
-**Status:** on this branch only. The [live page](https://buendjo777.github.io/Life_Desk_App/) has not changed.
+**Live** since 23 December 2026: [open it](https://buendjo777.github.io/Life_Desk_App/). The same story is also [a plain page](https://buendjo777.github.io/Life_Desk_App/page/).
 
 ![The five chapters](design/screenshots/portfolio-3d.jpg)
 
 I choose the ideas, the words and what goes live. Claude Code writes the code, and I review it.
 
-## See it
+## See it from this folder
 ```bash
-python3 scripts/worlds.py
-open previews/portfolio/index.html
+open docs/index.html
 ```
+To try a change without touching the website, `python3 scripts/worlds.py` builds a copy into `previews/portfolio/`.
 
 ## The five chapters
 | Chapter | What you do there |
@@ -54,6 +54,11 @@ A small map jumps between them, and a two-minute tour shows the main points.
 | 24 | Things that move keep smooth edges, and each chapter starts with the sharpness the last one could hold. | The very first second of the opening looked jagged. | The same moment photographed before and after. |
 | 25 | A long look for flaws in every chapter. | To judge it as a stranger would. | Fixed: hidden hospital sign, faint menu, labels over the device, a covered word on a screen, striped sound waves, an odd slider in Safari, old map pictures, furniture files that held the same picture twice, medals behind the panel, a blurred label, weak contrast on a phone held sideways. |
 | 26 | Every moving thing remembers where it was a moment ago, down to each spark in the network. | While the opening device came apart, its rims still showed small steps, and that is the first thing people see. | The same movement photographed before and after, at twice the size, in Chrome and in Safari's engine. It costs no speed. |
+| 27 | Online. The 3D portfolio is the front door, and the page version sits beside it in `page/`, with the chat. Each links to the other. | I tried it and said yes. | On a copy served the way GitHub serves it: every chapter in Chrome, Firefox and Safari's engine, on a wide window and at phone size. Nothing missing, no errors. The first chapter is 2 MB; the next one loads while you look around. |
+| 28 | A safe way out. A browser without 3D graphics, a chapter that breaks and a phone that runs out of memory all lead to the page version. | Nobody should be left with an error. | Each one caused on purpose, also by stopping the page halfway into a chapter. |
+| 29 | Title, picture and words for shared links, and the whole story as text for whoever has no JavaScript. | The link will travel by email and LinkedIn. | Read from the built page, and seen with JavaScript off. |
+| 30 | The drawing programs say how exact every number must be, and each file carries a stamp of its contents. | Some phones use rough numbers unless told otherwise, and after an update a browser could mix two versions. | The same pictures before and after. A test fails if the website is older than its source. |
+| 31 | Unpacked pictures are let go once the graphics card has its copy. | A phone closes a page that takes too much memory. | Measured in Safari's engine, page and graphics together: lab 869 to 605 MB, study 844 to 689, bedroom 989 to 787. Going round the chapters twice does not add up. |
 
 ## How a picture is made
 1. **Shapes** come from code (`Shape` in `engine.js`) or from a scan packed by `scripts/pack.py`.
@@ -78,12 +83,13 @@ A small map jumps between them, and a two-minute tour shows the main points.
 | `web/world/engine.js` | The 3D engine |
 | `web/world/pack/` | Scans, surfaces, skies and baked light |
 | `scripts/worlds.py`, `pack.py`, `night.py`, `bake.mjs`, `rounds.py` | Build the page, pack the scans, make the night view, work out the light, pack the generator's output |
+| `docs/` | The website as it is online: the 3D portfolio, and the page version in `docs/page/` |
 
-To change a room: edit its file, run `python3 scripts/worlds.py`, then `node scripts/bake.mjs room` (about four minutes), then `worlds.py` again.
+To change a room: edit its file, run `python3 scripts/worlds.py`, then `node scripts/bake.mjs room` (about four minutes), then `worlds.py` again. To put it online: `python3 scripts/worlds.py docs`, then commit and push to `main`.
 
 ## Rules for the words
 - Plain and short: the idea first, then what I did, then where it is used.
-- Nothing invented. Drawings and invented examples say so.
+- Nothing invented. Drawings and invented examples say so. The bedroom is a generic one: its medals and cups stand for many, not for exact prizes.
 - The thesis result that did not work out is told in its chapter's deeper layer, not hidden.
 
 ## Credits
@@ -95,5 +101,5 @@ Scans, surfaces and skies: [Poly Haven](https://polyhaven.com), CC0 (free, no co
 Heartbeat pictures: made by my own thesis network. Recordings behind them: the public MIT-BIH Atrial Fibrillation Database on PhysioNet.
 
 ## Not done yet
-- Not tried on a true phone, only at phone size. Not tried in Firefox. Safari was checked through its engine, not the app itself.
-- The chat works only on the live address, so it has not been tried from inside the 3D page.
+- Not tried on a true phone, only at phone size. Safari was checked through its engine, not the app itself.
+- The chat is on the plain page. The map leads to it, but it is not inside the 3D study yet.

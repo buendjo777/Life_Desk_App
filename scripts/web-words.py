@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the story's words into the built page itself, for whoever does not run its JavaScript.
 
-    web-words.py about/story.json docs/index.html https://address/
+    web-words.py about/story.json docs/index.html https://address/ ["what the shared picture shows beside his name"]
 
 In <head>: the title and what a shared link shows. In <noscript>: the whole story as plain headings, text and links.
 Both come from about/story.json, so they cannot drift from the page.
@@ -12,6 +12,7 @@ import re
 import sys
 
 story_file, page_file, site = sys.argv[1:4]
+shows = sys.argv[4] if len(sys.argv) > 4 else "above the trace of a heartbeat"
 story = json.load(open(story_file, encoding="utf-8"))
 opening, thesis, icai, desk, tutoring, after = (story[key] for key in ("opening", "thesis", "icai", "desk", "tutoring", "next"))
 
@@ -43,7 +44,7 @@ def head():
     title, line, image = story["title"], opening["line"], site + "share.jpg"
     parts = [tag("title", title), f'<link rel="canonical" href="{site}">', f'<meta name="description" content="{safe(line)}">']
     for key, value in (("type", "website"), ("site_name", story["name"]), ("title", title), ("description", line), ("url", site),
-                       ("image", image), ("image:width", 1200), ("image:height", 630), ("image:alt", f"{story['name']}, above the trace of a heartbeat")):
+                       ("image", image), ("image:width", 1200), ("image:height", 630), ("image:alt", f"{story['name']}, {shows}")):
         parts.append(f'<meta property="og:{key}" content="{safe(value)}">')
     parts.append('<meta name="twitter:card" content="summary_large_image">')
     return "\n".join(parts)

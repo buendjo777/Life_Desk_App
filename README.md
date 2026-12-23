@@ -2,7 +2,7 @@
 
 My personal life manager: a native macOS app that answers "what now?" in one glance. Ten tabs: **Today, Studying, Projects, Internship apps, Uni apps, Tutoring, History, Finance, Health, System.**
 
-**Also here:** *About Jose*, my portfolio. It is [live as a page](https://buendjo777.github.io/Life_Desk_App/), and a [3D version you walk through](#my-portfolio-in-3d) is being built.
+**Also here:** *About Jose*, my [portfolio in 3D](https://buendjo777.github.io/Life_Desk_App/). You walk through it in the browser. [What it is and how it is built](#my-portfolio-in-3d).
 
 ![Today, light](design/screenshots/today-light.png)
 ![Today, dark](design/screenshots/today-dark.png)
@@ -28,11 +28,13 @@ These are mine; they are written down in [SPEC.md](SPEC.md) and [DESIGN.md](DESI
 I wrote the spec, the design brief and the mockup. Claude Code wrote the Swift in one session, following them, and logged every choice I had left open in [DECISIONS.md](DECISIONS.md). The step-by-step story is in [BUILD_NOTES.md](BUILD_NOTES.md).
 
 ## My portfolio in 3D
+**[Open it](https://buendjo777.github.io/Life_Desk_App/)**, or read the same story as [a plain page](https://buendjo777.github.io/Life_Desk_App/page/).
+
 A device that comes apart, a lab with four machines that work, a zoom from a hospital into a neural network, a study where you try to trick my AI, and my bedroom. You walk through it in first person, in the browser, with an engine written for it and no library.
 
 ![The chapters of the 3D portfolio](design/screenshots/portfolio-3d.jpg)
 
-[BUILD.md](BUILD.md) tells every step: what was done, why, and how it was checked. It is not live yet.
+[BUILD.md](BUILD.md) tells every step: what was done, why, and how it was checked.
 
 ## Install it
 Open Terminal, paste this line and press Return. No Xcode and no account are needed.

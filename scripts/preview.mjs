@@ -27,11 +27,11 @@ createServer(async (request, response) => {
   }
   try {
     if (path === "/data.js") {
-      const built = await readFile(join(root, "docs/data.js"), "utf8");
+      const built = await readFile(join(root, "docs/page/data.js"), "utf8");
       return response.writeHead(200, { "Content-Type": "text/javascript", "Cache-Control": "no-store" }).end("window.STORY = " + await readFile(join(root, "about/story.json"), "utf8") + ";\n" + built.slice(built.indexOf("window.THEME")));
     }
     const name = normalize(path === "/" ? "/index.html" : path);
-    const file = await readFile(join(root, "web", name)).catch(() => readFile(join(root, "docs", name)));
+    const file = await readFile(join(root, "web", name)).catch(() => readFile(join(root, "docs/page", name)));
     response.writeHead(200, { "Content-Type": TYPES[extname(name)] ?? "application/octet-stream", "Cache-Control": "no-store" }).end(file);
   } catch { response.writeHead(404).end(); }
 }).listen(port, "127.0.0.1", () => console.log(`http://localhost:${port}/`));

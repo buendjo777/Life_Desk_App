@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>José Alberto Buendía</title>
-<meta name="description" content="Industrial engineer specialised in electronics, applying signal processing and machine learning to medical devices, and AI agents to everyday work.">
+<link rel="icon" href="icon.png">
+<!-- words: head -->
+<!-- scripts/worlds.py fills in the two "words" marks from about/story.json: the title and link preview, and the story for whoever has no JavaScript. -->
 <link rel="stylesheet" href="shell.css">
 </head>
 <body>
@@ -15,10 +16,15 @@
   <button id="shut" type="button" aria-label="Close the map"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h2>Where to?</h2>
   <ol></ol>
-  <div id="ways"><button id="two" type="button">Take the two-minute tour</button><a id="flat" href="page/index.html">Read it as a page</a></div>
+  <div id="ways"><button id="two" type="button">Take the two-minute tour</button><a id="flat" href="page/index.html">Read it as a page</a><a id="ask" href="page/index.html#ask" hidden>Ask my AI</a></div>
   <p id="reach"><a href="mailto:josealbertobuendiag@gmail.com">josealbertobuendiag@gmail.com</a><a href="https://www.linkedin.com/in/jose-alberto-buendia-garcia-90928a347/">LinkedIn</a><a href="https://github.com/buendjo777">GitHub</a></p>
 </section>
-<noscript><p class="plain">This is a portfolio in 3D and needs JavaScript. <a href="page/index.html">Everything is also on a plain page.</a></p></noscript>
+<noscript>
+<style>html, body { height: auto; overflow: auto; color-scheme: light dark; background: Canvas; color: CanvasText; } #stage, #veil, #way { display: none; }</style>
+<div class="plain">
+<!-- words: story -->
+</div>
+</noscript>
 <script src="shell.js"></script>
 </body>
 </html>

@@ -18,7 +18,8 @@ window.STORY = {
     "circle": "Turn the point: a circle becomes a sine.",
     "colours": "Colours",
     "copy": "Copy the address",
-    "copied": "Copied"
+    "copied": "Copied",
+    "world": "See it in 3D"
   },
   "opening": {
     "rail": "Opening",
