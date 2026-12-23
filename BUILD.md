@@ -66,6 +66,7 @@ A small map jumps between them, and a two-minute tour shows the main points.
 | 36 | A new hospital: a patient with a real body, hair and clothes, made by `scripts/patient.mjs`, in a room with its own bounced light. | It was the weakest part. The figure looked ill made and a little ugly. | Seen at nine points of the zoom, on a computer and at phone size. |
 | 37 | The device opens in the order of the walk, and the last chapter is called About me. | The first label people read was the last chapter. | Closed, half open and open. |
 | 38 | Smoother, with the same detail. How sharp a chapter can be is measured behind the curtain instead of tried out in front of you. Shadows of things that stand still are kept, far things use light copies, two scenes that fade take turns, and screens are painted only while somebody sees them. | It stuttered now and then. | A visit with a moving camera on an M1 Mac, counting late pictures: opening 12% to 0.2%, lab 21% to 0.5%, study 9% to 0%, bedroom 13% to 0.4%, thesis 28% to 1.2%. Close-ups before and after look the same. |
+| 39 | This second round, online. | I said yes. | Every button in every chapter pressed, on a computer and at phone size, and the whole walk in Safari's engine. |
 
 ## How a picture is made
 1. **Shapes** come from code (`Shape` in `engine.js`) or from a scan packed by `scripts/pack.py`.
