@@ -843,6 +843,45 @@ final class SafeEditTests: XCTestCase {
         XCTAssertFalse(store.hasUnsentNotes)
     }
 
+    /// Desk need not stay open: a note saved a moment before it was opened, and it was closed again soon after.
+    @MainActor func testANoteSavedJustBeforeOpeningIsNotForgotten() async throws {
+        let (base, vault, git) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        try "just now".write(to: vault.appendingPathComponent("projects/new.md"), atomically: true, encoding: .utf8)
+        let store = liveStore(vault)
+        store.sync()
+        await store.settle()
+        XCTAssertThrowsError(try git.run(["show", "origin/main:projects/new.md"]), "it may still be being written")
+        store.keepUp(syncAfter: 15, now: Date().addingTimeInterval(200))
+        XCTAssertTrue(store.syncing, "tried again after 3 minutes, not after 15")
+        await store.settle()
+        await store.finishBeforeQuit()
+        await store.settle()
+        XCTAssertEqual(try git.run(["show", "origin/main:projects/new.md"]), "just now")
+        XCTAssertFalse(store.hasUnsentNotes)
+    }
+
+    /// Saved without a network, or while a sync ran: quitting still knows about it.
+    @MainActor func testQuittingAsksGitWhatIsMissing() async throws {
+        let (base, vault, git) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let store = await syncedStore(vault), new = vault.appendingPathComponent("projects/new.md")
+        store.sync()
+        try "during a sync".write(to: new, atomically: true, encoding: .utf8)
+        await store.settle()
+        XCTAssertTrue(store.hasUnsentNotes)
+        try git.run(["add", "-A"])
+        try git.run(["commit", "-m", "Never sent"])
+        XCTAssertTrue(store.hasUnsentNotes)
+        await store.finishBeforeQuit()
+        await store.settle()
+        XCTAssertEqual(try git.run(["show", "origin/main:projects/new.md"]), "during a sync")
+        // A script waits for a person: quitting does not wait for it.
+        try FileManager.default.createDirectory(at: vault.appendingPathComponent("scripts"), withIntermediateDirectories: true)
+        try "print(1)".write(to: vault.appendingPathComponent("scripts/x.py"), atomically: true, encoding: .utf8)
+        XCTAssertFalse(store.hasUnsentNotes)
+    }
+
     @MainActor func testQuittingSendsWhatChanged() async throws {
         let (base, vault, git) = try liveVault()
         defer { try? FileManager.default.removeItem(at: base) }
@@ -881,13 +920,20 @@ final class SafeEditTests: XCTestCase {
         XCTAssertEqual(names(), [])
         // Changed by hand, or by another tool: ⌘R sends the note, and names the script.
         let long = Date().addingTimeInterval(-600)
-        for (path, text) in ["people/new.md": "hello", "scripts/x.py": "print(1)"] {
+        let board = try String(contentsOf: vault.appendingPathComponent(VaultData.contactsBoardFile), encoding: .utf8)
+        for (path, text) in ["people/new.md": "hello", "scripts/x.py": "print(1)",
+                             VaultData.contactsBoardFile: board.replacingOccurrences(of: "{\n  \"contacts\"", with: "{\n  \"checked\": \"2026-01-04\",\n  \"contacts\"")] {
             let file = vault.appendingPathComponent(path)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try text.write(to: file, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.modificationDate: long], ofItemAtPath: file.path)
         }
         store.sync()
+        await store.settle()
+        // The Sunday run on the contacts did not come either, until it leaves a new date.
+        XCTAssertEqual(names(), ["code", "contacts"])
+        try board.write(to: vault.appendingPathComponent(VaultData.contactsBoardFile), atomically: true, encoding: .utf8)
+        store.syncNow()
         await store.settle()
         XCTAssertEqual(names(), ["code"])
         XCTAssertTrue(store.outOfStep.contains { $0.detail.contains("scripts/x.py") })

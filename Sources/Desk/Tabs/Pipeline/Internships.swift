@@ -43,7 +43,6 @@ struct TargetsTable: View {
                             .init(id: true, title: "All targets", count: d.allTargets.count),
                         ], selection: $all)
                     }
-                    LinkButton(title: "Open board", url: Links.web(d.data.settings.links.internshipBoard))
                 }
                 .onChange(of: filter) { extra = 0 }
                 .onChange(of: all) { extra = 0 }
@@ -130,7 +129,6 @@ struct TargetInspector: View {
         }
         if let notes = target.notes { InspectorField(label: "Notes", value: notes) } else if let next = target.next { InspectorField(label: "Next step", value: next) }
         LinkButton(title: target.list == .applyNow ? "Apply" : "Open posting", url: Links.web(target.url), primary: true)
-        LinkButton(title: "Open board", url: Links.web(d.data.settings.links.internshipBoard))
         LinkButton(title: "Open in Claude", url: Links.safeID(target.id).flatMap { Links.claude(seed: "Help me with internship target \($0) in \(VaultData.boardFile) in my vault.") })
     }
 }

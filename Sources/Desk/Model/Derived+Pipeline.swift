@@ -147,8 +147,10 @@ extension Derived {
         return uniCards.filter { !$0.isSubmitted && !$0.programme.comparisonHeading.isEmpty && comparison(for: $0.programme) == nil }
     }
 
-    /// The day the openings were last checked, once the weekly scan is a day late.
-    var scanMissedSince: Date? { data.openingsChecked.flatMap { cal.days(from: $0, to: today) >= 8 ? $0 : nil } }
+    /// The day a board was last checked, once its weekly run is a day late.
+    var scanMissedSince: Date? { data.openingsChecked.flatMap(late) }
+    var contactsMissedSince: Date? { data.contactsChecked.flatMap(late) }
+    private func late(_ day: Date) -> Date? { cal.days(from: day, to: today) >= 8 ? day : nil }
 
     /// Contacts in the board's order: programme by programme, then everyone else.
     var sortedPeople: [Person] {

@@ -591,8 +591,8 @@ final class Store {
     /// Quitting now would lose a change that waits in memory, or leave a tick uncommitted.
     var hasUnfinishedWork: Bool { mode == .live && (!waiting.isEmpty || !dirty.isEmpty) }
 
-    /// A note changed since the last sync, so GitHub, and with it the morning run, does not have it yet.
-    var hasUnsentNotes: Bool { mode == .live && git != nil && (changed != nil || reader.fingerprint != seen) }
+    /// Something here is not on GitHub yet, and Desk can send it.
+    var hasUnsentNotes: Bool { mode == .live && VaultGit.hasUnsent(prefs.vaultURL, besides: Set(leftBehind.map(\.path))) }
 
     /// On quit: lets the git job in hand end (for `quitPause` at most), then writes and commits what waited behind it, and
     /// sends the notes that changed: until Desk is opened again nobody else does.
@@ -1012,6 +1012,8 @@ final class Store {
     private func took(_ report: SyncReport, _ queuedIn: Int) {
         guard epoch == queuedIn else { return }
         leftBehind = report.left
+        // Changed just before Desk was opened, say: it goes out in 3 minutes, or on quitting if that comes first.
+        if report.isFresh { changed = Date() }
         noteJoined(report)
     }
 

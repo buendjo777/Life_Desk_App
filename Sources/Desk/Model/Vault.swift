@@ -66,8 +66,9 @@ struct VaultData {
     var unis: [UniProgramme] = []
     /// The rounds in `Masters/Deadlines 2027.md`, in its order.
     var masterDeadlines: [MasterDeadline] = []
-    /// The day the internship openings were last gone over by the weekly scan.
+    /// The day the weekly runs last went over the openings (Mondays) and the contacts (Sundays).
     var openingsChecked: Date?
+    var contactsChecked: Date?
     /// `nil` when the file is absent: the tab then shows an Open board button.
     var targets: [Target]?
     var people: [Person]?
@@ -238,10 +239,11 @@ extension VaultData {
         case Self.boardFile:
             guard let board = Parse.board(text, cal) else { return false }
             targets = board
-            openingsChecked = Parse.openingsChecked(text, cal)
+            openingsChecked = Parse.lastChecked(text, cal)
         case Self.contactsBoardFile:
             guard let board = Parse.contactsBoard(text, cal) else { return false }
             people = board
+            contactsChecked = Parse.lastChecked(text, cal)
         default:
             return false
         }

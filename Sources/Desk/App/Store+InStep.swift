@@ -62,6 +62,10 @@ extension Store {
             items.append(.init(id: "scan", symbol: "briefcase", title: "The weekly internship scan did not come",
                                detail: "The openings were last checked on \(d.cal.format(day, "EEE d MMM"))."))
         }
+        if let day = d.contactsMissedSince {
+            items.append(.init(id: "contacts", symbol: "person.2", title: "The Sunday check of your contacts did not come",
+                               detail: "They were last compared with your notes on claude.ai on \(d.cal.format(day, "EEE d MMM"))."))
+        }
         return items
     }
 }

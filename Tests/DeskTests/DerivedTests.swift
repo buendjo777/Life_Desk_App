@@ -115,13 +115,17 @@ final class DerivedTests: XCTestCase {
         notes.unis = [("Lakeside Tech", "Lakeside Tech — MS BMED"), ("Isle", "Isle — MSc"), ("Dune", "")].map {
             UniProgramme(path: "uni/\($0.0).md", title: "\($0.0) · MSc", deadlineRow: "", comparisonHeading: $0.1, items: [])
         }
-        notes.openingsChecked = Parse.openingsChecked("[check the site] [scan 2026-12-07] [check 2026-12-14] page gone", cal)
+        notes.openingsChecked = Parse.lastChecked("[check the site] [scan 2026-12-07] [check 2026-12-14] page gone", cal)
         func look(_ day: String) throws -> Derived { Derived(data: notes, now: try XCTUnwrap(Parse.stamp("\(day)T09:00:00+01:00", cal)).date) }
         XCTAssertEqual(try look("2026-12-21").uncomparedProgrammes.map(\.school), ["Isle"])
         XCTAssertNil(try look("2026-12-21").scanMissedSince, "it comes this morning")
         XCTAssertEqual(try look("2026-12-22").scanMissedSince.map(cal.isoDay), "2026-12-14")
-        XCTAssertEqual(Parse.openingsChecked("{\n  \"checked\": \"2026-12-28\",\n  \"openings\": [\"[check 2026-12-21]\"]\n}", cal).map(cal.isoDay), "2026-12-28")
-        XCTAssertNil(Parse.openingsChecked("{\"openings\": []}", cal))
+        XCTAssertEqual(Parse.lastChecked("{\n  \"checked\": \"2026-12-28\",\n  \"openings\": [\"[check 2026-12-21]\"]\n}", cal).map(cal.isoDay), "2026-12-28")
+        XCTAssertNil(Parse.lastChecked("{\"openings\": []}", cal))
+        // The Sunday run on the contacts, the same way.
+        notes.contactsChecked = Parse.lastChecked("{\n  \"checked\": \"2026-12-13\",\n  \"contacts\": []\n}", cal)
+        XCTAssertNil(try look("2026-12-20").contactsMissedSince, "it comes this afternoon")
+        XCTAssertEqual(try look("2026-12-21").contactsMissedSince.map(cal.isoDay), "2026-12-13")
     }
 
     func testASwappedProgrammeNeedsOnlyTheNotes() throws {

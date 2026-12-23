@@ -95,6 +95,8 @@ struct SyncReport: Equatable, Sendable {
     var left: [Left] = []
     /// Notes that were changed on both sides, and now hold both versions.
     var joined: [String] = []
+    /// A note was changed a moment ago and may still be being written: it goes out once it is still.
+    var isFresh = false
 
     func paths(_ reason: Reason) -> [String] { left.filter { $0.reason == reason }.map(\.path) }
 }
@@ -107,6 +109,7 @@ struct SyncReport: Equatable, Sendable {
 actor VaultGit {
     private let git: Git
     private var left: [SyncReport.Left] = []
+    private var isFresh = false
     /// Notes put together and not told yet: a sync that joined them may still have failed at the push.
     private var joined: [String] = []
 
@@ -158,7 +161,7 @@ actor VaultGit {
 
     private func told() -> SyncReport {
         defer { joined = [] }
-        return SyncReport(left: left, joined: joined)
+        return SyncReport(left: left, joined: joined, isFresh: isFresh)
     }
 
     private func ensureFree() throws {
@@ -185,8 +188,19 @@ actor VaultGit {
         let isNew: Bool
     }
 
+    /// GitHub, and with it the morning run, lacks something of his: a note that changed, or a commit that was never sent.
+    /// git is asked, on quitting and before sleep, since a note can also change while a sync runs.
+    static func hasUnsent(_ root: URL, besides left: Set<String>) -> Bool {
+        let git = Git(root: root)
+        guard git.isRepo, git.hasRemote else { return false }
+        if let ahead = try? git.run(["rev-list", "--count", "@{u}..HEAD"]), Int(ahead.trimmingCharacters(in: .whitespacesAndNewlines)) != 0 { return true }
+        return ((try? changes(git)) ?? []).contains { VaultWriter.isNote($0.path) && !left.contains($0.path) }
+    }
+
+    private func changes() throws -> [Change] { try Self.changes(git) }
+
     /// What differs from the last commit. A file that another tool is taking out of git, but not off the disk, is that tool's business.
-    private func changes() throws -> [Change] {
+    private static func changes(_ git: Git) throws -> [Change] {
         try git.names(["status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"]).compactMap { entry in
             let state = entry.prefix(2), path = String(entry.dropFirst(3))
             guard !path.hasSuffix("/") else { return nil }
@@ -203,6 +217,7 @@ actor VaultGit {
     /// `also`: hidden files that GitHub changed too, which are otherwise left to the tool they belong to.
     private func saveNotes(quiet: TimeInterval, sendsRemovals: Bool = false, also: Set<String> = []) throws {
         left = []
+        isFresh = false
         let changes = try changes()
         for change in changes where VaultWriter.isCode(change.path) { left.append(.init(path: change.path, reason: .code)) }
         let notes = changes.filter { VaultWriter.isNote($0.path) || also.contains($0.path) }
@@ -213,7 +228,10 @@ actor VaultGit {
         for note in notes where !note.isGone {
             let file = git.root.appendingPathComponent(note.path)
             let facts = try? FileManager.default.attributesOfItem(atPath: file.path)
-            if let changed = facts?[.modificationDate] as? Date, abs(changed.timeIntervalSinceNow) < quiet { continue }
+            if let changed = facts?[.modificationDate] as? Date, abs(changed.timeIntervalSinceNow) < quiet {
+                isFresh = true
+                continue
+            }
             if let size = facts?[.size] as? Int, size > Self.biggestFile {
                 left.append(.init(path: note.path, reason: .tooBig))
             } else if note.path.lowercased().hasSuffix(".json"),
