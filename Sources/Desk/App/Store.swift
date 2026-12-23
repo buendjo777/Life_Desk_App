@@ -40,8 +40,18 @@ final class Store {
     @ObservationIgnored private var git: VaultGit?
     /// The tail of the queued git work; `settle()` waits for it.
     @ObservationIgnored private var pending: Task<Void, Never>?
-    /// Git jobs queued or running.
-    @ObservationIgnored private var busy = 0
+    /// Git jobs queued or running. macOS must not slow Desk down during one: under a locked screen it gets next to no time.
+    @ObservationIgnored private var busy = 0 {
+        didSet {
+            if busy > 0, working == nil {
+                working = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Syncing the notes")
+            } else if busy == 0, let done = working {
+                ProcessInfo.processInfo.endActivity(done)
+                working = nil
+            }
+        }
+    }
+    @ObservationIgnored private var working: NSObjectProtocol?
     /// Bumped whenever the mode or the vault changes; queued work from an older epoch is dropped.
     @ObservationIgnored private var epoch = 0
     /// Live calendar events, refreshed on sync.
@@ -61,6 +71,8 @@ final class Store {
     static let offlinePauses: [Duration] = [.seconds(5), .seconds(15)]
     /// How long quitting waits for the git job in hand, so that a tick made behind it still reaches the disk.
     static let quitPause: Duration = .seconds(8)
+    /// On quit, how long sending the notes may take: a second or two with a network, and never without one.
+    static let sendPause: Duration = .seconds(4)
     /// Why the live calendar is empty, if it is.
     private(set) var calendarHint: String?
 
@@ -187,6 +199,7 @@ final class Store {
         banner = nil
         lastSync = nil
         lastTry = .distantPast
+        changed = nil
         leftBehind = []
         syncProblem = nil
         busy = 0
@@ -277,6 +290,7 @@ final class Store {
     func reload() {
         // Looked at before reading: what changes meanwhile is read next time.
         if mode == .live { seen = reader.fingerprint }
+        behind = false
         var data = VaultData.load(reader)
         if mode == .demo {
             data.events += addedEvents
@@ -330,19 +344,40 @@ final class Store {
         d = derive(d.data, now: Date())
     }
 
-    /// What the files looked like when they were last read, and when a sync was last tried.
+    /// What the files looked like at the last look, when a note last changed, and when a sync was last tried.
     @ObservationIgnored private var seen = 0
+    @ObservationIgnored private var changed: Date?
     @ObservationIgnored private var lastTry = Date.distantPast
+    /// Nobody can see the window, and what has happened since is still to be read.
+    @ObservationIgnored private var hidden = false
+    @ObservationIgnored private var behind = false
 
-    /// Every minute, and when his window is back in view: notes that changed on the disk are read again, and a sync is made
-    /// once `minutes` have gone by since the last try. By the clock, never by counting: macOS slows down an app nobody looks
-    /// at (on 23 Dec 2026 fifteen counted minutes took 27), and a Mac that sleeps does not count at all.
-    func keepUp(syncAfter minutes: Int) {
+    /// Every minute, and when his window is back in view. Notes that changed on the disk are read again. A sync is made once
+    /// `minutes` have gone by since the last try, or the notes have been still for 3 minutes after a change. By the clock,
+    /// never by counting: macOS slows down an app nobody looks at (on 23 Dec 2026 fifteen counted minutes took 27), and a Mac
+    /// that sleeps does not count at all. While nobody can see the window nothing is drawn: under a locked screen Desk gets
+    /// next to no processor time, and a page drawn every minute left it hours behind.
+    func keepUp(syncAfter minutes: Int, visible: Bool = true, now: Date = Date()) {
         guard mode == .live, !isSnapshot else { return }
-        if busy == 0, reader.fingerprint != seen { reload() } else { tick() }
-        guard Date().timeIntervalSince(lastTry) >= Double(minutes * 60) else { return }
+        hidden = !visible
+        let look = reader.fingerprint
+        if look != seen {
+            seen = look
+            behind = true
+            if busy == 0 { changed = now }
+        }
+        if visible, busy == 0 { if behind { reload() } else { tick() } }
+        let still = changed.map { now.timeIntervalSince($0) >= VaultGit.quiet } ?? false
+        guard still || now.timeIntervalSince(lastTry) >= Double(minutes * 60) else { return }
         sync()
         importClassesIfDue()
+    }
+
+    /// After a sync or a change in the calendar.
+    private func catchUp() {
+        guard hidden else { return reload() }
+        seen = reader.fingerprint
+        behind = true
     }
 
     // MARK: Selection
@@ -561,11 +596,30 @@ final class Store {
     /// Quitting now would lose a change that waits in memory, or leave a tick uncommitted.
     var hasUnfinishedWork: Bool { mode == .live && (!waiting.isEmpty || !dirty.isEmpty) }
 
-    /// On quit: lets the git job in hand end (for `quitPause` at most), then writes and commits what waited behind it.
+    /// A note changed since the last sync, so GitHub, and with it the morning run, does not have it yet.
+    var hasUnsentNotes: Bool { mode == .live && git != nil && (changed != nil || reader.fingerprint != seen) }
+
+    /// On quit: lets the git job in hand end (for `quitPause` at most), then writes and commits what waited behind it, and
+    /// sends the notes that changed: until Desk is opened again nobody else does.
     func finishBeforeQuit() async {
-        let end = ContinuousClock.now + Self.quitPause
-        while mode == .live, busy > 0, ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(50)) }
+        func wait(_ limit: Duration) async {
+            let end = ContinuousClock.now + limit
+            while mode == .live, busy > 0, ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(50)) }
+        }
+        await wait(Self.quitPause)
         commitBeforeQuit()
+        guard hasUnsentNotes, busy == 0 else { return }
+        sync(byHand: true)
+        await wait(Self.sendPause)
+    }
+
+    /// The Mac goes to sleep, perhaps until after the morning run: the notes that changed go out now. macOS waits while this
+    /// runs, so it waits for the sync itself, a few seconds at most.
+    func sendBeforeSleep() {
+        guard hasUnsentNotes else { return }
+        sync(byHand: true)
+        let end = Date().addingTimeInterval(8)
+        while busy > 0, Date() < end { RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.05)) }
     }
 
     /// On quit: write what still waits in memory and commit what was waiting for the pause, so no tick is lost or left
@@ -635,7 +689,7 @@ final class Store {
         guard isSync else { return }
         syncProblem = problem
         if problem == nil { lastSync = Date() }
-        reload()
+        catchUp()
     }
 
     /// Syncs what is waiting for the pause and waits for all queued git work (used by tests).
@@ -929,6 +983,7 @@ final class Store {
             return
         }
         lastTry = Date()
+        changed = nil
         // Changes waiting for the pause go first, so the pull never meets an uncommitted tick.
         if !dirty.isEmpty { flushSync() }
         syncedByHand = (byHand || syncing && syncedByHand) && git != nil
@@ -987,7 +1042,7 @@ final class Store {
             self.calendarHint = granted ? nil : "Calendar access is off: System Settings → Privacy & Security → Calendars → Desk."
             self.liveEvents = events
             self.liveTrips = trips
-            self.reload()
+            self.catchUp()
         }
     }
 }

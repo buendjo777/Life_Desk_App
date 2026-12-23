@@ -783,17 +783,83 @@ final class SafeEditTests: XCTestCase {
         return Store(prefs: prefs, calendar: calendar ?? FakeCalendar())
     }
 
-    /// Nothing drifts without a line under "In step", and the line goes when the thing is settled.
-    @MainActor func testANoteSavedElsewhereShowsWithoutASync() async throws {
-        let (base, vault, _) = try liveVault()
-        defer { try? FileManager.default.removeItem(at: base) }
+    /// A live store after its first sync.
+    @MainActor private func syncedStore(_ vault: URL) async -> Store {
         let store = liveStore(vault)
         store.syncNow()
         await store.settle()
-        let file = vault.appendingPathComponent("TASKS.md"), done = store.data.tasks.filter(\.done).count
+        return store
+    }
+
+    private func tickOnDisk(_ vault: URL) throws {
+        let file = vault.appendingPathComponent("TASKS.md")
         var text = try String(contentsOf: file, encoding: .utf8)
         text.replaceSubrange(try XCTUnwrap(text.range(of: "- [ ]")), with: "- [x]")
         try text.write(to: file, atomically: true, encoding: .utf8)
+    }
+
+    /// Under a locked screen nothing is drawn. Back in view Desk catches up at once, also after a sync in between.
+    @MainActor func testNothingIsDrawnWhileNobodyLooks() async throws {
+        let (base, vault, _) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let store = await syncedStore(vault), done = store.data.tasks.filter(\.done).count
+        try tickOnDisk(vault)
+        store.keepUp(syncAfter: 0, visible: false)
+        XCTAssertTrue(store.syncing, "a sync comes all the same")
+        await store.settle()
+        XCTAssertEqual(store.data.tasks.filter(\.done).count, done)
+        store.keepUp(syncAfter: 15)
+        XCTAssertEqual(store.data.tasks.filter(\.done).count, done + 1)
+    }
+
+    /// A changed note goes out once it has been still for 3 minutes, not at the next quarter of an hour.
+    @MainActor func testAChangedNoteIsSentOnceItIsStill() async throws {
+        let (base, vault, git) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let store = await syncedStore(vault)
+        let file = vault.appendingPathComponent("projects/new.md")
+        try "hello".write(to: file, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-600)], ofItemAtPath: file.path)
+        store.keepUp(syncAfter: 15)
+        XCTAssertFalse(store.syncing)
+        store.keepUp(syncAfter: 15, now: Date().addingTimeInterval(200))
+        XCTAssertTrue(store.syncing)
+        await store.settle()
+        XCTAssertEqual(try git.run(["show", "origin/main:projects/new.md"]), "hello")
+        store.keepUp(syncAfter: 15, now: Date().addingTimeInterval(400))
+        XCTAssertFalse(store.syncing, "nothing has changed since")
+    }
+
+    /// The Mac goes to sleep: what was saved a second ago is on GitHub before that. Not async, as in the app: the main thread waits.
+    @MainActor func testNotesGoOutBeforeTheMacSleeps() throws {
+        let (base, vault, git) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let store = liveStore(vault)
+        XCTAssertFalse(store.hasUnsentNotes)
+        try "good night".write(to: vault.appendingPathComponent("projects/new.md"), atomically: true, encoding: .utf8)
+        XCTAssertTrue(store.hasUnsentNotes)
+        store.sendBeforeSleep()
+        XCTAssertEqual(try git.run(["show", "origin/main:projects/new.md"]), "good night")
+        XCTAssertFalse(store.hasUnsentNotes)
+    }
+
+    @MainActor func testQuittingSendsWhatChanged() async throws {
+        let (base, vault, git) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let store = await syncedStore(vault)
+        try "bye".write(to: vault.appendingPathComponent("projects/new.md"), atomically: true, encoding: .utf8)
+        await store.finishBeforeQuit()
+        // It waits for `sendPause` at most, which a busy Mac can need more than.
+        await store.settle()
+        XCTAssertEqual(try git.run(["show", "origin/main:projects/new.md"]), "bye")
+    }
+
+    /// A note saved in another app shows up within a minute, and the sync goes by the clock.
+    @MainActor func testANoteSavedElsewhereShowsWithoutASync() async throws {
+        let (base, vault, _) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let store = await syncedStore(vault), done = store.data.tasks.filter(\.done).count
+        try tickOnDisk(vault)
         store.keepUp(syncAfter: 15)
         XCTAssertEqual(store.data.tasks.filter(\.done).count, done + 1)
         XCTAssertFalse(store.syncing, "the last sync was a moment ago")
@@ -803,7 +869,7 @@ final class SafeEditTests: XCTestCase {
         await store.settle()
     }
 
-    /// Nothing drifts without a line under "In step".
+    /// Nothing drifts without a line under "In step", and the line goes when the thing is settled.
     @MainActor func testWhatIsOutOfStepIsNamed() async throws {
         XCTAssertEqual(Store(prefs: Preferences(defaults: nil)).outOfStep, [], "the demo is in step")
         let (base, vault, git) = try liveVault()

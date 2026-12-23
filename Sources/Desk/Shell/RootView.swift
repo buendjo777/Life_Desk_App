@@ -9,6 +9,8 @@ struct RootView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @FocusState private var keysFocused: Bool
     /// A text field in the window has the keyboard.
+    /// Not under a locked screen, in the Dock, on another Space or behind other windows.
+    private var inView: Bool { NSApp.occlusionState.contains(.visible) }
     private var typing: Bool { NSApp.currentEvent?.window?.firstResponder is NSTextView }
 
     var body: some View {
@@ -55,14 +57,15 @@ struct RootView: View {
             store.importClasses(explicit: false)
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(t.clockTick))
-                store.keepUp(syncAfter: t.syncMinutes)
+                store.keepUp(syncAfter: t.syncMinutes, visible: inView)
             }
         }
         // Back in view, from under other windows or after the Mac slept: what he looks at is up to date.
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in store.keepUp(syncAfter: 5) }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in store.keepUp(syncAfter: 5, visible: inView) }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeOcclusionStateNotification)) { _ in
-            if NSApp.occlusionState.contains(.visible) { store.keepUp(syncAfter: 5) }
+            store.keepUp(syncAfter: inView ? 5 : t.syncMinutes, visible: inView)
         }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.willSleepNotification)) { _ in store.sendBeforeSleep() }
         // iCloud changes the calendar in bursts: once it is still, it is read again.
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged).debounce(for: 2, scheduler: DispatchQueue.main)) { _ in
             store.refreshCalendar()

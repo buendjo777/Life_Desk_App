@@ -25,9 +25,9 @@ struct DeskApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var store: Store?
 
-    /// A tick made while a sync runs is still in memory: quitting waits a moment for it to reach the disk.
+    /// A tick made while a sync runs is still in memory, and a note that changed is not on GitHub yet: quitting waits a moment.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let store, store.hasUnfinishedWork else { return .terminateNow }
+        guard let store, store.hasUnfinishedWork || store.hasUnsentNotes else { return .terminateNow }
         Task {
             await store.finishBeforeQuit()
             sender.reply(toApplicationShouldTerminate: true)
