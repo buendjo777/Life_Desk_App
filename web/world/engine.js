@@ -23,7 +23,7 @@ window.W3 = (() => {
   const lens = (fov, aspect, n, f, sx = 0, sy = 0) => { const t = 1 / Math.tan(fov / 2); return new Float32Array([t / aspect, 0, 0, 0, 0, t, 0, 0, -sx, -sy, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); };
   const flat = (w, h, n, f) => new Float32Array([1 / w, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1]);
   // Colours are written as usual (#rrggbb) and used as light.
-  const lin = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  const known = new Map(), lin = (h) => { let c = known.get(h); if (!c) known.set(h, c = [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; })); return [c[0], c[1], c[2]]; };
   // kind: which surface it is made of. The engine draws that surface's grain, weave or pores.
   const KIND = { wood: 2, cloth: 3, planks: 5, plaster: 6, leather: 7, carpet: 8, stone: 9, metal: 10, skin: 11, upwood: 12, paving: 13 };
   const mat = (hex, rough = 0.6, metal = 0, glow = 0, kind = "") => ({ c: lin(hex), k: [rough, metal + 10 * (KIND[kind] || 0), glow] });
@@ -77,7 +77,8 @@ window.W3 = (() => {
         if (!n) continue;
         const p = [lo[0] + (x + s[0] / n) * cell, lo[1] + (y + s[1] / n) * cell, lo[2] + (z + s[2] / n) * cell], e = cell * 0.6;
         id[k(x, y, z)] = start + count++;
-        this.put(p, V.norm([f(p[0] + e, p[1], p[2]) - f(p[0] - e, p[1], p[2]), f(p[0], p[1] + e, p[2]) - f(p[0], p[1] - e, p[2]), f(p[0], p[1], p[2] + e) - f(p[0], p[1], p[2] - e)]), m, [p[0], p[1]], T);
+        const a = f(p[0] + e, p[1] - e, p[2] - e), b = f(p[0] - e, p[1] - e, p[2] + e), q = f(p[0] - e, p[1] + e, p[2] - e), r = f(p[0] + e, p[1] + e, p[2] + e); // Four looks around the point give its direction.
+        this.put(p, V.norm([a - b - q + r, q + r - a - b, b + r - a - q]), m, [p[0], p[1]], T);
       }
       const face = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; flip ? this.i.push(a, c, b, a, d, c) : this.i.push(a, b, c, a, c, d); };
       for (let z = 1; z < Z - 1; z++) for (let y = 1; y < Y - 1; y++) for (let x = 1; x < X - 1; x++) {
@@ -244,11 +245,14 @@ void main(){vec3 c=crisp();
     const slant = gl.getExtension("EXT_texture_filter_anisotropic"), side = phone ? 512 : 1024, LY = [0, 0, 0, 1, 0, 2, 3, 4, 5, 6, 7, 8, 0, 9], SC = [1, 1, 0.9, 0.1, 1, 1.7, 0.7, 0.3, 0.32, 1.5, 0.5, 0.045, 0.9, 2], ST = [0, 0, 0.5, 1.1, 0, 0.8, 0.35, 1.2, 1.7, 1.1, 0.2, 0.5, 0.5, 1], RS = [0, 0, 0.3, 0.1, 0, 0.45, 0.1, 0.35, 0.1, 0.5, 0.4, 0.3, 0.3, 0.5], A2 = gl.TEXTURE_2D_ARRAY;
     const mats = [0, 1].map(() => { const t = gl.createTexture(); gl.bindTexture(A2, t); gl.texStorage3D(A2, Math.log2(side) + 1, gl.RGBA8, side, side, 10); gl.texParameteri(A2, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (slant) gl.texParameterf(A2, slant.TEXTURE_MAX_ANISOTROPY_EXT, 8); return t; }), finish = () => mats.forEach((t) => { gl.bindTexture(A2, t); gl.generateMipmap(A2); });
     { const q = program(PV, MA), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, side, side); gl.useProgram(q.p); gl.bindVertexArray(none); for (let i = 0; i < 20; i++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, mats[i % 2], 0, i >> 1); gl.uniform1f(q.u.L, i > 17 ? 6 : i >> 1); gl.uniform1f(q.u.part, i % 2); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.deleteFramebuffer(f); gl.deleteProgram(q.p); finish(); }
-    const open = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+    // Pictures are unpacked in the background, already upside down as the graphics card wants them.
+    const open = async (src, size) => {
+      try { const at = src.indexOf(","), b = Uint8Array.from(atob(src.slice(at + 1)), (c) => c.charCodeAt(0)), im = await createImageBitmap(new Blob([b], { type: src.slice(5, src.indexOf(";")) }), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none", ...(size ? { resizeWidth: size, resizeHeight: size, resizeQuality: "high" } : {}) }); im.turned = true; return im; } catch {
+        return new Promise((ok) => { const im = new Image(); im.onload = () => { if (!size) return ok(im); const c = document.createElement("canvas"); c.width = c.height = size; c.getContext("2d").drawImage(im, 0, 0, size, size); ok(c); }; im.onerror = () => ok(null); im.src = src; }); }
+    };
     // Photographed surfaces take the place of the drawn ones as soon as they have loaded.
     async function surfaces(pack) {
-      const c = document.createElement("canvas"); c.width = c.height = side; const g = c.getContext("2d", { willReadFrequently: true }); g.scale(1, -1); g.translate(0, -side);
-      for (const [name, q] of Object.entries(pack)) { const k = KIND[name], im = await Promise.all([open(q.n), open(q.c)]); if (!im[0] || !im[1]) continue; im.forEach((x, i) => { g.drawImage(x, 0, 0, side, side); gl.bindTexture(A2, mats[i]); gl.texSubImage3D(A2, 0, 0, 0, LY[k], side, side, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(g.getImageData(0, 0, side, side).data.buffer)); }); for (const j of name === "wood" ? [2, 12] : [k]) { SC[j] = q.size; ST[j] = 1.5; RS[j] = 0.8; } } finish();
+      await Promise.all(Object.entries(pack).map(async ([name, q]) => { const k = KIND[name], im = await Promise.all([open(q.n, side), open(q.c, side)]); if (!im[0] || !im[1]) return; im.forEach((x, i) => { gl.bindTexture(A2, mats[i]); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !x.turned); gl.texSubImage3D(A2, 0, 0, 0, LY[k], side, side, 1, gl.RGBA, gl.UNSIGNED_BYTE, x); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); }); for (const j of name === "wood" ? [2, 12] : [k]) { SC[j] = q.size; ST[j] = 1.5; RS[j] = 0.8; } })); finish();
     }
     // A scanned object from web/world/pack: gives back items to place with m.
     async function model(parts) {
@@ -287,7 +291,7 @@ void main(){vec3 c=crisp();
       gl.bindVertexArray(null); let ball = null; if (!many && s.v.length) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], v = s.v; for (let o = 0; o < v.length; o += 14) for (let c = 0; c < 3; c++) { if (v[o + c] < lo[c]) lo[c] = v[o + c]; if (v[o + c] > hi[c]) hi[c] = v[o + c]; } ball = [0, 1, 2].map((c) => (lo[c] + hi[c]) / 2); ball.push(Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2); }
       return { a, ball, n: s.i.length, many, count: many, shape: W3.keep ? { v: s.v, i: s.i } : null, fill(data) { this.stamp = (this.stamp || 0) + 1; if (W3.keep) this.copies = data.slice(); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); this.count = data.length / 8; } };
     }
-    function picture(source, mip, wrap) { const t = texture(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); const one = { t, stamp: 0, update() { this.stamp++; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); if (mip) { gl.generateMipmap(gl.TEXTURE_2D); if (slant) gl.texParameterf(gl.TEXTURE_2D, slant.TEXTURE_MAX_ANISOTROPY_EXT, 8); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } if (wrap) for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.REPEAT); } }; one.update(); return one; }
+    function picture(source, mip, wrap) { const t = texture(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); const one = { t, stamp: 0, update() { this.stamp++; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !source.turned); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); if (mip) { gl.generateMipmap(gl.TEXTURE_2D); if (slant) gl.texParameterf(gl.TEXTURE_2D, slant.TEXTURE_MAX_ANISOTROPY_EXT, 8); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } if (wrap) for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.REPEAT); } }; one.update(); return one; }
     const still = at(), zero4 = [0, 0, 0, 1];
     const drawMesh = (m) => { gl.bindVertexArray(m.a); if (m.many) gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count); else { gl.vertexAttrib4f(5, ...zero4); gl.vertexAttrib4f(6, 1, 1, 1, 1); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); } };
     const bind = (unit, t, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, unit); };
