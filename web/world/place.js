@@ -76,7 +76,7 @@ window.Place = (opts) => {
     }
     requestAnimationFrame(frame);
   }
-  Object.assign(place, { go, walk, me, scene, house, wake, get cam() { return cam; } }); window.PLACE = place; go(0); if (params.has("stop")) { go(+params.get("stop")); now = { ...now, eye: stops[place.stop - 1].view.eye, to: stops[place.stop - 1].view.to }; } if (params.has("at")) { [me.x, me.z, me.yaw, me.pitch] = params.get("at").split(",").map(Number); touched = true; body.classList.add("moved"); }
+  Object.assign(place, { go, walk, me, scene, house, wake }); Object.defineProperty(place, "cam", { get: () => cam }); window.PLACE = place; go(0); if (params.has("stop")) { go(+params.get("stop")); now = { ...now, eye: stops[place.stop - 1].view.eye, to: stops[place.stop - 1].view.to }; } if (params.has("at")) { [me.x, me.z, me.yaw, me.pitch] = params.get("at").split(",").map(Number); touched = true; body.classList.add("moved"); }
   addEventListener("message", (e) => { const m = e.data || {}; if (m.go != null) { wake(); m.go ? go(m.go) : walk(); if (m.jump && m.go) { const v = stops[m.go - 1].view; now = { ...now, eye: [...v.eye], to: [...v.to] }; } } if (m.day != null) { day = m.day; lights(); } }); house.ready().then(() => { place.done = true; tell({ ready: 1 }); }); if (params.has("deep")) deep(stops[place.stop - 1]);
   requestAnimationFrame(frame); return place;
 };
