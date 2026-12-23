@@ -5,7 +5,7 @@ import Foundation
 extension Derived {
     /// Payments that count as spending, oldest first.
     var spending: [Transaction] {
-        data.finance.transactions.filter { $0.amount < 0 && $0.own != true && $0.currency == data.settings.currency }
+        once { data.finance.transactions.filter { $0.amount < 0 && $0.own != true && $0.currency == data.settings.currency } }
     }
 
     /// Full months, up to the last twelve, that the history fully covers. The first month may be cut short.
@@ -57,8 +57,35 @@ extension Derived {
         }
     }
 
+    /// What a usual stretch as long as this period has spent: this month up to today, last month in full, and over the
+    /// twelve months only the ones the bank history covers, with this month up to today.
+    func usual(_ row: CategorySpend, _ period: SpendPeriod) -> Double {
+        switch period {
+        case .thisMonth: row.expected(pace: monthPace)
+        case .lastMonth: row.usual
+        case .year: row.usual * Double(months(.year).intersection(fullMonths).count) + row.expected(pace: monthPace)
+        }
+    }
+
+    /// Against that usual stretch: +0.32 is 32% more. `nil` when there is nothing to compare with.
+    func change(_ row: CategorySpend, _ period: SpendPeriod) -> Double? {
+        let usual = usual(row, period)
+        // A first month cut short by the start of the history is in `spent` but not in a usual one.
+        return usual >= 1 ? spent(row, period) / usual - 1 : nil
+    }
+
+    private func spent(_ row: CategorySpend, _ period: SpendPeriod) -> Double {
+        guard period == .year else { return row.spent }
+        let counted = months(.year).intersection(fullMonths).union([currentMonth])
+        return -spending.filter { $0.category == row.category && counted.contains($0.month) }.map(\.amount).reduce(0, +)
+    }
+
     /// Highest first, each with its usual month.
     func categorySpend(_ period: SpendPeriod) -> [CategorySpend] {
+        once("categorySpend.\(period.rawValue)") { sumCategories(period) }
+    }
+
+    private func sumCategories(_ period: SpendPeriod) -> [CategorySpend] {
         let shown = months(period)
         let full = Set(fullMonths)
         var result: [SpendCategory: CategorySpend] = [:]
@@ -103,9 +130,16 @@ extension Derived {
     }
 
     /// Charges that come back every month at about the same amount: in at least three of the last four full months,
-    /// once a month, each within a quarter of the usual amount.
-    var fixedCosts: [Recurring] {
+    /// once a month, each within a quarter of the usual amount. One that has not come for a month and a half has stopped.
+    var fixedCosts: [Recurring] { once { findFixedCosts() } }
+
+    /// Days without a charge after which a monthly one counts as cancelled.
+    static let fixedCostGap = 45
+
+    private func findFixedCosts() -> [Recurring] {
         let recent = Set(lastMonths.dropLast().suffix(4))
+        // Up to the newest payment in the bank data: when that is old, a missing charge says nothing.
+        let known = spending.last.flatMap { Parse.day($0.date, cal) } ?? today
         return Dictionary(grouping: spending, by: { $0.name.lowercased() }).values.compactMap { items -> Recurring? in
             let inRecent = items.filter { recent.contains($0.month) }
             let months = Set(inRecent.map(\.month))
@@ -113,7 +147,10 @@ extension Derived {
             let amounts = inRecent.map { -$0.amount }.sorted()
             let usual = amounts[amounts.count / 2]
             guard usual > 0, amounts.allSatisfy({ abs($0 - usual) <= usual / 4 }) else { return nil }
-            let next = Parse.day(last.date, cal).map { cal.add(months: 1, to: $0) }
+            let paid = Parse.day(last.date, cal)
+            if let paid, cal.days(from: paid, to: known) > Self.fixedCostGap { return nil }
+            // The next one is never a day that has passed.
+            let next = paid.flatMap { paid in (1...24).lazy.map { cal.add(months: $0, to: paid) }.first { $0 >= today } }
             return Recurring(name: last.name, amount: usual, day: last.day, next: next, category: last.category, since: items[0].month)
         }
         .sorted { ($0.day, $0.name) < ($1.day, $1.name) }
@@ -167,7 +204,9 @@ extension Derived {
 
     /// His trips: the all-day events of two days or more in his iCloud calendars whose title names a place
     /// or has one of the `trip_words` in settings. Newest first. A travel booking before a trip goes to the first trip after it.
-    var trips: [Trip] {
+    var trips: [Trip] { once { buildTrips() } }
+
+    private func buildTrips() -> [Trip] {
         let fixed = Set(fixedCosts.map { $0.name.lowercased() })
         let spans = data.trips.filter { Self.isTrip($0, words: data.settings.tripWords) }.map { event -> (CalEvent, Date, Date) in
             let start = cal.startOfDay(event.start)

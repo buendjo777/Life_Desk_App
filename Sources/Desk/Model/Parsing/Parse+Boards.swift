@@ -41,7 +41,8 @@ extension Parse {
 
     /// Sets one entry's status in `internships/board.json` by rewriting only its `"status"` line, so the file keeps
     /// its layout and Desk's edit merges cleanly with the Monday scan's additions. `nil` when the entry is not found.
-    static func setBoardStatus(_ text: String, id: String, status: String) -> String? {
+    /// `list` is the collection the entry sits in: a posting and a target may share an id.
+    static func setBoardStatus(_ text: String, id: String, status: String, in list: String? = nil) -> String? {
         func quoted(_ value: String) -> String {
             let encoder = JSONEncoder()
             encoder.outputFormatting = .withoutEscapingSlashes
@@ -49,7 +50,8 @@ extension Parse {
         }
         var lines = splitLines(text)
         let idKey = "\"id\": \(quoted(id))"
-        guard let start = lines.firstIndex(where: { line in
+        let first = list.flatMap { name in lines.firstIndex { $0.trimmingCharacters(in: .whitespaces).hasPrefix("\"\(name)\":") } } ?? 0
+        guard let start = lines[first...].firstIndex(where: { line in
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             return trimmed == idKey || trimmed == idKey + ","
         }) else { return nil }

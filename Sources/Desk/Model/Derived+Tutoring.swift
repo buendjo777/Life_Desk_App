@@ -42,16 +42,18 @@ extension Derived {
         return data.tutoring.students.map { student in
             let mine = events.filter { $0.title.trimmingCharacters(in: .whitespaces) == student.initials }
             let done = mine.filter { $0.end <= now }
+            // Two decimals: 100 minutes are 1.67 h, on screen and in the message to the family.
+            func rounded(_ value: Double) -> Double { (value * 100).rounded() / 100 }
             func hours(_ list: [CalEvent]) -> Double { list.map { $0.end.timeIntervalSince($0.start) / 3600 }.reduce(0, +) }
             guard lessonsFromNote else {
-                return StudentMonth(student: student, lessons: done.count, hours: hours(done),
-                                    amount: hours(done) * student.rate, plannedHours: hours(mine))
+                return StudentMonth(student: student, lessons: done.count, hours: rounded(hours(done)),
+                                    amount: rounded(hours(done) * student.rate), plannedHours: rounded(hours(mine)))
             }
             let row = rows.first { $0.initials == student.initials }
             let taught = row?.hours ?? 0
             return StudentMonth(student: student, lessons: row?.lessons ?? 0, hours: taught,
                                 amount: row?.amount ?? taught * (row?.rate ?? student.rate),
-                                plannedHours: taught + hours(mine.filter { $0.end > now }))
+                                plannedHours: rounded(taught + hours(mine.filter { $0.end > now })))
         }
     }
 
@@ -98,6 +100,12 @@ extension Derived {
     }
 
     var pendingAmount: Double { waitingForPayment.map(\.amount).reduce(0, +) }
+
+    /// "today", "yesterday", "9 days ago".
+    func ago(_ date: Date) -> String {
+        let days = cal.days(from: date, to: today)
+        return days <= 0 ? "today" : days == 1 ? "yesterday" : "\(days) days ago"
+    }
 
     /// Finished months not yet sent: a row without a sent date, or, without the Classes note, calendar lessons
     /// with no row at all. (Desk writes a row for every finished month in the note.)
@@ -150,7 +158,7 @@ extension Derived {
     func messageValues(for payment: Payment, language: String? = nil) -> MessageTemplate.Values {
         let contact = data.tutoring.contacts[payment.initials]
         let known = contact?.student.trimmingCharacters(in: .whitespaces) ?? ""
-        let locales = [language ?? data.settings.tutoringLocale, data.settings.tutoringLocale, "en_GB", "es_ES", "fr_FR"]
+        let locales = [language ?? data.settings.tutoringLocale, data.settings.tutoringLocale, "en_GB", "es_ES", "fr_FR", "de_DE"]
         return .init(parent: contact?.parent.trimmingCharacters(in: .whitespaces) ?? "",
                      student: known.isEmpty ? String(studentName(payment.initials).prefix { $0 != " " }) : known,
                      months: locales.map { monthName(payment.month, pattern: "LLLL", locale: $0) },

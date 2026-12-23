@@ -69,28 +69,6 @@ final class WriteTests: XCTestCase {
         XCTAssertNotNil(store.banner)
     }
 
-    /// A copy of the demo vault in a throwaway git repo with a local "remote": never the real vault.
-    private func liveVault() throws -> (base: URL, vault: URL, git: Git) {
-        let fm = FileManager.default
-        let base = fm.temporaryDirectory.appendingPathComponent("desk-test-\(UUID().uuidString)")
-        let remote = base.appendingPathComponent("remote.git")
-        let vault = base.appendingPathComponent("vault")
-        try fm.createDirectory(at: remote, withIntermediateDirectories: true)
-        try Git(root: remote).run(["init", "--bare", "--initial-branch=main"])
-        try fm.copyItem(at: DemoVault.url, to: vault)
-        let git = Git(root: vault)
-        try git.run(["init", "--initial-branch=main"])
-        for (key, value) in [("user.name", "Desk Test"), ("user.email", "desk@example.invalid"), ("commit.gpgsign", "false")] {
-            try git.run(["config", key, value])
-        }
-        try "tutoring/\n".write(to: vault.appendingPathComponent(".gitignore"), atomically: true, encoding: .utf8)
-        try git.run(["add", "-A"])
-        try git.run(["commit", "-m", "Seed"])
-        try git.run(["remote", "add", "origin", remote.path])
-        try git.run(["push", "-u", "origin", "main"])
-        return (base, vault, git)
-    }
-
     @MainActor
     func testLiveTickCommitsAndPushes() async throws {
         let (base, vault, git) = try liveVault()
@@ -507,6 +485,243 @@ final class WriteTests: XCTestCase {
         XCTAssertTrue(Git.Failure(message: "git fetch: fatal: unable to access 'https://github.com/a/b.git/': Could not resolve host: github.com").isOffline)
         XCTAssertFalse(Git.Failure(message: "git pull: fatal: Not possible to fast-forward, aborting.").isOffline)
     }
+
+    /// GitHub refusing access is not a missing network, so it is said at once.
+    func testARefusedAccessIsNotAMissingNetwork() {
+        XCTAssertFalse(Git.Failure(message: "git push: fatal: unable to access 'https://github.com/a/b.git/': The requested URL returned error: 403").isOffline)
+        XCTAssertTrue(Git.Failure(message: "git push: fatal: unable to access 'https://github.com/a/b.git/': The requested URL returned error: 503").isOffline)
+    }
+}
+
+/// What Jose clicks or types is never lost, and never lands in the wrong place.
+final class SafeEditTests: XCTestCase {
+    @MainActor
+    private func liveStore(_ vault: URL, _ calendar: FakeCalendar? = nil) -> Store {
+        let prefs = Preferences(defaults: nil)
+        prefs.vaultPath = vault.path
+        prefs.wantsLive = true
+        return Store(prefs: prefs, calendar: calendar ?? FakeCalendar())
+    }
+
+    /// A helper that outlives its tool, as git's https process does on a dead network, must not hold the queue.
+    func testAToolNeverHoldsDeskForEver() throws {
+        let clock = ContinuousClock()
+        var output: Command.Output?
+        let left = try clock.measure { output = try Command.run("/bin/sh", ["-c", "sleep 6 & echo done"], timeout: 5) }
+        XCTAssertEqual(output.map { String(decoding: $0.out, as: UTF8.self) }, "done\n")
+        XCTAssertLessThan(left, .seconds(4))
+        let slow = try clock.measure { output = try Command.run("/bin/sh", ["-c", "echo start; sleep 6"], timeout: 0.5) }
+        XCTAssertEqual(output?.timedOut, true)
+        XCTAssertLessThan(slow, .seconds(4))
+        // More than a pipe holds, on both channels at once.
+        output = try Command.run("/bin/sh", ["-c", "yes out | head -c 300000; yes err | head -c 300000 >&2"], timeout: 20)
+        XCTAssertEqual([output?.out.count, output?.err.count], [300_000, 300_000])
+    }
+
+    @MainActor
+    func testUndoTakesBackWhatTheClickDid() async throws {
+        let (base, vault, _) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let calendar = FakeCalendar()
+        let store = liveStore(vault, calendar)
+        store.accept(try XCTUnwrap(store.d.toConfirm.first { $0.action == "add_event" }))
+        XCTAssertEqual(calendar.added.count, 1)
+        store.reopenLast()
+        XCTAssertEqual(calendar.added.count, 0, "the event leaves the calendar")
+        XCTAssertEqual(store.d.toConfirm.count, 2)
+        // Confirm ticks the task; Undo unticks it.
+        let tick = try XCTUnwrap(store.d.toConfirm.first { $0.action == "tick" })
+        store.accept(tick)
+        XCTAssertEqual(store.d.task(titled: tick.title)?.done, true)
+        store.reopenLast()
+        XCTAssertEqual(store.d.task(titled: tick.title)?.done, false)
+        XCTAssertEqual(store.d.toConfirm.count, 2)
+        // A task that was ticked by hand before stays ticked.
+        store.toggle(try XCTUnwrap(store.d.task(titled: tick.title)))
+        store.accept(tick)
+        store.reopenLast()
+        XCTAssertEqual(store.d.task(titled: tick.title)?.done, true)
+        await store.settle()
+    }
+
+    /// In Demo an added event is on its day at once, and Undo takes it off again.
+    @MainActor
+    func testAnAddedEventShowsInDemo() throws {
+        let store = Store()
+        let row = try XCTUnwrap(store.d.toConfirm.first { $0.action == "add_event" }), day = try XCTUnwrap(row.event).start.date
+        func shown() -> Bool { store.d.events(on: day).contains { $0.id == "added-\(row.id)" } }
+        XCTAssertFalse(shown())
+        store.accept(row)
+        XCTAssertTrue(shown())
+        store.reopenLast()
+        XCTAssertFalse(shown())
+        XCTAssertEqual(store.d.toConfirm.count, 2)
+    }
+
+    /// The click could not be recorded: the proposal stays, and the calendar is as it was.
+    @MainActor
+    func testAProposalStaysWhenItsClickIsNotSaved() async throws {
+        let (base, vault, _) = try liveVault()
+        let desk = vault.appendingPathComponent("desk").path
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: desk)
+            try? FileManager.default.removeItem(at: base)
+        }
+        let calendar = FakeCalendar()
+        let store = liveStore(vault, calendar)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: desk)
+        store.accept(try XCTUnwrap(store.d.toConfirm.first { $0.action == "add_event" }))
+        XCTAssertNotNil(store.banner)
+        XCTAssertEqual(calendar.added.count, 0)
+        XCTAssertEqual(store.d.toConfirm.count, 2)
+        XCTAssertNil(store.lastDecided)
+        // A good sync does not wipe the message about an edit that was lost.
+        store.sync()
+        await store.settle()
+        XCTAssertNotNil(store.banner)
+    }
+
+    @MainActor
+    func testAFileWithAMistakeIsNotReplaced() async throws {
+        let (base, vault, _) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let broken = "{\"AB\": {\"parent\": \"Marta\", \"student\": \"Álex\" \"phone\": \"+34 600\"}}"
+        for path in [VaultData.tutoringContactsFile, VaultData.categoriesFile, VaultData.budgetsFile] {
+            try broken.write(to: vault.appendingPathComponent(path), atomically: true, encoding: .utf8)
+        }
+        let store = liveStore(vault)
+        for change in [{ store.updateContact("CD", parent: "Ana") }, { store.setCategory("Coop", .health) }, { store.setBudget(.health, 50) }] {
+            store.banner = nil
+            change()
+            XCTAssertTrue(store.banner?.contains("has a mistake in it") == true)
+        }
+        for path in [VaultData.tutoringContactsFile, VaultData.categoriesFile, VaultData.budgetsFile] {
+            XCTAssertEqual(try String(contentsOf: vault.appendingPathComponent(path), encoding: .utf8), broken, path)
+        }
+        await store.settle()
+    }
+
+    /// A tick made behind a running sync is only in memory: quitting writes and commits it first.
+    @MainActor
+    func testQuittingSavesTheTicksThatWait() async throws {
+        let (base, vault, git) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let store = liveStore(vault)
+        XCTAssertFalse(store.hasUnfinishedWork)
+        let task = try XCTUnwrap(store.data.tasks.first { !$0.done })
+        store.sync()
+        store.toggle(task)
+        XCTAssertTrue(store.hasUnfinishedWork)
+        await store.finishBeforeQuit()
+        let onDisk = Parse.tasks(try String(contentsOf: vault.appendingPathComponent(VaultData.tasksFile), encoding: .utf8), store.cal)
+        XCTAssertTrue(onDisk.first { $0.line == task.line }?.done == true)
+        XCTAssertEqual(try git.run(["status", "--porcelain"]), "")
+    }
+
+    /// Obsidian Git held the vault when the tick was due: the next sync commits it.
+    @MainActor
+    func testATickRefusedOnceIsCommittedLater() async throws {
+        let (base, vault, git) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let store = liveStore(vault)
+        let rebase = vault.appendingPathComponent(".git/rebase-merge")
+        try FileManager.default.createDirectory(at: rebase, withIntermediateDirectories: true)
+        let task = try XCTUnwrap(store.data.tasks.first { !$0.done })
+        store.toggle(task)
+        await store.settle()
+        XCTAssertNotNil(store.banner)
+        XCTAssertTrue(store.hasUnfinishedWork)
+        try FileManager.default.removeItem(at: rebase)
+        store.sync()
+        await store.settle()
+        XCTAssertNil(store.banner)
+        XCTAssertFalse(store.hasUnfinishedWork)
+        XCTAssertEqual(try git.run(["status", "--porcelain"]), "")
+        XCTAssertEqual(try git.run(["rev-parse", "HEAD"]), try git.run(["rev-parse", "origin/main"]))
+    }
+
+    @MainActor
+    func testAnotherVaultStartsClean() throws {
+        let vault = FileManager.default.temporaryDirectory.appendingPathComponent("desk-other-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: vault) }
+        try FileManager.default.copyItem(at: DemoVault.url, to: vault)
+        let store = Store()
+        store.dismiss(try XCTUnwrap(store.d.toConfirm.first))
+        store.open(.row("email-1"), by: nil)
+        store.query = "corvid"
+        let decisions = try Data(contentsOf: vault.appendingPathComponent(VaultData.decisionsFile))
+        store.prefs.vaultPath = vault.path
+        store.prefs.wantsLive = true
+        store.resolveMode()
+        XCTAssertEqual(store.mode, .live)
+        XCTAssertNil(store.selection)
+        XCTAssertFalse(store.inspectorOpen)
+        XCTAssertEqual(store.query, "")
+        // Undo would write about the demo's proposal into this vault.
+        store.reopenLast()
+        XCTAssertEqual(try Data(contentsOf: vault.appendingPathComponent(VaultData.decisionsFile)), decisions)
+    }
+
+    @MainActor
+    func testDemoLeavesTheLiveDaysStartAlone() throws {
+        let prefs = Preferences(defaults: nil)
+        let live = DayStart(day: "2026-11-11", key: "live", groups: [9])
+        prefs.dayStart = live
+        let store = Store(prefs: prefs)
+        XCTAssertEqual(store.mode, .demo)
+        XCTAssertEqual(prefs.dayStart, live)
+        XCTAssertEqual(store.d.studyQuota, 2, "and the demo's own day has a lecture and a sheet")
+    }
+
+    @MainActor
+    func testAnEmptyPathIsNoVault() {
+        let prefs = Preferences(defaults: nil)
+        prefs.wantsLive = true
+        prefs.vaultPath = "  "
+        XCTAssertFalse(prefs.vaultExists)
+        XCTAssertEqual(Store(prefs: prefs).mode, .demo)
+    }
+
+    /// EventKit ends an all-day event a second before midnight; Desk's own files end it at the midnight after.
+    func testAWeekendIsATrip() throws {
+        let cal = DeskCalendar(timeZone: "Europe/Madrid")
+        func date(_ iso: String) throws -> Date { try XCTUnwrap(Parse.stamp(iso, cal)).date }
+        let saturday = try date("2026-11-14T00:00:00+01:00")
+        func trip(_ end: String) throws -> CalEvent {
+            CalEvent(id: "x", calendar: "Trips", title: "Lisbon", start: saturday, end: EventKitCalendar.allDayEnd(try date(end), start: saturday, cal.calendar), allDay: true)
+        }
+        XCTAssertEqual(try trip("2026-11-15T23:59:59+01:00").end, try date("2026-11-16T00:00:00+01:00"))
+        XCTAssertEqual(try trip("2026-11-16T00:00:00+01:00").end, try date("2026-11-16T00:00:00+01:00"))
+        XCTAssertTrue(EventKitCalendar.isLong(try trip("2026-11-15T23:59:59+01:00"), cal.calendar))
+        XCTAssertFalse(EventKitCalendar.isLong(try trip("2026-11-14T23:59:59+01:00"), cal.calendar))
+        // Four days away are counted as four, with the last one in.
+        var data = VaultData()
+        data.cal = cal
+        data.trips = [CalEvent(id: "x", calendar: "Trips", title: "LISBON", start: saturday, end: try trip("2026-11-17T23:59:59+01:00").end, allDay: true)]
+        XCTAssertEqual(Derived(data: data, now: try date("2026-12-01T09:00:00+01:00")).trips.first?.days, 4)
+    }
+}
+
+/// A copy of the demo vault in a throwaway git repo with a local "remote": never the real vault.
+private func liveVault() throws -> (base: URL, vault: URL, git: Git) {
+    let fm = FileManager.default
+    let base = fm.temporaryDirectory.appendingPathComponent("desk-test-\(UUID().uuidString)")
+    let remote = base.appendingPathComponent("remote.git")
+    let vault = base.appendingPathComponent("vault")
+    try fm.createDirectory(at: remote, withIntermediateDirectories: true)
+    try Git(root: remote).run(["init", "--bare", "--initial-branch=main"])
+    try fm.copyItem(at: DemoVault.url, to: vault)
+    let git = Git(root: vault)
+    try git.run(["init", "--initial-branch=main"])
+    for (key, value) in [("user.name", "Desk Test"), ("user.email", "desk@example.invalid"), ("commit.gpgsign", "false")] {
+        try git.run(["config", key, value])
+    }
+    try "tutoring/\n".write(to: vault.appendingPathComponent(".gitignore"), atomically: true, encoding: .utf8)
+    try git.run(["add", "-A"])
+    try git.run(["commit", "-m", "Seed"])
+    try git.run(["remote", "add", "origin", remote.path])
+    try git.run(["push", "-u", "origin", "main"])
+    return (base, vault, git)
 }
 
 @MainActor
@@ -514,11 +729,13 @@ final class FakeCalendar: CalendarSource {
     struct Added { let title: String; let start: Date; let end: Date; let allDay: Bool }
     var added: [Added] = []
     func requestAccess() async -> Bool { true }
-    func events(from start: Date, to end: Date) -> [CalEvent] {
+    func events(from start: Date, to end: Date) async -> [CalEvent] {
         added.map { CalEvent(id: $0.title, calendar: "Desk", title: $0.title, start: $0.start, end: $0.end, allDay: $0.allDay) }
     }
-    func trips(from start: Date, to end: Date) -> [CalEvent] { [] }
-    func add(title: String, start: Date, end: Date, allDay: Bool) throws {
+    func trips(from start: Date, to end: Date) async -> [CalEvent] { [] }
+    func add(title: String, start: Date, end: Date, allDay: Bool) throws -> String? {
         added.append(Added(title: title, start: start, end: end, allDay: allDay))
+        return title
     }
+    func remove(_ id: String) throws { added.removeAll { $0.title == id } }
 }

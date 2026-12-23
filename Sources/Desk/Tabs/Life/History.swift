@@ -40,7 +40,7 @@ struct EarningsBars: View {
     var body: some View {
         let d = store.d
         let bars = d.historyBars
-        MonthBars(caption: "€ per month · \(d.money(bars.map(\.amount).reduce(0, +))) in all",
+        MonthBars(caption: "Earned per month · \(d.money(bars.map(\.amount).reduce(0, +))) in all",
                   bars: bars.map { .init(key: $0.key, amount: $0.amount, detail: Derived.plural($0.lessons, "lesson")) })
     }
 }

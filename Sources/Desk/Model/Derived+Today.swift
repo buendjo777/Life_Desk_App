@@ -46,9 +46,11 @@ extension Derived {
     }
 
     var stripBlocks: [StripBlock] {
-        events(on: today).filter { !$0.allDay }.compactMap { event in
-            let start = Self.stripFraction(cal.hours(event.start))
-            let end = Self.stripFraction(cal.hours(event.end))
+        let tomorrow = cal.add(days: 1, to: today)
+        return events(on: today).filter { !$0.allDay }.compactMap { event in
+            // An event may begin yesterday or end tomorrow: only today's part is drawn.
+            let start = event.start <= today ? 0 : Self.stripFraction(cal.hours(event.start))
+            let end = event.end >= tomorrow ? 1 : Self.stripFraction(cal.hours(event.end))
             guard end > start else { return nil }
             return StripBlock(id: event.id, start: start, end: end, past: event.end <= now)
         }
@@ -130,7 +132,16 @@ extension Derived {
         let first = cal.weekStart(monthStart)
         let deadlineDays = Set(deadlines.map { cal.startOfDay($0.date) })
         let proposalDays = Set(toConfirm.compactMap { $0.event.map { cal.startOfDay($0.start.date) } })
-        let eventDays = Set(data.events.filter { !isTutoring($0) }.map { cal.startOfDay($0.start) })
+        let last = cal.add(days: 42, to: first)
+        var eventDays = Set<Date>()
+        for event in data.events where !isTutoring(event) && event.start < last && event.end >= first {
+            // Every day it touches, not only the first.
+            var day = cal.startOfDay(max(event.start, first))
+            repeat {
+                eventDays.insert(day)
+                day = cal.add(days: 1, to: day)
+            } while day < min(event.end, last)
+        }
         return (0..<6).map { week in
             let days = (0..<7).map { offset -> DayCell in
                 let date = cal.add(days: week * 7 + offset, to: first)
@@ -180,40 +191,58 @@ extension Derived {
         var id: String { rawValue }
     }
 
+    /// For searching: "José", "jose" and "JOSE" are the same.
+    static func folded(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+
     struct SearchHit: Identifiable {
         let id: String
         let title: String
         let subtitle: String
-        let scope: SearchScope
+        /// "Task", "Email"… on the row's chip.
+        let kind: String
         let tab: Tab
         let item: DeskItem
     }
 
     func search(_ query: String, scope: SearchScope) -> [SearchHit] {
-        let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
+        let needle = Self.folded(query.trimmingCharacters(in: .whitespaces))
         guard !needle.isEmpty else { return [] }
         func matches(_ fields: String?...) -> Bool {
-            fields.contains { $0?.lowercased().contains(needle) == true }
+            fields.contains { $0.map(Self.folded)?.contains(needle) == true }
         }
         var hits: [SearchHit] = []
         if scope == .all || scope == .tasks {
             hits += data.tasks.filter { matches($0.title, $0.section) }.map {
-                SearchHit(id: "task-\($0.line)", title: $0.title, subtitle: $0.section, scope: .tasks, tab: .today, item: .task($0.line))
+                SearchHit(id: "task-\($0.line)", title: $0.title, subtitle: $0.section, kind: "Task", tab: .today, item: .task($0.line))
             }
         }
         if scope == .all || scope == .emails {
             hits += emails.filter { matches($0.title, $0.subject, $0.detail) }.map {
-                SearchHit(id: $0.id, title: $0.title, subtitle: $0.subject ?? "", scope: .emails, tab: .today, item: .row($0.id))
+                SearchHit(id: $0.id, title: $0.title, subtitle: $0.subject ?? "", kind: "Email", tab: .today, item: .row($0.id))
             }
         }
         if scope == .all || scope == .projects {
             hits += data.projects.filter { matches($0.title, $0.next) }.map {
-                SearchHit(id: $0.path, title: $0.title, subtitle: $0.next, scope: .projects, tab: .projects, item: .project($0.path))
+                SearchHit(id: $0.path, title: $0.title, subtitle: $0.next, kind: "Project", tab: .projects, item: .project($0.path))
+            }
+        }
+        if scope == .all {
+            hits += data.unis.filter { matches($0.title) }.map {
+                SearchHit(id: $0.path, title: $0.title, subtitle: "", kind: "Programme", tab: .uni, item: .uni($0.path))
+            }
+            hits += (data.targets ?? []).filter { matches($0.company, $0.role, $0.city) }.map {
+                SearchHit(id: "target-\($0.id)", title: $0.company, subtitle: $0.role ?? "", kind: "Internship", tab: .internships, item: .target($0.id))
             }
         }
         if scope == .all || scope == .people {
             hits += (data.people ?? []).filter { matches($0.name, $0.programme, $0.role) }.map {
-                SearchHit(id: "person-\($0.id)", title: $0.name, subtitle: $0.programme ?? "", scope: .people, tab: .uni, item: .person($0.id))
+                SearchHit(id: "person-\($0.id)", title: $0.name, subtitle: $0.programme ?? "", kind: "Contact", tab: .uni, item: .person($0.id))
+            }
+            // Tutoring shows initials only, so a student is found by name and listed by initials.
+            hits += data.tutoring.students.filter { matches($0.initials, studentName($0.initials), $0.subject) }.map {
+                SearchHit(id: "student-\($0.initials)", title: $0.initials, subtitle: $0.subject, kind: "Student", tab: .tutoring, item: .student($0.initials))
             }
         }
         return hits

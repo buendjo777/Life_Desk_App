@@ -104,7 +104,8 @@ struct Inspector: View {
             }
         case .student(let initials):
             if let student = store.d.student(initials) {
-                StudentInspector(student: student)
+                // A field per student: what was typed for one must never be saved to another.
+                StudentInspector(student: student).id(item)
             } else {
                 EmptyState(line: "This student is not in tutoring/students.md.")
             }
@@ -163,9 +164,15 @@ struct EditableField: View {
                     .textFieldStyle(.roundedBorder)
                     .focused($focused)
                     .onSubmit(commit)
-                    .onChange(of: focused) { if !focused { commit() } }
+                    .onChange(of: focused) {
+                        guard !focused else { return }
+                        commit()
+                        store.returnKeys()
+                    }
                     .onAppear { text = value }
                     .onChange(of: value) { text = value }
+                    // Another row was opened, or the panel closed, with the cursor still in here.
+                    .onDisappear(perform: commit)
             }
         }
     }

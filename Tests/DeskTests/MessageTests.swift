@@ -105,4 +105,18 @@ final class MessageTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(store.d.tutoringMessage(for: first, reminder: false)).hasPrefix("Hola Marta"))
         XCTAssertTrue(FileManager.default.fileExists(atPath: vault.appendingPathComponent("tutoring/messages/EM.md").path))
     }
+
+    func testAMethodAndAMonthAreRecognisedInAnyCase() {
+        var v = values
+        v.method = "Bizum"
+        // One family's way of paying never becomes part of everybody's message.
+        let method = learn({ $0 += "\n\nYou can send me a bizum whenever you like." }, v)
+        XCTAssertFalse(method.template.lowercased().contains("bizum"))
+        let month = learn({ $0 += "\n\nNoviembre has gone well." }, v)
+        XCTAssertFalse(month.template.contains("Noviembre"))
+        // A month Desk has no figure for belongs to this message only.
+        for word in ["Dezember", "décembre", "Diciembre"] {
+            XCTAssertFalse(learn({ $0 += "\n\nSee you in \(word)." }, v).template.contains(word), word)
+        }
+    }
 }

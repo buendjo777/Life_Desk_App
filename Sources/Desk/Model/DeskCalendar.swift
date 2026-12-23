@@ -58,9 +58,10 @@ struct DeskCalendar {
     func day(_ date: Date) -> Int { calendar.component(.day, from: date) }
     func hour(_ date: Date) -> Int { calendar.component(.hour, from: date) }
 
-    /// Hours since local midnight, as a fraction (08:30 → 8.5).
+    /// The clock time as hours (08:30 → 8.5), also on the two days a year when the clocks change.
     func hours(_ date: Date) -> Double {
-        date.timeIntervalSince(startOfDay(date)) / 3600
+        let time = calendar.dateComponents([.hour, .minute, .second], from: date)
+        return Double(time.hour ?? 0) + Double(time.minute ?? 0) / 60 + Double(time.second ?? 0) / 3600
     }
 
     /// A day (in the display zone, so it is that day wherever the Mac is) or, with `zone`, a wall-clock time there.

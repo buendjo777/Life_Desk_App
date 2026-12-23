@@ -17,7 +17,8 @@ enum Appearance: String, CaseIterable, Identifiable, Codable {
 struct DayStart: Codable, Equatable {
     var day: String
     var key: String
-    var open: Int
+    /// Open items in each group of the list (or the open papers, as one group).
+    var groups: [Int]
 }
 
 /// A tab's saved layout: section order and the hidden ones.
@@ -80,6 +81,8 @@ final class Preferences {
     }
 
     var vaultExists: Bool {
+        // An empty path would otherwise mean the folder Desk was started from.
+        guard !vaultPath.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
         var isDirectory: ObjCBool = false
         return FileManager.default.fileExists(atPath: vaultURL.path, isDirectory: &isDirectory) && isDirectory.boolValue
     }

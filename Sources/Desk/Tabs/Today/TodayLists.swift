@@ -39,7 +39,7 @@ struct TodayList: View {
             FocusRow(row: row)
         }
         if d.focus.count > limit(d.focus.count) {
-            MoreLine(phrases: [.init(text: "+ "), .init(text: String(d.focus.count - limit(d.focus.count)), strong: true), .init(text: " more focus items")]) { expanded = true }
+            MoreLine(phrases: [.init(text: "+ "), .init(text: String(d.focus.count - limit(d.focus.count)), strong: true), .init(text: d.focus.count - limit(d.focus.count) == 1 ? " more focus item" : " more focus items")]) { expanded = true }
         } else if !d.dueList.isEmpty || !d.leftovers.isEmpty {
             MoreLine(phrases: [
                 .init(text: "+ "), .init(text: String(d.dueList.count), strong: true), .init(text: " more due today · "),
@@ -69,7 +69,7 @@ struct FocusRow: View {
     var body: some View {
         let d = store.d
         let done = d.isDone(row)
-        let deadline = d.deadlines.first { !$0.isExam && row.title.localizedCaseInsensitiveContains($0.short) }
+        let deadline = d.deadline(for: row)
         let leading: RowLeading =
             done ? .tick(done: true, toggle: { store.toggleFocus(row) })
             : row.gmailThread != nil ? .symbol("envelope", .info)

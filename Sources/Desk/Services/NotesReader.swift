@@ -25,38 +25,23 @@ enum NotesReader {
     /// and allowing more words after it, like "Clases 2026") is read; with `title`, only that title.
     /// Notes in Recently Deleted are skipped.
     static func fetch(title: String? = nil) throws -> Fetched {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        process.arguments = ["-l", "JavaScript", "-e", script] + (title.map { [$0] } ?? [])
-        let output = Pipe()
-        let errors = Pipe()
-        process.standardOutput = output
-        process.standardError = errors
-        process.standardInput = FileHandle.nullDevice
-        do {
-            try process.run()
-        } catch {
+        guard let result = try? Command.run("/usr/bin/osascript", ["-l", "JavaScript", "-e", script] + (title.map { [$0] } ?? []), timeout: timeout) else {
             throw Failure(message: "osascript could not start.")
         }
-        let watchdog = DispatchWorkItem { if process.isRunning { process.terminate() } }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: watchdog)
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        let stderr = String(data: errors.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-        process.waitUntilExit()
-        watchdog.cancel()
-        guard process.terminationStatus == 0 else {
+        guard result.status == 0 else {
             // Only the error number is kept: osascript's message is not shown, in case it quotes a note.
-            let code = stderr.firstMatch(of: /\((-?\d+)\)/).map { String($0.1) } ?? ""
+            let stderr = String(data: result.err, encoding: .utf8) ?? ""
+            let code = result.timedOut ? "-1712" : stderr.firstMatch(of: /\((-?\d+)\)/).map { String($0.1) } ?? ""
             switch code {
             case "-1743":
                 throw Failure(message: "macOS did not let Desk control Notes. Allow it in System Settings → Privacy & Security → Automation → Desk → Notes, then run the import again.")
             case "-1712":
                 throw Failure(message: "Notes did not answer in time (the permission prompt may still be open).")
             default:
-                throw Failure(message: "Reading Notes failed (osascript exit \(process.terminationStatus)\(code.isEmpty ? "" : ", error \(code)")).")
+                throw Failure(message: "Reading Notes failed (osascript exit \(result.status)\(code.isEmpty ? "" : ", error \(code)")).")
             }
         }
-        guard let payload = try? JSONDecoder().decode(Payload.self, from: data) else {
+        guard let payload = try? JSONDecoder().decode(Payload.self, from: result.out) else {
             throw Failure(message: "Notes returned data Desk could not read.")
         }
         if payload.error == "no-note" {

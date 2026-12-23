@@ -512,4 +512,202 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(d.lastRun.map(Derived.runDuration), "4 min 07 s")
         XCTAssertEqual(d.failureLog.count, 2)
     }
+
+    // MARK: Days that are not one simple block
+
+    private func event(_ id: String, _ start: String, _ end: String, allDay: Bool = false, calendar: String = "Personal") throws -> CalEvent {
+        CalEvent(id: id, calendar: calendar, title: id, start: try XCTUnwrap(Parse.stamp(start, cal)).date,
+                 end: try XCTUnwrap(Parse.stamp(end, cal)).date, allDay: allDay)
+    }
+
+    func testAnEventIsOnEveryDayItTouches() throws {
+        var data = data
+        data.events = []
+        let empty = Derived(data: data, now: demoNow)
+        data.events = [try event("Night train", "2026-11-10T22:00:00+01:00", "2026-11-11T07:30:00+01:00"),
+                       try event("Call", "2026-11-11T09:00:00+01:00", "2026-11-11T09:30:00+01:00"),
+                       try event("Fair", "2026-11-10T00:00:00+01:00", "2026-11-13T00:00:00+01:00", allDay: true),
+                       try event("Hike", "2026-11-19T00:00:00+01:00", "2026-11-22T00:00:00+01:00", allDay: true)]
+        let d = Derived(data: data, now: demoNow)
+        let events = d.events(on: d.today)
+        XCTAssertEqual(events.map(\.id), ["Fair", "Night train", "Call"], "all-day events lead")
+        XCTAssertEqual(events.map { d.startText($0, on: d.today) }, ["All day", "00:00", "09:00"])
+        XCTAssertEqual(d.events(on: cal.add(days: 1, to: d.today)).map(\.id), ["Fair"])
+        XCTAssertEqual(d.events(on: cal.add(days: 2, to: d.today)).map(\.id), [], "it ends at the midnight after its last day")
+        // At 08:12 the now line stands before the call: the train has arrived, and an all-day event is not a time.
+        XCTAssertEqual(d.nowIndex(in: events), 2)
+        XCTAssertEqual(d.stripBlocks.first { $0.id == "Night train" }?.start, 0, "today's part of the train starts at the left edge")
+        func dots(_ d: Derived) -> [Int] { d.monthGrid(for: d.today).flatMap(\.days).filter { $0.inMonth && $0.dot != nil }.map(\.day) }
+        XCTAssertEqual(Set(dots(d)).subtracting(dots(empty)).intersection([18, 19, 20, 21, 22]), [19, 20, 21])
+    }
+
+    func testTheClockReadsRightWhenItChanges() throws {
+        // The clocks went forward at 02:00 on 29 March 2026 and back at 03:00 on 25 October.
+        XCTAssertEqual(cal.hours(try XCTUnwrap(Parse.stamp("2026-03-29T08:30:00+02:00", cal)).date), 8.5)
+        XCTAssertEqual(cal.hours(try XCTUnwrap(Parse.stamp("2026-10-25T08:30:00+01:00", cal)).date), 8.5)
+    }
+
+    func testADeadlineIsNamedByAWholeWord() throws {
+        var data = data
+        let deadline = SnapshotRow(id: "deadline-eth", section: .deadline, title: "ETH Biomedical Engineering", when: Stamp(date: cal.add(days: 20, to: demoNow), hasTime: false))
+        func focus(_ title: String) -> SnapshotRow { SnapshotRow(id: "f", section: .today, title: title) }
+        data.rows = [deadline]
+        let d = Derived(data: data, now: demoNow)
+        XCTAssertEqual(d.deadline(for: focus("Ask for the ETH reference letters"))?.id, "deadline-eth")
+        XCTAssertNil(d.deadline(for: focus("Send something to Marta")), "\"something\" holds the letters e, t, h")
+    }
+
+    func testSearchFindsEveryKindWithoutItsAccents() {
+        func hits(_ query: String) -> [String] { d.search(query, scope: .all).map { "\($0.kind) \($0.title)" } }
+        XCTAssertTrue(hits("alpine").contains { $0.hasPrefix("Programme ") })
+        XCTAssertTrue(hits("CORVID").contains("Internship Corvid MedTech"))
+        // Álex is found by name and listed by initials, like everywhere in Tutoring.
+        XCTAssertTrue(hits("alex").contains("Student AB"))
+        XCTAssertFalse(hits("alex").contains { $0.contains("Álex") })
+        XCTAssertEqual(d.search("alex", scope: .tasks).filter { $0.kind == "Student" }.count, 0)
+    }
+
+    @MainActor
+    func testSearchKeepsToTheTabsThatAreShown() {
+        let store = Store()
+        store.query = "corvid"
+        XCTAssertTrue(store.hits.contains { $0.tab == .internships })
+        store.setTab(.internships, shown: false)
+        XCTAssertFalse(store.hits.contains { $0.tab == .internships })
+        XCTAssertFalse(store.hits.isEmpty, "its email is still there")
+        let first = store.hits[0]
+        store.go(to: first)
+        XCTAssertEqual(store.tab, first.tab)
+        XCTAssertEqual(store.selection, first.item)
+        XCTAssertEqual(store.query, "")
+    }
+
+    func testSummariesCountWhatTheySay() throws {
+        // Applied and interviewing openings are not "to apply to".
+        let open = d.applyNow.filter { $0.status == .open && !d.lapsed($0) }.count
+        XCTAssertLessThan(open, d.applyNow.count)
+        XCTAssertEqual(d.internshipsSummary.first?.text, "\(open) openings to apply to")
+        var one = data
+        let ideas = one.projects.filter { $0.status == .idea }
+        one.projects.removeAll { project in ideas.dropFirst().contains { $0.path == project.path } }
+        XCTAssertTrue(Derived(data: one, now: demoNow).projectsSummary.map(\.text).joined().contains("1 idea"))
+        XCTAssertFalse(Derived(data: one, now: demoNow).projectsSummary.map(\.text).joined().contains("1 ideas"))
+    }
+
+    // MARK: Studying, the days that went wrong
+
+    func testAnExamWithNoHourLastsAllDay() throws {
+        var data = data
+        data.study?.date = Parse.day("2027-01-15", cal)
+        func day(_ iso: String) throws -> Derived { Derived(data: data, now: try XCTUnwrap(Parse.stamp(iso, cal)).date) }
+        XCTAssertFalse(try day("2027-01-15T09:00:00+01:00").examDone)
+        XCTAssertTrue(try day("2027-01-16T00:00:00+01:00").examDone)
+        let date = try XCTUnwrap(data.study?.date)
+        XCTAssertEqual(d.examText(date), "Friday 15 January", "no 00:00")
+        XCTAssertEqual(d.examText(try XCTUnwrap(d.examDate)), "Friday 27 November, 10:30")
+    }
+
+    func testEveryGroupKeepsItsShareAsTheDayGoesOn() throws {
+        // 2 lectures and 3 sheets in 5 days: one of each today, from the first minute.
+        let start = d.paceNow
+        XCTAssertEqual(start.groups, [2, 3])
+        func after(_ ticks: [(group: Int, item: Int)]) throws -> (Derived, StudyList) {
+            var data = data
+            for tick in ticks { data.study?.lists[0].groups[tick.group].items[tick.item].done = true }
+            return (Derived(data: data, now: demoNow, dayStart: start), try XCTUnwrap(data.study?.lists.first))
+        }
+        var (now, list) = try after([])
+        XCTAssertEqual(now.todaysShare(list).map(\.title), ["Lecture 6 · Beam deflection · 110 min", "Sheet 2 · Torsion of shafts"])
+        XCTAssertEqual([now.studyQuota, now.studyDoneToday], [2, 0])
+        (now, list) = try after([(1, 1)])
+        XCTAssertEqual(now.todaysShare(list).map(\.title), ["Lecture 6 · Beam deflection · 110 min"])
+        XCTAssertEqual([now.studyQuota, now.studyDoneToday], [2, 1])
+        // A second sheet is a bonus; the lecture is still to do.
+        (now, list) = try after([(1, 1), (1, 2)])
+        XCTAssertEqual(now.todaysShare(list).map(\.title), ["Lecture 6 · Beam deflection · 110 min"])
+        XCTAssertEqual([now.studyQuota, now.studyDoneToday], [2, 1])
+    }
+
+    private func study(_ front: String, _ body: String, at iso: String) throws -> Derived {
+        var data = data
+        data.study = try XCTUnwrap(Parse.study("---\nexam: Test\ndate: 2026-11-27T10:30:00+01:00\n\(front)---\n\(body)", cal))
+        return Derived(data: data, now: try XCTUnwrap(Parse.stamp(iso, cal)).date)
+    }
+
+    func testTheTargetIsNeverBlank() throws {
+        // The papers sit in a list that has no due day.
+        let body = "## To do\n### Sheets\n- [ ] Sheet 1\n### Past papers\n- [ ] Paper A\n"
+        let open = try XCTUnwrap(study("", body, at: "2026-11-11T09:00:00+01:00").studyTarget)
+        XCTAssertEqual(open.headline, "2 to go")
+        XCTAssertEqual(open.checks.map(\.title), ["Sheet 1", "Paper A"])
+        let done = try XCTUnwrap(study("", body.replacingOccurrences(of: "[ ]", with: "[x]"), at: "2026-11-11T09:00:00+01:00").studyTarget)
+        XCTAssertEqual(done.headline, "All done")
+        // Papers with no plan: nothing is "on plan".
+        let papers = "## Past papers\n- [ ] Paper A\n- [ ] Paper B\n"
+        let unplanned = try XCTUnwrap(study("", papers, at: "2026-11-11T09:00:00+01:00").studyTarget)
+        XCTAssertEqual(unplanned.headline, "2 papers to go")
+        XCTAssertFalse(unplanned.detail.contains("0 a day"))
+        // Past the plan's last day, with papers still open: no "today's 0".
+        let late = try XCTUnwrap(study("plan_per_day: 2\nplan_start: 2026-11-09\n", papers, at: "2026-11-13T09:00:00+01:00").studyTarget)
+        XCTAssertEqual(late.headline, "2 papers late")
+        XCTAssertFalse(late.detail.contains("today's 0"))
+    }
+
+    func testOverdueCountsEveryLateList() throws {
+        let body = "## First — due 2026-11-08\n- [ ] a\n- [ ] b\n- [ ] c\n## Second — due 2026-11-09\n- [ ] d\n- [ ] e\n- [ ] f\n- [ ] g\n"
+        XCTAssertEqual(try study("", body, at: "2026-11-11T09:00:00+01:00").studyTarget?.headline, "7 overdue")
+    }
+
+    // MARK: Money, compared fairly
+
+    private func spent(_ rows: [(String, Double, String)]) -> Derived {
+        var data = VaultData()
+        data.cal = cal
+        data.finance.transactions = rows.map { Transaction(id: $0.0 + $0.2, date: $0.0, amount: -$0.1, currency: "EUR", name: $0.2, kind: "CARD_PAYMENT", orig: nil) }
+        data.finance.categories = ["Shop": .groceries, "Airline": .travel]
+        data.finance.categorise()
+        return Derived(data: data, now: demoNow)
+    }
+
+    func testTwelveMonthsAreComparedWithTheMonthsTheBankKnows() throws {
+        // A steady 100 € a month since July, and this month on pace: nothing has changed, whatever the period.
+        let steady = ["2026-07", "2026-08", "2026-09", "2026-10"].flatMap { [("\($0)-04", 45.0, "Shop"), ("\($0)-19", 55.0, "Shop")] }
+        let d = spent(steady + [("2026-11-03", 37, "Shop"), ("2026-11-04", 300, "Airline")])
+        for period in Derived.SpendPeriod.allCases {
+            let shop = try XCTUnwrap(d.categorySpend(period).first { $0.category == .groceries })
+            XCTAssertEqual(try XCTUnwrap(d.change(shop, period)), 0, accuracy: 0.05, period.rawValue)
+        }
+        // A first flight has no usual to be compared with.
+        let flight = try XCTUnwrap(d.categorySpend(.thisMonth).first { $0.category == .travel })
+        XCTAssertNil(d.change(flight, .thisMonth))
+    }
+
+    func testACancelledChargeIsNotAFixedCost() throws {
+        let months = ["2026-06", "2026-07", "2026-08", "2026-09"]
+        let d = spent(months.map { ("\($0)-05", 12, "Old Stream") } + (months + ["2026-10", "2026-11"]).map { ("\($0)-02", 30, "Phone") })
+        XCTAssertEqual(d.fixedCosts.map(\.name), ["Phone"])
+        // Old bank data: still a fixed cost, and its next day is not in the past.
+        let stale = spent((months.map { ("\($0)-02", 30, "Phone") }))
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(stale.fixedCosts.first?.next), stale.today)
+    }
+
+    func testDaysAgoInWords() {
+        XCTAssertEqual([0, 1, 9].map { d.ago(cal.add(days: -$0, to: d.today)) }, ["today", "yesterday", "9 days ago"])
+    }
+
+    func testLessonsFromTheCalendarAreRounded() throws {
+        var data = data
+        data.tutoring.lessons = []
+        data.tutoring.students = [Student(initials: "AB", level: "", subject: "", rate: 35, paysBy: "Bizum")]
+        data.events = [try event("AB", "2026-11-10T16:00:00+01:00", "2026-11-10T17:40:00+01:00", calendar: data.settings.tutoringCalendar)]
+        let month = try XCTUnwrap(Derived(data: data, now: demoNow).thisMonth.first)
+        XCTAssertEqual(month.hours, 1.67)
+        XCTAssertEqual(month.amount, 58.33)
+    }
+
+    func testAMessageInAnotherLanguageStillLearnsTheMonth() {
+        let payment = Payment(month: "2026-10", initials: "AB", lessons: 4, hours: 4, amount: 100, sent: nil, paid: nil)
+        let learned = d.learned(from: "Hallo! Hier die Zusammenfassung für Oktober.", payment: payment, reminder: false).learned
+        XCTAssertFalse(learned.template.contains("Oktober"))
+    }
 }

@@ -16,10 +16,18 @@ struct SearchBar: View {
                 .background(t.tint(.neutral), in: Circle())
                 .accessibilityHidden(true)
             field
-            Text(verbatim: "In:").style(\.small, \.inkMuted)
-            ForEach(Derived.SearchScope.allCases) { scope in
-                scopeChip(scope)
+            // In a narrow window the scopes fold into a menu, so the field keeps its room.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: t.sp10) {
+                    Text(verbatim: "In:").style(\.small, \.inkMuted)
+                    ForEach(Derived.SearchScope.allCases) { scope in
+                        scopeChip(scope)
+                    }
+                }
+                .fixedSize()
+                scopeMenu
             }
+            .layoutPriority(1)
             Text(verbatim: "⌘F")
                 .style(\.small, \.inkMuted)
                 .padding(.horizontal, t.sp6)
@@ -33,6 +41,7 @@ struct SearchBar: View {
         .background(t.raised, in: Capsule())
         .overlay(Capsule().strokeBorder(t.line, lineWidth: t.hairline))
         .onChange(of: store.searchFocus) { focused = true }
+        .onChange(of: focused) { if !focused { store.returnKeys() } }
     }
 
     @ViewBuilder private var field: some View {
@@ -47,12 +56,28 @@ struct SearchBar: View {
                 .font(t.body.font)
                 .foregroundStyle(t.ink)
                 .focused($focused)
+                .frame(minWidth: t.searchField)
+                .onSubmit {
+                    // Return opens the first result.
+                    guard let first = store.hits.first else { return }
+                    store.go(to: first)
+                    focused = false
+                }
                 .onExitCommand {
                     store.query = ""
                     focused = false
                 }
                 .accessibilityLabel("Search")
         }
+    }
+
+    private var scopeMenu: some View {
+        @Bindable var store = store
+        return Picker("Search in", selection: $store.searchScope) {
+            ForEach(Derived.SearchScope.allCases) { Text(verbatim: $0.rawValue).tag($0) }
+        }
+        .labelsHidden()
+        .fixedSize()
     }
 
     private func scopeChip(_ scope: Derived.SearchScope) -> some View {
@@ -80,24 +105,22 @@ struct SearchResults: View {
     @Environment(\.theme) private var t
 
     var body: some View {
-        let hits = store.d.search(store.query, scope: store.searchScope)
+        let hits = store.hits
         VStack(alignment: .leading, spacing: t.sp6) {
             if hits.isEmpty {
                 Text(verbatim: "Nothing matches “\(store.query)”.").style(\.body, \.inkMuted).padding(t.sp8)
             }
             ForEach(hits.prefix(t.listRows + t.listRows)) { hit in
                 Button {
-                    store.query = ""
-                    store.tab = hit.tab
-                    store.open(hit.item)
+                    store.go(to: hit)
                 } label: {
                     HStack(spacing: t.sp10) {
                         VStack(alignment: .leading, spacing: t.sp2) {
                             Text(verbatim: hit.title).style(\.rowTitle, \.ink).lineLimit(1)
-                            Text(verbatim: hit.subtitle).style(\.small, \.inkMuted).lineLimit(1)
+                            if !hit.subtitle.isEmpty { Text(verbatim: hit.subtitle).style(\.small, \.inkMuted).lineLimit(1) }
                         }
                         Spacer()
-                        Chip(text: hit.scope.rawValue)
+                        Chip(text: hit.kind)
                     }
                     .padding(.horizontal, t.sp12)
                     .padding(.vertical, t.sp8)
@@ -155,7 +178,7 @@ struct RailTop: View {
             StatusChip()
             Spacer(minLength: 0)
             IconButton(symbol: "arrow.triangle.2.circlepath", label: "Sync now",
-                       progress: store.syncing ? .busy : synced ? .done : .idle) { store.sync(byHand: true) }
+                       progress: store.syncing ? .busy : synced ? .done : .idle) { store.syncNow() }
             runNow
             IconButton(symbol: "slider.horizontal.3", label: "Customise") { store.showCustomise.toggle() }
         }
@@ -191,13 +214,13 @@ struct BannerView: View {
             Image(systemName: "exclamationmark.triangle.fill").font(.system(size: t.symbol))
             Text(verbatim: message).style(\.smallStrong).lineLimit(2)
             Spacer()
-            Button("Retry") { store.sync(byHand: true) }.buttonStyle(.deskSecondary)
+            if store.bannerKind != .edit { Button("Retry") { store.syncNow() }.buttonStyle(.deskSecondary) }
             Button("Dismiss") { store.banner = nil }.buttonStyle(.deskSecondary)
         }
         .foregroundStyle(t.panelText)
         .padding(.horizontal, t.sp16)
         .padding(.vertical, t.sp10)
-        .background(t.alert, in: RoundedRectangle(cornerRadius: t.radiusRow))
+        .background(t.alertFill, in: RoundedRectangle(cornerRadius: t.radiusRow))
         .environment(\.theme, Theme(scheme: .dark, density: t.density))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: "Problem: \(message)"))
