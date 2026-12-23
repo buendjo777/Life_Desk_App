@@ -52,7 +52,8 @@ A small map jumps between them, and a two-minute tour shows the main points.
 | 22 | Better daylight: brighter bedroom, calmer sun in the study, leather that looks like leather. | The bedroom was brown at noon and the study's window was burnt out. | Each stop seen by day and by night. |
 | 23 | If the browser takes the graphics back, the chapter opens again where it was. A slow chapter offers the plain page. | Without this the screen would stay black. | The graphics were taken away on purpose, four times in a row. |
 | 24 | Things that move keep smooth edges, and each chapter starts with the sharpness the last one could hold. | The very first second of the opening looked jagged. | The same moment photographed before and after. |
-| 25 | A long look for flaws in every chapter. | To judge it as a stranger would. | Fixed: hidden hospital sign, faint menu, labels over the device, a covered word on a screen, striped sound waves, an odd slider in Safari, old map pictures, furniture files that held the same picture twice. |
+| 25 | A long look for flaws in every chapter. | To judge it as a stranger would. | Fixed: hidden hospital sign, faint menu, labels over the device, a covered word on a screen, striped sound waves, an odd slider in Safari, old map pictures, furniture files that held the same picture twice, medals behind the panel, a blurred label, weak contrast on a phone held sideways. |
+| 26 | Every moving thing remembers where it was a moment ago, down to each spark in the network. | While the opening device came apart, its rims still showed small steps, and that is the first thing people see. | The same movement photographed before and after, at twice the size, in Chrome and in Safari's engine. It costs no speed. |
 
 ## How a picture is made
 1. **Shapes** come from code (`Shape` in `engine.js`) or from a scan packed by `scripts/pack.py`.
@@ -61,7 +62,7 @@ A small map jumps between them, and a two-minute tour shows the main points.
 4. **Bounced light** is read from a grid of about 40,000 points per room, by day and by night. `scripts/bake.mjs` follows 400 rays from each point, five bounces deep.
 5. **Reflections** come from a picture of the room in six directions, lined up with its walls.
 6. **The camera** adds focus, glow, beams of light and a colour grade.
-7. **Each picture joins the ones before it**, so detail adds up over a fraction of a second.
+7. **Each picture joins the ones before it**, so detail adds up over a fraction of a second. Things that move are followed, so they stay sharp too.
 8. A slower computer gets fewer pixels, not fewer frames.
 
 ## Files
