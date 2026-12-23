@@ -37,7 +37,7 @@ window.House = (world, items, { name, lo, hi, wall, floor, ceil = "#efede8", hol
   if (PACK["light-" + name]) { const L = PACK["light-" + name]; vol = world.volume(L.night, L.day); }
   /* Called every frame: moves the light from day to night and keeps the reflections up to date. d: 1 day, 0 night. */
   function light(d, base) {
-    const k = d > 0.5 ? "day" : "night"; dome.map = out[k]; dome.hide = !out[k]; dome.bump = skies[k].turn || 0; dome.tint = [1 - (skies[k].up || 0), 1, 1]; dome.glow = skies[k].glow * Math.min(1, Math.abs(2 * d - 1) * 1.4);
+    const k = d > 0.5 ? "day" : "night"; dome.map = out[k]; dome.hide = !out[k]; dome.bump = skies[k].turn || 0; dome.tint = [1 - (skies[k].up || 0), k === "night" ? 0 : 1, 1]; dome.glow = skies[k].glow * Math.min(1, Math.abs(2 * d - 1) * 1.4);
     const L = { ...base, vol, probe }; if (vol && Math.abs(d - was) > 0.004) { was = d; vol.blend(d); settle = 2; } if (settle > 0) { probe.step(items, L, probe.ready ? 1 : 6); settle -= 1 / 6; } return L;
   }
   return { name, lo, hi, y: y0, add, block, open, nearest, route, place, light, ready: () => Promise.all(jobs), get jobs() { return jobs.length; } };

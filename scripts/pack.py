@@ -21,8 +21,8 @@ for name, (folder, n, metres) in SURF.items():
     out[name] = {"c": data(Image.fromarray(c.astype("uint8")), "WEBP", 78), "n": data(Image.fromarray(np.dstack([nor[..., 0], nor[..., 1], np.clip(r - r.mean() + 127.5, 0, 255)]).astype("uint8")), "JPEG", 80), "size": metres}
 write("surfaces", out)
 
-# ---- Skies.
-for name, folder in {"sunset": "the_sky_is_on_fire", "sea": "venice_sunset", "city": "shanghai_bund"}.items():
+# ---- Skies. The night one is made by night.py.
+for name, folder in {"sunset": "the_sky_is_on_fire", "sea": "venice_sunset"}.items():
     Image.MAX_IMAGE_PIXELS = None; write("sky-" + name, data(Image.open(RAW / folder / "sky.jpg").convert("RGB").resize((4096, 2048), Image.LANCZOS), "WEBP", 74))
 def hdr(path):
     b = path.read_bytes(); i = b.index(b"\n\n") + 2; j = b.index(b"\n", i); h, w = int(b[i:j].split()[1]), int(b[i:j].split()[3]); p = j + 1; o = np.zeros((h, w, 4), "uint8")
