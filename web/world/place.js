@@ -7,7 +7,7 @@ window.Place = (opts) => {
   let day = !opts.night && matchMedia("(prefers-color-scheme: light)").matches; const params = new URLSearchParams(location.search); if (params.has("light")) day = true; if (params.has("dark")) day = false;
   const place = { world, el, still, stop: 0, get day() { return day; }, time: 0 };
   const scene = opts.build(place), stops = scene.stops;
-  const head = el("header", { id: "head" }, el("h1", { text: opts.title }), el("p", { text: opts.lead })), spots = el("div", { id: "spots" }), pane = el("section", { id: "pane", "aria-live": "polite" }), nav = el("nav", { id: "nav", "aria-label": opts.title }), dive = el("section", { id: "dive", role: "dialog", "aria-modal": "true" });
+  const head = el("header", { id: "head" }, el("h1", { text: opts.title }), el("p", { text: matchMedia("(pointer: coarse)").matches || innerWidth < 700 ? opts.lead.replace("Walk with W A S D, or click the floor", "Tap the floor to walk") : opts.lead })), spots = el("div", { id: "spots" }), pane = el("section", { id: "pane", "aria-live": "polite" }), nav = el("nav", { id: "nav", "aria-label": opts.title }), dive = el("section", { id: "dive", role: "dialog", "aria-modal": "true" });
   const lamp = el("button", { id: "lamp", type: "button", "aria-label": "Turn the lights on or off", onclick: () => { day = !day; lights(); if (parent !== window) parent.postMessage({ from: opts.id, day }, "*"); } }); lamp.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 3.6 10.800c-.5.400-.8 1-.8 1.700H9.200c0-.700-.3-1.300-.8-1.700A6 6 0 0 1 12 3z"/></svg>';
   body.append(head, spots, pane, nav, lamp, dive);
   const lights = () => root.toggleAttribute("data-light", day); lights(); let dayness = day ? 1 : 0;

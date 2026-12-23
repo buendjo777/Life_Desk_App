@@ -1,0 +1,87 @@
+# How the 3D portfolio is built
+
+My portfolio as a place you walk through: a device that comes apart, a lab, a hospital, a study at night and a bedroom. It runs in the browser with no library, no server and nothing to install.
+
+**Status:** on this branch only. The [live page](https://buendjo777.github.io/Life_Desk_App/) has not changed.
+
+![The five chapters](design/screenshots/portfolio-3d.jpg)
+
+I choose the ideas, the words and what goes live. Claude Code writes the code, and I review it.
+
+## See it
+```bash
+python3 scripts/worlds.py
+open previews/portfolio/index.html
+```
+
+## The five chapters
+| Chapter | What you do there |
+|---|---|
+| **Start** | A wearable sensor comes apart into its layers. Each layer opens a chapter. It is a drawing, not a product. |
+| **ICAI projects** | A lab with four machines that work: a muscle signal, an ultrasound sensor, a balancing vehicle and a microwave. Each one opens its whole subject. |
+| **Thesis** | One long zoom: hospital, patient, sensor, signal, picture, numbers, a network that invents heartbeats, a network that detects, the answer. It plays by itself. |
+| **AI literacy** | A study at night. You send my AI a trick email and see which of three gates stops it. |
+| **Outside the lab** | A bedroom with my sports, medals, teaching and the places I have lived. |
+
+A small map jumps between them, and a two-minute tour shows the main points.
+
+## Every step so far
+| # | What was done | Why | How it was checked |
+|---|---|---|---|
+| 1 | A new flat page beside the old one, each on its own branch. | To compare two designs before changing the live page. | Both in light and dark, on a computer and at phone size. |
+| 2 | The same fixes on both: chat, speed, keyboard use. | Ideas from both may be joined later. | The chat's tests and the Mac app's tests. |
+| 3 | Three 3D trials: lab, bedroom, thesis zoom. | The flat page felt like a website; I wanted people inside it. | Moving pictures at 60 frames a second on a sharp screen. |
+| 4 | An own small 3D engine in WebGL 2 instead of a library. | One small file, no code from others, full control of the look. | The same scenes in Chrome and in Safari's engine. |
+| 5 | The thesis starts in a hospital at dusk instead of with bare figures. | The figures looked almost scary. | Seen from every scene of the zoom. |
+| 6 | The story of the thesis was put right: the pictures exist so a network can invent more heartbeats. | The first version told the purpose wrong. | Read against the thesis itself. |
+| 7 | Every object answers a click or a drag. | A room full of things that do nothing is only a picture. | A script clicked each one, with a mouse and with a finger. |
+| 8 | Scanned furniture, surfaces and skies from Poly Haven. | Real wear and grain cannot be drawn by hand. | Only free assets with no conditions (CC0), each one listed below. |
+| 9 | Reflections, soft shadows, beams of light, glass, colour grading. | The look I want is a modern open-world game. | Side by side with the earlier pictures. |
+| 10 | Light that bounces, worked out beforehand by `scripts/bake.mjs`. | It makes a room look lit instead of drawn, and costs the visitor nothing. | Blotches showed up at first; now every point looks in the same directions and the walls are smooth. |
+| 11 | Closed rooms, all the way round, that you walk through in first person. | To feel like a game: drag to look, walk with W A S D, or click the floor. | A script walked and clicked its way through each room. |
+| 12 | The opening device. | It shows the whole portfolio in one picture. | Closed, apart, and while a layer opens. |
+| 13 | The study with the trick emails. | Showing how an AI is kept safe is clearer than claiming it. | Each email was sent and stopped at the right gate. |
+| 14 | One page around all chapters, with the map and the tour. | Easy to get around in, whatever you came for. | Going in, back, and straight to a chapter by its address. |
+| 15 | Speed: what is hidden or out of view is not drawn, and shadows stay while nothing moves. | The richer rooms had dropped to 15 frames a second. | Time per picture measured part by part, before and after. |
+
+## How a picture is made
+1. **Shapes** come from code (`Shape` in `engine.js`) or from a scan packed by `scripts/pack.py`.
+2. **Materials** say how rough, metallic or glowing a surface is, and whether it is wood, cloth, plaster, stone or skin.
+3. **The sun** casts shadows that are sharp where they start and softer further away.
+4. **Bounced light** is read from a grid of about 40,000 points per room, by day and by night. `scripts/bake.mjs` follows 400 rays from each point, five bounces deep.
+5. **Reflections** come from a picture of the room in six directions, lined up with its walls.
+6. **The camera** adds focus, glow, beams of light and a colour grade.
+7. A slower computer gets fewer pixels, not fewer frames.
+
+## Files
+| File | What it holds |
+|---|---|
+| `web/world/shell.*` | The page around the chapters: map, tour, curtain between chapters |
+| `web/world/opening.*` | The device that comes apart |
+| `web/world/lab.js`, `dives.js` | The four projects and their subjects |
+| `web/world/zoom.*`, `ward.js`, `rounds.js` | The thesis zoom, its hospital, and the generator's own output |
+| `web/world/study.js` | The three gates and the test emails |
+| `web/world/room.js` | The bedroom |
+| `web/world/house.js`, `place.js` | What all rooms share: walls, windows, furniture, walking, panels |
+| `web/world/engine.js` | The 3D engine |
+| `web/world/pack/` | Scans, surfaces, skies and baked light |
+| `scripts/worlds.py`, `pack.py`, `bake.mjs`, `rounds.py` | Build the page, pack the scans, work out the light, pack the generator's output |
+
+To change a room: edit its file, run `python3 scripts/worlds.py`, then `node scripts/bake.mjs room` (about three minutes), then `worlds.py` again.
+
+## Rules for the words
+- Plain and short: the idea first, then what I did, then where it is used.
+- Nothing invented. Drawings and invented examples say so.
+- The thesis result that did not work out is told in its chapter's deeper layer, not hidden.
+
+## Credits
+Scans, surfaces and skies: [Poly Haven](https://polyhaven.com), CC0 (free, no conditions).
+- **Skies:** The Sky Is On Fire, Venice Sunset, Shanghai Bund, Studio Small 09.
+- **Models:** Desk Lamp Arm 01, Potted Plant 04, Pachira Aquatica 01, Modern Arm Chair 01, Mid Century Lounge Chair, Modern Wooden Cabinet, Modern Ceiling Lamp 01, Stationery Supplies, Wall Clock, Retro Multimeter, Metal Tool Chest, Steel Frame Shelves 01, Metal Stool 01, Wheelchair 01.
+- **Surfaces:** SURFACES.
+
+Heartbeat pictures: made by my own thesis network. Recordings behind them: the public MIT-BIH Atrial Fibrillation Database on PhysioNet.
+
+## Not done yet
+- Not tried on a true phone, only at phone size.
+- The chat works only on the live address, so it has not been tried from inside the 3D page.
