@@ -131,16 +131,18 @@ void main(){if(useMap==4.||useMap==6.){vec3 d=normalize(w-eye);if(useMap==6.)d=n
 #ifdef CUT
 if(C.a<.5)discard;
 #endif
-col=pow(C.rgb,vec3(2.2))*tint;vec3 q=texture(NR,u,lod).rgb,x=cross(dFdy(w),N),y=cross(N,dFdx(w));r=clamp(q.b,.05,1.);vec2 du=dFdx(u),dv=dFdy(u);vec3 A=x*du.x+y*dv.x,B=x*du.y+y*dv.y;N=normalize(N+(A*(q.x*2.-1.)+B*(q.y*2.-1.))*inversesqrt(max(max(dot(A,A),dot(B,B)),1e-20)));}
+col=pow(C.rgb,vec3(2.2))*tint;vec3 q=texture(NR,u,lod).rgb,x=cross(dFdy(w),N),y=cross(N,dFdx(w));r=clamp(q.b,max(.05,glow),1.);vec2 du=dFdx(u),dv=dFdy(u);vec3 A=x*du.x+y*dv.x,B=x*du.y+y*dv.y;N=normalize(N+(A*(q.x*2.-1.)+B*(q.y*2.-1.))*inversesqrt(max(max(dot(A,A),dot(B,B)),1e-20)));}
  else if(useMap>0.){t=texture(map,u,lod);if(useMap==1.){col=vec3(.004);em=pow(t.rgb,vec3(2.2))*glow;r=.16;if(bump==4.)em*=.12+1.1*pow(max(dot(N,E),0.),1.6);}else col*=pow(t.rgb,vec3(2.2));}
  vec3 F0=mix(vec3(.04),col,m);float vis=1.;vec3 q=s.xyz/s.w*.5+.5;
  // The sun's shadow: sharp where it starts, softer the further it falls.
  if(shade>0.&&sunC.r+sunC.g>.002&&dot(N,sunD)>(wrap.r>0.?-.4:0.)&&all(greaterThan(q,vec3(0)))&&all(lessThan(q,vec3(1)))){float a=fract(52.9829189*fract(dot(gl_FragCoord.xy+turn,vec2(.06711056,.00583715))))*6.28,z=q.z-.0011,b=0.,h=0.;for(int i=0;i<6;i++){float f=sqrt((float(i)+.5)/6.)*.009;a+=2.4;float d=texture(SR,q.xy+vec2(cos(a),sin(a))*f).r;if(d<z){b+=d;h+=1.;}}
   if(h>5.5&&z-b/h>.02)vis=0.;else if(h>0.){float R=clamp((z-b/h)*3.*soft,.0009,.011);vis=0.;for(int i=0;i<8;i++){float f=sqrt((float(i)+.5)/8.)*R;a+=2.4;vis+=texture(sh,vec3(q.xy+vec2(cos(a),sin(a))*f,z));}vis/=8.;}}
+ if(wrap.r<=0.)vis*=smoothstep(0.,useMap==5.?.34:.12,dot(Ng,sunD)); // Relief alone cannot catch sun that its surface is turned away from.
  vec3 L=lit(N,E,sunD,col,F0,r,m)*sunC*vis;
  for(int i=0;i<4;i++){vec3 d=LP[i].xyz-w;float l=length(d);if(LP[i].w>0.)L+=lit(N,E,d/l,col,F0,r,m)*LC[i]/(1.+l*l*LP[i].w);}
  float nv=max(dot(N,E),0.);vec4 a4=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a0=min(a4.x*a4.x,exp2(-9.28*nv))*a4.x+a4.y;vec2 ab=vec2(-1.04,1.04)*a0+a4.zw;
  vec3 R=reflect(-E,N),amb,sp=vec3(0);if(GA.w>0.){vec3 p=w+Ng*GA.w;amb=gi(p,N);if(r<.85)sp=refl(R,r);if(r>.3)sp=mix(sp,gi(p,R),smoothstep(.3,.85,r));}else{sp=refl(R,r);amb=env(N,1.)*.9;if(CP.w<.5)sp*=mix(.55,1.,vis);}
+ if(useMap==5.&&glow>0.)sp=min(sp,amb*1.6+.02); // Worn leather and cloth: a window never shows up in them as a hard glint.
  if(glass>0.){vec3 F=F0*ab.x+ab.y;o=vec4(L+sp*F*glass,max(alpha,F.g));return;}
  L+=amb*col*(1.-m)+sp*(F0*ab.x+ab.y);if(ty==3.||ty==8.)L+=col*amb*pow(1.-nv,3.)*1.1;
  L+=em+col*k.z*(useMap==1.?0.:1.)*glow;float f=1.-exp(-pow(length(eye-w)*fog,2.));o=vec4(mix(L,fogC,f),alpha*(useMap==2.?t.a:1.));}`;
@@ -320,7 +322,7 @@ void main(){vec3 c=crisp();
       gl.uniform4f(u.CP, ...(b ? b.pos : [0, 0, 0]), b ? (b.lo ? 2 : 1) : 0); if (b && b.lo) { gl.uniform3fv(u.CA, b.lo); gl.uniform3fv(u.CB, b.hi); } gl.uniform4f(u.GA, ...(v ? v.lo : [0, 0, 0]), v ? v.cell * 0.75 : 0); gl.uniform3fv(u.GB, v ? v.inv : [1, 1, 1]); gl.uniform1f(u.GM, v ? v.max * (light.bounce ?? 1) : 1); };
       lp.fill(0); lc.fill(0); (light.lamps || []).slice(0, 4).forEach((l, i) => { lp.set([...l.at, l.fall || 2], i * 4); lc.set(l.color, i * 3); }); shown = shown.filter((i) => near(i, VP, eye));
       const clear = (i) => i.glass || (i.alpha ?? 1) < 1 || i.mapKind === 2;
-      const one = (i) => { gl.uniformMatrix4fv(u.M, false, i.m || still); gl.uniform3fv(u.tint, i.tint || [1, 1, 1]); gl.uniform1f(u.alpha, clear(i) ? i.alpha ?? 1 : i.live ? 0.5 : 1); gl.uniform1f(u.glow, i.glow ?? 1); gl.uniform1f(u.glass, i.glass || 0); gl.uniform1f(u.bump, i.bump || 0); gl.uniform1f(u.useMap, i.map ? i.mapKind || 1 : 0); bind(7, i.nr ? i.nr.t : blank, u.NR); bind(0, i.map ? i.map.t : blank, u.map); drawMesh(i.mesh); };
+      const one = (i) => { gl.uniformMatrix4fv(u.M, false, i.m || still); gl.uniform3fv(u.tint, i.tint || [1, 1, 1]); gl.uniform1f(u.alpha, clear(i) ? i.alpha ?? 1 : i.live ? 0.5 : 1); gl.uniform1f(u.glow, i.mapKind === 5 ? i.matt || 0 : i.glow ?? 1); gl.uniform1f(u.glass, i.glass || 0); gl.uniform1f(u.bump, i.bump || 0); gl.uniform1f(u.useMap, i.map ? i.mapKind || 1 : 0); bind(7, i.nr ? i.nr.t : blank, u.NR); bind(0, i.map ? i.map.t : blank, u.map); drawMesh(i.mesh); };
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); const firm = shown.filter((i) => !clear(i)).sort((a, b) => a.away - b.away); use(solid); firm.filter((i) => !i.cut).forEach(one); const leaves = firm.filter((i) => i.cut); if (leaves.length) { use(leafy); leaves.forEach(one); use(solid); }
       gl.enable(gl.BLEND); gl.depthMask(false); for (const i of shown.filter(clear)) { gl.blendFuncSeparate(i.glass ? gl.ONE : gl.SRC_ALPHA, i.add ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, i.live ? gl.ZERO : gl.ONE); gl.depthMask(!!i.solid); one(i); } gl.depthMask(true); gl.disable(gl.BLEND);
     }
