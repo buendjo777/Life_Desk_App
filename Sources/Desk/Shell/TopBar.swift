@@ -85,7 +85,8 @@ private struct BarTools: View {
     }
 }
 
-/// When the nightly run last worked, with a warning lamp only when it is late or was made by hand. A click says the rest
+/// When the nightly run last worked, with a warning lamp only when it is late, was made by hand or something is out of step.
+/// A click says the rest
 /// (the run, the last sync, the vault) and offers another run.
 private struct RunLamp: View {
     @Environment(Store.self) private var store
@@ -95,10 +96,12 @@ private struct RunLamp: View {
     let short: Bool
 
     var body: some View {
-        let status = store.d.runStatus
+        let status = store.d.runStatus, drift = store.outOfStep.count
+        let level = status.level == .green && drift > 0 ? .amber : status.level
+        let word = drift > 0 ? "\(Derived.plural(drift, "thing")) out of step" : status.level.word
         Button { open.toggle() } label: {
             HStack(spacing: t.sp6) {
-                if status.level != .green { Circle().fill(t.fill(status.level.accent)).frame(width: t.dot, height: t.dot) }
+                if level != .green { Circle().fill(t.fill(level.accent)).frame(width: t.dot, height: t.dot) }
                 Text(verbatim: status.lastRunText.map { short ? $0 : "Ran \($0)" } ?? "No run yet").style(\.small, hovering ? \.ink : \.inkMuted)
             }
             .padding(.horizontal, t.sp6)
@@ -107,8 +110,8 @@ private struct RunLamp: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help(Text(verbatim: "\(status.level.word): \(status.lastRunText.map { "last run \($0)" } ?? "no run yet")"))
-        .accessibilityLabel(Text(verbatim: "\(status.lastRunText.map { "Last run \($0)" } ?? "No run yet"), \(status.level.word)"))
+        .help(Text(verbatim: "\(word): \(status.lastRunText.map { "last run \($0)" } ?? "no run yet")"))
+        .accessibilityLabel(Text(verbatim: "\(status.lastRunText.map { "Last run \($0)" } ?? "No run yet"), \(word)"))
         .popover(isPresented: $open, arrowEdge: .bottom) { details(status).environment(\.theme, t) }
     }
 
@@ -117,6 +120,7 @@ private struct RunLamp: View {
         return VStack(alignment: .leading, spacing: t.sp8) {
             line("Last run", status.lastRunText.map { "\($0), \(status.level.word)" } ?? "None yet")
             line("Synced", store.lastSync.map { store.cal.time($0) } ?? "Not yet")
+            line("In step", store.outOfStep.isEmpty ? "Yes" : "\(Derived.plural(store.outOfStep.count, "thing")) to look at")
             line("Vault", store.vaultName)
             HStack(spacing: t.sp8) {
                 Button("Open System") {

@@ -8,7 +8,7 @@ extension Parse {
     static func board(_ text: String, _ cal: DeskCalendar) -> [Target]? {
         guard let root = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return nil }
         func docs(_ key: String) -> [[String: Any]] {
-            if let list = root[key] as? [[String: Any]] { return list }
+            if let list = root[key] as? [[String: Any]] { return ownNumbers(list) }
             // A collection exported as {id: document}.
             let byID = root[key] as? [String: [String: Any]] ?? [:]
             return byID.keys.sorted().map { id in byID[id, default: [:]].merging(["id": id]) { kept, _ in kept } }
@@ -39,6 +39,16 @@ extension Parse {
         return openings + targets
     }
 
+    /// Two entries with one number, as two scans can make, would share every click: here the second is "o-1#2".
+    private static func ownNumbers(_ docs: [[String: Any]]) -> [[String: Any]] {
+        var seen: [String: Int] = [:]
+        return docs.map { doc in
+            guard let id = string(doc, "id") else { return doc }
+            seen[id, default: 0] += 1
+            return seen[id] == 1 ? doc : doc.merging(["id": "\(id)#\(seen[id] ?? 1)"]) { $1 }
+        }
+    }
+
     /// Sets one entry's status in `internships/board.json` by rewriting only its `"status"` line, so the file keeps
     /// its layout and Desk's edit merges cleanly with the Monday scan's additions. `nil` when the entry is not found.
     /// `list` is the collection the entry sits in: a posting and a target may share an id.
@@ -49,12 +59,14 @@ extension Parse {
             return (try? encoder.encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? "\"\""
         }
         var lines = splitLines(text)
-        let idKey = "\"id\": \(quoted(id))"
         let first = list.flatMap { name in lines.firstIndex { $0.trimmingCharacters(in: .whitespaces).hasPrefix("\"\(name)\":") } } ?? 0
-        guard let start = lines[first...].firstIndex(where: { line in
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            return trimmed == idKey || trimmed == idKey + ","
-        }) else { return nil }
+        func places(_ id: String) -> [Int] {
+            let key = "\"id\": \(quoted(id))"
+            return lines.indices[first...].filter { [key, key + ","].contains(lines[$0].trimmingCharacters(in: .whitespaces)) }
+        }
+        // "o-1#2": the second entry with the number o-1 (`ownNumbers`).
+        let parts = id.split(separator: "#"), nth = parts.count == 2 ? Int(parts[1]) ?? 1 : 1
+        guard let start = places(id).first ?? places(String(parts.first ?? "")).dropFirst(max(0, nth - 1)).first else { return nil }
         let indent = lines[start].prefix { $0 == " " }.count
         // The entry's keys sit at its indent; a shallower line closes it. Look both ways from the id.
         var range: [Int] = []

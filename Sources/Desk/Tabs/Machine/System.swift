@@ -40,6 +40,49 @@ struct ModelsCard: View {
     }
 }
 
+/// Whether his notes, GitHub and the morning run agree, and what does not: each thing in plain words, with what can be
+/// done about it here. Normally one line.
+struct InStepList: View {
+    @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
+    @State private var asks = false
+
+    var body: some View {
+        let items = store.outOfStep
+        VStack(alignment: .leading, spacing: t.rowGap) {
+            SectionHeader(title: "In step", subtitle: store.lastSync.map { "Synced \(store.cal.time($0))" } ?? "Not synced yet")
+            if items.isEmpty {
+                ListRow(leading: .symbol("checkmark", .neutral), title: "Everything is in step", subtitle: "Your notes on this Mac, GitHub and the morning run agree.") { _ in }
+            }
+            ForEach(items) { item in
+                // File names and the run's own words: ListRow draws them verbatim.
+                ListRow(leading: .symbol(item.symbol, .caution), title: item.title, subtitle: item.detail) { _ in
+                    HStack(spacing: t.sp8) { fix(item.fix) }.buttonStyle(.deskSecondary)
+                }
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    @ViewBuilder private func fix(_ fix: StepItem.Fix) -> some View {
+        switch fix {
+        case .none: EmptyView()
+        case .retry: Button("Retry") { store.syncNow() }
+        case .gone:
+            Button("Bring back") { store.settleGone(bringBack: true) }
+            Button("Remove there too…") { asks = true }
+                .confirmationDialog("Remove these notes on GitHub too?", isPresented: $asks) {
+                    Button("Remove them", role: .destructive) { store.settleGone(bringBack: false) }
+                } message: {
+                    Text("Only the history on GitHub will still have them.")
+                }
+        case .joined(let path):
+            Button("Open") { Links.open(Links.obsidian(vault: store.vaultName, file: path)) }
+            Button("Seen") { store.prefs.joinedNotes.removeAll { $0 == path } }
+        }
+    }
+}
+
 /// Every run, the latest first. Only a problem has a colour or a word of its own.
 struct RunHistory: View {
     @Environment(Store.self) private var store

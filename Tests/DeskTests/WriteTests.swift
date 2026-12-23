@@ -423,7 +423,9 @@ final class WriteTests: XCTestCase {
     }
 
     private func put(_ text: String, _ path: String, _ git: Git) throws {
-        try text.write(to: git.root.appendingPathComponent(path), atomically: true, encoding: .utf8)
+        let file = git.root.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: file, atomically: true, encoding: .utf8)
     }
 
     private func read(_ path: String, _ git: Git) throws -> String {
@@ -495,40 +497,268 @@ final class WriteTests: XCTestCase {
         XCTAssertEqual(try mac.run(["rev-list", "--left-right", "--count", "@{u}...HEAD"]), "0\t0\n")
     }
 
-    /// The same collision in one of Jose's files is put back as it was, not decided for him.
-    func testACommittedConflictInAnotherFileIsLeftAsItWas() async throws {
+    /// Until 23 Dec 2026 this stopped every sync. The two versions are now put together, and the report names the note.
+    func testANoteCommittedOnBothSidesHoldsBothVersions() async throws {
         let (folder, mac, cloud) = try twoClones()
         defer { try? FileManager.default.removeItem(at: folder) }
-        try put("mine", "notes.md", mac)
+        try put("note\nmine\n", "notes.md", mac)
         try mac.run(["commit", "-qam", "Mine"])
-        let head = try mac.run(["rev-parse", "HEAD"])
-        try nightlyRun(cloud, also: ["notes.md": "theirs"])
-        do {
-            try await VaultGit(root: mac.root).pull()
-            XCTFail("a conflict in Jose's file must be reported")
-        } catch {}
-        XCTAssertEqual(try mac.run(["rev-parse", "HEAD"]), head)
-        XCTAssertEqual(try read("notes.md", mac), "mine")
+        try put("and more of mine\n", "second.md", mac)
+        try mac.run(["add", "second.md"])
+        try mac.run(["commit", "-qm", "Mine too"])
+        try nightlyRun(cloud, also: ["notes.md": "note\ntheirs\n"])
+        let report = try await VaultGit(root: mac.root).pull()
+        XCTAssertEqual(report, SyncReport(left: [], joined: ["notes.md"]))
+        XCTAssertEqual(try read("notes.md", mac), "note\nmine\n\ntheirs\n")
+        XCTAssertEqual(try read("agent/snapshot.json", mac), "nightly")
         XCTAssertNil(mac.busyReason())
+        try cloud.run(["pull", "-q"])
+        XCTAssertEqual(try read("notes.md", cloud), try read("notes.md", mac), "GitHub has it too")
+        XCTAssertEqual(try read("second.md", cloud), "and more of mine\n")
     }
 
-    /// Outside `agent/` both sides may be someone's work: nothing is touched and the message names the file.
-    func testAClashInAnotherFileIsNamedAndLeftAlone() async throws {
+    /// The same with a note nobody committed, and an edit in the nightly file on top.
+    func testAnUnsavedNoteChangedOnGitHubHoldsBothVersions() async throws {
         let (folder, mac, cloud) = try twoClones()
         defer { try? FileManager.default.removeItem(at: folder) }
-        try nightlyRun(cloud, also: ["notes.md": "changed elsewhere"])
-        try put("my own words", "notes.md", mac)
+        try nightlyRun(cloud, also: ["notes.md": "note\nchanged elsewhere\n", "new.md": "from the cloud\n"])
+        try put("note\nmy own words\n", "notes.md", mac)
+        try put("from this Mac\n", "new.md", mac)
         try put("edited here", "agent/snapshot.json", mac)
-        do {
-            try await VaultGit(root: mac.root).pull()
-            XCTFail("a pull over Jose's own words must not go through")
-        } catch {
-            XCTAssertTrue(error.localizedDescription.contains("notes.md"), error.localizedDescription)
-            XCTAssertFalse((error as? Git.Failure)?.isOffline ?? true)
+        // Obsidian's settings are its own business, until both sides have them.
+        try put("{\"a\": 1}", ".obsidian/app.json", cloud)
+        try nightlyRun(cloud)
+        try put("{\"b\": 2}", ".obsidian/app.json", mac)
+        let report = try await VaultGit(root: mac.root).pull()
+        XCTAssertEqual(try read(".obsidian/app.json", mac), "{\n  \"b\": 2,\n  \"a\": 1\n}\n")
+        XCTAssertEqual(Set(report.joined), ["notes.md", "new.md"])
+        XCTAssertEqual(try read("notes.md", mac), "note\nmy own words\n\nchanged elsewhere\n")
+        XCTAssertEqual(try read("new.md", mac), "from this Mac\n\nfrom the cloud\n")
+        XCTAssertEqual(try read("agent/snapshot.json", mac), "nightly")
+        XCTAssertEqual(setAside(mac).count, 1)
+        XCTAssertEqual(try mac.run(["rev-list", "--left-right", "--count", "@{u}...HEAD"]), "0\t0\n")
+        XCTAssertEqual(try mac.run(["stash", "list"]), "")
+        XCTAssertEqual(try mac.run(["status", "--porcelain"]), "")
+    }
+
+    /// Code in both places is somebody's decision: nothing is touched, and the message names the file.
+    func testCodeChangedOnBothSidesIsNamedAndLeftAlone() async throws {
+        for isCommitted in [false, true] {
+            let (folder, mac, cloud) = try twoClones()
+            defer { try? FileManager.default.removeItem(at: folder) }
+            try nightlyRun(cloud, also: ["scripts/desk.py": "changed elsewhere"])
+            try put("changed here", "scripts/desk.py", mac)
+            try put("my own words", "notes.md", mac)
+            if isCommitted {
+                try mac.run(["add", "scripts/desk.py"])
+                try mac.run(["commit", "-qm", "Mine"])
+            }
+            do {
+                try await VaultGit(root: mac.root).pull()
+                XCTFail("two versions of the script must not be mixed")
+            } catch {
+                XCTAssertTrue(error.localizedDescription.contains("scripts/desk.py"), error.localizedDescription)
+                XCTAssertFalse((error as? Git.Failure)?.isOffline ?? true)
+            }
+            XCTAssertEqual(try read("scripts/desk.py", mac), "changed here")
+            XCTAssertEqual(try read("notes.md", mac), "my own words")
+            XCTAssertNil(mac.busyReason())
         }
-        XCTAssertEqual(try read("notes.md", mac), "my own words")
-        XCTAssertEqual(try read("agent/snapshot.json", mac), "edited here")
-        XCTAssertEqual(setAside(mac), [])
+    }
+
+    /// 19 to 23 Dec 2026: 24 changed notes waited on this Mac because Obsidian was closed.
+    func testNotesReachGitHubWithoutObsidian() async throws {
+        let (folder, mac, cloud) = try twoClones()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try put("tutoring/\nfinance/\nprivate/\n", ".gitignore", mac)
+        try mac.run(["add", ".gitignore"])
+        try mac.run(["commit", "-qm", "Ignore"])
+        let long = Date().addingTimeInterval(-600)
+        for (path, text) in ["notes.md": "written an hour ago", "Masters/Äpfel & [1] *.md": "new", "internships/board.json": "{\"openings\": []}",
+                             "broken.json": "{\"openings\": [}", "scripts/desk.py": "print(1)", ".obsidian/app.json": "{}", ".claude/settings.json": "{}",
+                             "tutoring/students.csv": "AB", "private/x.md": "never", "typing.md": "half a sen"] {
+            try put(text, path, mac)
+            if path != "typing.md" { try FileManager.default.setAttributes([.modificationDate: long], ofItemAtPath: mac.root.appendingPathComponent(path).path) }
+        }
+        let vault = VaultGit(root: mac.root)
+        let report = try await vault.pull()
+        XCTAssertEqual(Set(report.paths(.code)), ["scripts/desk.py", ".claude/settings.json"])
+        XCTAssertEqual(report.paths(.broken), ["broken.json"])
+        XCTAssertEqual(try mac.run(["log", "-1", "--format=%s"]), "Notes changed on this Mac: Masters, internships, notes.md (3 files)\n")
+        try cloud.run(["pull", "-q"])
+        XCTAssertEqual(try read("notes.md", cloud), "written an hour ago")
+        XCTAssertEqual(try read("Masters/Äpfel & [1] *.md", cloud), "new")
+        let sent = try cloud.names(["ls-files", "-z"])
+        XCTAssertEqual(Set(sent), [".gitignore", "TASKS.md", "agent/snapshot.json", "notes.md", "Masters/Äpfel & [1] *.md", "internships/board.json"])
+        // ⌘R does not wait for a note to come to rest.
+        try await vault.pull(byHand: true)
+        try cloud.run(["pull", "-q"])
+        XCTAssertEqual(try read("typing.md", cloud), "half a sen")
+        // Nothing changed: no empty commit, nothing sent.
+        let head = try mac.run(["rev-parse", "HEAD"])
+        try await vault.pull(byHand: true)
+        XCTAssertEqual(try mac.run(["rev-parse", "HEAD"]), head)
+    }
+
+    /// Many notes gone at once is held back until he says what it was. One or two are simply deleted.
+    func testVanishedNotesWaitForHisAnswer() async throws {
+        let (folder, mac, cloud) = try twoClones()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let names = (1...12).map { "people/\($0).md" }
+        for name in names { try put("text of \(name)", name, cloud) }
+        try nightlyRun(cloud)
+        let vault = VaultGit(root: mac.root)
+        try await vault.pull()
+        func drop(_ some: [String]) throws { for name in some { try FileManager.default.removeItem(at: mac.root.appendingPathComponent(name)) } }
+        func onGitHub() throws -> Int {
+            try cloud.run(["pull", "-q"])
+            return try cloud.names(["ls-files", "-z", "people"]).count
+        }
+        try drop(names)
+        // One of them is still being written in elsewhere: that one comes back.
+        try nightlyRun(cloud, also: ["people/3.md": "new words"])
+        var report = try await vault.pull()
+        XCTAssertEqual(report.paths(.gone).count, 11)
+        XCTAssertEqual(try onGitHub(), 12)
+        XCTAssertEqual(try read("people/3.md", mac), "new words")
+        report = try await vault.settleGone(bringBack: true)
+        XCTAssertEqual(report, SyncReport())
+        XCTAssertEqual(try read("people/7.md", mac), "text of people/7.md")
+        try drop(names)
+        report = try await vault.settleGone(bringBack: false)
+        XCTAssertEqual(report, SyncReport())
+        XCTAssertEqual(try onGitHub(), 0)
+        // A folder that moved is as many new notes as gone ones.
+        for name in names { try put("text", name.replacingOccurrences(of: "people", with: "a"), mac) }
+        try await vault.pull(byHand: true)
+        try FileManager.default.moveItem(at: mac.root.appendingPathComponent("a"), to: mac.root.appendingPathComponent("b"))
+        report = try await vault.pull(byHand: true)
+        XCTAssertEqual(report, SyncReport())
+        XCTAssertEqual(try cloud.run(["pull", "-q"]) + cloud.names(["ls-files", "-z", "a", "b"]).filter { $0.hasPrefix("b/") }.count.description, "12")
+    }
+
+    /// The scan on GitHub and a click on this Mac changed the same list, a picture changed twice, and one side deleted a note.
+    func testTheOpeningsArePutTogetherOneByOne() async throws {
+        let (folder, mac, cloud) = try twoClones()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func board(_ rows: [(id: String, title: String, status: String, notes: String)]) -> String {
+            let list = rows.map { "    {\n      \"id\": \"\($0.id)\",\n      \"notes\": \"\($0.notes)\",\n      \"status\": \"\($0.status)\",\n      \"title\": \"\($0.title)\"\n    }" }
+            return "{\n  \"openings\": [\n\(list.joined(separator: ",\n"))\n  ]\n}\n"
+        }
+        let path = "internships/board.json"
+        for (name, data) in ["pic.png": Data([0, 1, 2]), "old.md": Data("old".utf8), "gone.md": Data("gone".utf8)] { try data.write(to: cloud.root.appendingPathComponent(name)) }
+        try nightlyRun(cloud, also: [path: board([("o-1-1", "One", "Not started", "a"), ("o-1-2", "Two", "Not started", "b"), ("o-1-3", "Three", "Not started", "c")])])
+        let vault = VaultGit(root: mac.root)
+        try await vault.pull()
+        // The scan: a remark on One, Three taken out, a new one.
+        try Data([0, 9]).write(to: cloud.root.appendingPathComponent("pic.png"))
+        try FileManager.default.removeItem(at: cloud.root.appendingPathComponent("old.md"))
+        try nightlyRun(cloud, also: [path: board([("o-1-1", "One", "Not started", "a [check 2026-12-21] closed"), ("o-1-2", "Two", "Not started", "b"), ("o-1-4", "From GitHub", "Not started", "")]),
+                                     "gone.md": "still wanted"])
+        // This Mac: One applied to, with a remark, Two taken out, another new one with the same number.
+        try put(board([("o-1-1", "One", "Applied", "a [audit 2026-12-19] fine"), ("o-1-3", "Three", "Not started", "c"), ("o-1-4", "From the Mac", "Not started", "")]), path, mac)
+        try Data([0, 5]).write(to: mac.root.appendingPathComponent("pic.png"))
+        try put("old, and changed here", "old.md", mac)
+        try FileManager.default.removeItem(at: mac.root.appendingPathComponent("gone.md"))
+        let report = try await vault.pull()
+        XCTAssertEqual(try read(path, mac), board([("o-1-1", "One", "Applied", "a [audit 2026-12-19] fine [check 2026-12-21] closed"),
+                                                   ("o-1-4", "From the Mac", "Not started", ""), ("o-1-1".replacingOccurrences(of: "1-1", with: "1-2"), "From GitHub", "Not started", "")]))
+        XCTAssertEqual(report.joined, ["pic.png"], "a list needs no second look")
+        XCTAssertEqual(try Data(contentsOf: mac.root.appendingPathComponent("pic.png")), Data([0, 5]))
+        XCTAssertEqual(try Data(contentsOf: mac.root.appendingPathComponent("pic (from GitHub).png")), Data([0, 9]))
+        XCTAssertEqual(try read("old.md", mac), "old, and changed here", "deleted there, changed here: it stays")
+        XCTAssertEqual(try read("gone.md", mac), "still wanted", "deleted here, changed there: it stays")
+        XCTAssertEqual(try mac.run(["rev-list", "--left-right", "--count", "@{u}...HEAD"]), "0\t0\n")
+        XCTAssertEqual(try mac.run(["status", "--porcelain"]), "")
+    }
+
+    /// GitHub gets something new between the fetch and the push: Desk takes it in and sends once more.
+    func testAPushThatCameTooLateIsRepeated() async throws {
+        let (folder, mac, cloud) = try twoClones()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try put("from the scan", "scan.md", cloud)
+        try cloud.run(["add", "-A"])
+        try cloud.run(["commit", "-qm", "Scan"])
+        let hook = mac.root.appendingPathComponent(".git/hooks/pre-push"), done = folder.appendingPathComponent("done").path
+        try FileManager.default.createDirectory(at: hook.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "#!/bin/sh\n[ -e '\(done)' ] || { touch '\(done)'; unset GIT_DIR GIT_WORK_TREE; git -C '\(cloud.root.path)' push -q; }\n".write(to: hook, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook.path)
+        try put("- [x] a\n", "TASKS.md", mac)
+        try await VaultGit(root: mac.root).commitAndSync(paths: ["TASKS.md"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: done))
+        XCTAssertEqual(try read("scan.md", mac), "from the scan")
+        XCTAssertEqual(try mac.run(["rev-list", "--left-right", "--count", "@{u}...HEAD"]), "0\t0\n")
+    }
+
+    /// The two versions were put together, then the push failed: the next sync that works still says so.
+    func testAJoinedNoteIsToldAfterAFailedPush() async throws {
+        let (folder, mac, cloud) = try twoClones()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let hook = mac.root.appendingPathComponent(".git/hooks/pre-push")
+        try FileManager.default.createDirectory(at: hook.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "#!/bin/sh\nexit 1\n".write(to: hook, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook.path)
+        try nightlyRun(cloud, also: ["notes.md": "note\ntheirs\n"])
+        try put("note\nmine\n", "notes.md", mac)
+        let vault = VaultGit(root: mac.root)
+        do {
+            try await vault.pull()
+            XCTFail("the push was refused")
+        } catch {}
+        XCTAssertEqual(try read("notes.md", mac), "note\nmine\n\ntheirs\n")
+        try FileManager.default.removeItem(at: hook)
+        var report = try await vault.pull()
+        XCTAssertEqual(report.joined, ["notes.md"])
+        report = try await vault.pull()
+        XCTAssertEqual(report.joined, [], "once is enough")
+    }
+
+    func testTwoVersionsOfAText() {
+        func join(_ base: String, _ mine: String, _ theirs: String) -> String? { NoteJoin.text(mine: mine, base: base, theirs: theirs) }
+        // Different places: git knows, and both are taken.
+        XCTAssertEqual(join("a\n\nb\n\nc\n", "A\n\nb\n\nc\n", "a\n\nb\n\nC\n"), "A\n\nb\n\nC\n")
+        // One item stays one item, and a tick on either side counts.
+        XCTAssertEqual(join("- [ ] one\n- [ ] two\n", "- [x] one\n- [ ] two\n- [ ] mine\n", "- [ ] one\n- [x] two\n- [ ] theirs\n"),
+                       "- [x] one\n- [x] two\n- [ ] mine\n- [ ] theirs\n")
+        XCTAssertEqual(join("", "- [ ] same\n", "- [x] same\n- [ ] more\n"), "- [x] same\n- [ ] more\n")
+        // What one side took out does not come back with the other side's words.
+        XCTAssertEqual(join("keep\nold\n", "keep\nmine\n", "keep\nold\ntheirs\n"), "keep\nmine\n\ntheirs\n")
+        // Front matter: a key once, with this Mac's value; new keys and the text below from both.
+        XCTAssertEqual(join("---\ntitle: X\nstatus: open\n---\nText\n",
+                            "---\ntitle: X\nstatus: done\n---\nMine\n",
+                            "---\ntitle: X\nstatus: >\n  waiting\nnext: call\n---\nTheirs\n"),
+                       "---\ntitle: X\nstatus: done\nnext: call\n---\nMine\n\nTheirs\n")
+        XCTAssertEqual(join("---\na: 1\nb: 1\n---\n", "---\na: 1\nb: 2\n---\n", "---\na: >\n  long\nb: 1\n---\n"), "---\na: >\n  long\nb: 2\n---\n")
+        // Rows of a table and lines of a log stay together.
+        XCTAssertEqual(join("| a |\n", "| a |\n| b |\n", "| a |\n| c |\n"), "| a |\n| b |\n| c |\n")
+        XCTAssertEqual(NoteJoin.text(mine: "1\n2\n", base: "1\n", theirs: "1\n3\n", isMarkdown: false), "1\n2\n3\n")
+        XCTAssertNil(NoteJoin.joined(path: "a.pdf", mine: Data([0, 1]), base: nil, theirs: Data([0, 2])))
+    }
+
+    func testTwoVersionsOfAJSONFile() throws {
+        // Every JSON file of the demo is read and written back without losing anything; Python's own format, letter by letter.
+        let python = "{\n  \"a\": [],\n  \"b\": {},\n  \"n\": [\n    1.0,\n    -2e5,\n    true,\n    null\n  ],\n  \"ä\": \"\\\"é\\\\ 😀\\n\\u0001\"\n}"
+        XCTAssertEqual(JSONText(python)?.written(sortedKeys: true), python)
+        for path in ["contacts/board.json", "internships/board.json", "desk/settings.json"] {
+            let text = try String(contentsOf: DemoVault.url.appendingPathComponent(path), encoding: .utf8)
+            let read = try XCTUnwrap(JSONText(text))
+            XCTAssertEqual(JSONText(read.written(sortedKeys: false)), read, path)
+        }
+        XCTAssertNil(JSONText("{\"a\": 1"))
+        XCTAssertNil(JSONText("{} {}"))
+        func join(_ base: String, _ mine: String, _ theirs: String) -> String? {
+            NoteJoin.json(mine: mine, base: base, theirs: theirs)?.split(whereSeparator: \.isWhitespace).joined()
+        }
+        // Another key on each side, and the same one on both: this Mac's value. The order of the keys stays.
+        XCTAssertEqual(join(#"{"z":1,"a":1,"b":1}"#, #"{"z":2,"a":1,"b":2}"#, #"{"z":1,"a":3,"b":3,"new":4}"#), #"{"z":2,"a":3,"b":2,"new":4}"#)
+        XCTAssertEqual(join(#"["a","b"]"#, #"["a","b","c"]"#, #"["b","d"]"#), #"["b","c","d"]"#)
+        // One side can't be read: the other one counts.
+        XCTAssertEqual(join("{}", "{", #"{"a":1}"#), #"{"a":1}"#)
+        XCTAssertEqual(join("{}", #"{"a":1}"#, "{"), #"{"a":1}"#)
+        XCTAssertNil(join("{}", "{", "}"))
+        // An entry taken out on one side stays out, unless its status moved on the other.
+        XCTAssertEqual(join(#"[{"id":"a-1","status":"x"},{"id":"a-2","status":"x"}]"#, #"[]"#, #"[{"id":"a-1","status":"x","seen":1},{"id":"a-2","status":"y"}]"#),
+                       #"[{"id":"a-2","status":"y"}]"#)
     }
 
     func testAMissingNetworkIsToldApart() {
@@ -551,6 +781,49 @@ final class SafeEditTests: XCTestCase {
         prefs.vaultPath = vault.path
         prefs.wantsLive = true
         return Store(prefs: prefs, calendar: calendar ?? FakeCalendar())
+    }
+
+    /// Nothing drifts without a line under "In step", and the line goes when the thing is settled.
+    @MainActor func testWhatIsOutOfStepIsNamed() async throws {
+        XCTAssertEqual(Store(prefs: Preferences(defaults: nil)).outOfStep, [], "the demo is in step")
+        let (base, vault, git) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let store = liveStore(vault)
+        func names() -> Set<String> { Set(store.outOfStep.map(\.id)).subtracting(["run"]) }
+        store.syncNow()
+        await store.settle()
+        XCTAssertEqual(names(), [])
+        // Changed by hand, or by another tool: ⌘R sends the note, and names the script.
+        let long = Date().addingTimeInterval(-600)
+        for (path, text) in ["people/new.md": "hello", "scripts/x.py": "print(1)"] {
+            let file = vault.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try text.write(to: file, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.modificationDate: long], ofItemAtPath: file.path)
+        }
+        store.sync()
+        await store.settle()
+        XCTAssertEqual(names(), ["code"])
+        XCTAssertTrue(store.outOfStep.contains { $0.detail.contains("scripts/x.py") })
+        XCTAssertEqual(try git.run(["show", "origin/main:people/new.md"]), "hello")
+        // A tick in between keeps the line.
+        let task = try XCTUnwrap(store.data.tasks.first { !$0.done })
+        store.toggle(task)
+        await store.settle()
+        XCTAssertEqual(names(), ["code"])
+        // A sync that fails is named until one works, also once the banner is dismissed.
+        try git.run(["remote", "set-url", "origin", base.appendingPathComponent("nowhere.git").path])
+        store.sync()
+        await store.settle()
+        store.banner = nil
+        XCTAssertEqual(names(), ["code", "sync"])
+        try git.run(["remote", "set-url", "origin", base.appendingPathComponent("remote.git").path])
+        try FileManager.default.removeItem(at: vault.appendingPathComponent("scripts/x.py"))
+        store.sync()
+        await store.settle()
+        XCTAssertEqual(names(), [])
+        store.prefs.joinedNotes = ["people/new.md"]
+        XCTAssertEqual(store.outOfStep.first { $0.id == "joined people/new.md" }?.fix, .joined("people/new.md"))
     }
 
     /// A helper that outlives its tool, as git's https process does on a dead network, must not hold the queue.

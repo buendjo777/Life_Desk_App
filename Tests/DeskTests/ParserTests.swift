@@ -133,11 +133,10 @@ final class ParserTests: XCTestCase {
         XCTAssertEqual(alpine.deadlineRow, "deadline-alpine-bme")
         XCTAssertEqual(alpine.items.filter(\.done).count, 3)
         XCTAssertEqual(data.masterDeadlines.count, 5)
-        let master = try XCTUnwrap(data.masterDeadline(for: alpine))
-        XCTAssertEqual(cal.isoStamp(master.date), "2026-11-30T11:59:00+01:00")
+        XCTAssertEqual(data.rounds(of: alpine).map { cal.isoStamp($0.date) }, ["2026-11-30T11:59:00+01:00"])
         // A bold programme cell still matches its uni file.
         let harbor = try XCTUnwrap(data.unis.first { $0.path == "uni/harbor-bme.md" })
-        XCTAssertEqual(data.masterDeadline(for: harbor).map { cal.isoDay($0.date) }, "2027-01-15")
+        XCTAssertEqual(data.rounds(of: harbor).map { cal.isoDay($0.date) }, ["2027-01-15"])
         let comparison = data.docs[VaultData.comparisonDoc] ?? ""
         let section = try XCTUnwrap(Parse.section(comparison, heading: alpine.comparisonHeading))
         XCTAssertTrue(section.hasPrefix("- Structure: 90 ECTS"))
@@ -208,11 +207,11 @@ final class ParserTests: XCTestCase {
         """
         let deadlines = Parse.masterDeadlines(text, cal)
         XCTAssertEqual(deadlines.count, 4)
-        XCTAssertEqual(deadlines[Parse.nameKey("Duke — MEng BME")].map { cal.isoDay($0.date) }, "2026-11-03")
-        let eth = try XCTUnwrap(deadlines[Parse.nameKey("ETH Zurich - MSc ITET and MSc BME")])
-        XCTAssertEqual(cal.isoStamp(eth.date), "2026-11-30T11:59:00+01:00")
-        XCTAssertTrue(eth.hasTime)
-        XCTAssertEqual(deadlines[Parse.nameKey("Thames — MSc AI")].map { cal.isoDay($0.date) }, "2027-01-06")
+        XCTAssertEqual(deadlines.map(\.name), ["duke meng bme", "eth zurich msc itet and msc bme",
+                                               "georgia tech ms ece, atlanta (recommended)", "thames msc ai"])
+        XCTAssertEqual(deadlines.map { cal.isoDay($0.closes.date) }, ["2026-11-03", "2026-11-30", "2026-12-16", "2027-01-06"])
+        XCTAssertEqual(cal.isoStamp(deadlines[1].closes.date), "2026-11-30T11:59:00+01:00")
+        XCTAssertEqual(deadlines.map(\.closes.hasTime), [false, true, false, false])
         XCTAssertNil(Parse.looseDate("31 Foo 2026", cal))
         XCTAssertNil(Parse.looseDate("32 Nov 2026", cal))
         XCTAssertNil(Parse.looseDate("3 Nov 2026, 25:00", cal))
@@ -354,6 +353,17 @@ final class ParserTests: XCTestCase {
         XCTAssertTrue(last.contains("\"status\": \"Rejected / closed\"\n"))
         XCTAssertTrue(last.contains("\"status\": \"Not started\","))
         XCTAssertNil(Parse.setBoardStatus(text, id: "o2", status: "Applied"))
+        // Two scans gave two openings one number: each still has a status of its own.
+        func twins(_ first: String, _ second: String) -> String {
+            let rows = [("Helvia", first), ("Nordia", second)].map { "    {\n      \"company\": \"\($0.0)\",\n      \"id\": \"o-1\",\n      \"status\": \"\($0.1)\"\n    }" }
+            return "{\n  \"openings\": [\n\(rows.joined(separator: ",\n"))\n  ]\n}\n"
+        }
+        let both = try XCTUnwrap(Parse.board(twins("Not started", "Not started"), cal))
+        XCTAssertEqual(both.map(\.sourceID), ["o-1", "o-1#2"])
+        XCTAssertEqual(Set(both.map(\.id)).count, 2)
+        XCTAssertEqual(Parse.setBoardStatus(twins("Not started", "Not started"), id: "o-1#2", status: "Applied", in: "openings"), twins("Not started", "Applied"))
+        XCTAssertEqual(Parse.setBoardStatus(twins("Not started", "Not started"), id: "o-1", status: "Applied", in: "openings"), twins("Applied", "Not started"))
+        XCTAssertNil(Parse.setBoardStatus(twins("Not started", "Not started"), id: "o-1#3", status: "Applied", in: "openings"))
         XCTAssertEqual(Parse.board(changed, DeskCalendar(timeZone: "Europe/Madrid"))?.first?.status, .interview)
     }
 
@@ -453,7 +463,7 @@ final class ParserTests: XCTestCase {
         XCTAssertEqual(Parse.students("not a table"), [])
         XCTAssertEqual(Parse.payments("month,initials\n2026-10,AB,x,y,z,,\n,,,,,,\nshort", cal), [])
         XCTAssertEqual(Parse.notes("text before any heading\n## not a date\nmore", cal), [])
-        XCTAssertEqual(Parse.masterDeadlines("| Programme | Deadline |\n|---|---|\n| X | whenever |", cal), [:])
+        XCTAssertEqual(Parse.masterDeadlines("| Programme | Deadline |\n|---|---|\n| X | whenever |", cal), [])
         XCTAssertEqual(Parse.table(""), [])
     }
 

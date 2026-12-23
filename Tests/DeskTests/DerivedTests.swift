@@ -69,14 +69,85 @@ final class DerivedTests: XCTestCase {
     }
 
     func testOneApplicationWindowShowsOnceOnTheCard() throws {
-        // Two uni files can share one window (ETH BME and ITET): the agent writes a row for each.
+        // Two uni files can share one window: one line of the table is about both.
         var shared = data
-        let alpine = try XCTUnwrap(shared.rows.first { $0.id == "deadline-alpine-bme" })
-        shared.rows.append(SnapshotRow(id: "deadline-alpine-twin", section: .deadline, rank: 9, title: alpine.title,
-                                       when: alpine.when, source: alpine.source))
+        var twin = try XCTUnwrap(shared.unis.first { $0.path == "uni/alpine-bme.md" })
+        twin.path = "uni/alpine-twin.md"
+        twin.title = "Alpine Institute of Technology · MSc Robotics"
+        twin.deadlineRow = "deadline-alpine-twin"
+        shared.unis.append(twin)
         let derived = Derived(data: shared, now: demoNow)
         XCTAssertEqual(derived.deadlines.count, 7)
         XCTAssertEqual(derived.distinctDeadlines.prefix(3).map(\.short), ["Exam", "Alpine", "Lakeside"])
+    }
+
+    /// 17 to 23 Dec 2026: the nightly run still knew the old programme, so the new one had no date anywhere.
+    func testASwappedProgrammeNeedsOnlyTheNotes() throws {
+        let table = """
+        ## The calendar, in order
+
+        | Closes | Programme | Round |
+        |---|---|---|
+        | **3 Nov 2026** | Dune — MEng BME | Round 1 |
+        | **16 Dec 2026** | Not used: Lakeside Tech — MS ECE | dropped |
+        | **6 Jan 2027, 23:59 UK** | Isle, London — MSc BME | Round 2 |
+        | **1 Feb 2027** | **Lakeside Tech — MS BMED** | this one |
+        | **15 Mar 2027** | Dune — MEng BME | Round 3 |
+        | **19 Jan 2027** | Dune — MEng BME | Round 2 |
+        | **10 Mar 2027** | Älpine — MSc | Round 2 |
+        | **2 Nov 2026** | Harbor — MSE | closed |
+
+        ## Other schools
+
+        | Programme | Closes |
+        |---|---|
+        | Lakeside Tech — MS Something | 20 Dec 2026 |
+        """
+        func uni(_ title: String, _ row: String = "", submitted: Bool = false) -> UniProgramme {
+            UniProgramme(path: "uni/\(title.prefix(4)).md", title: title, deadlineRow: row, comparisonHeading: "",
+                         items: submitted ? [Check(title: "Submitted", done: true, line: 1)] : [])
+        }
+        var notes = VaultData()
+        notes.masterDeadlines = Parse.masterDeadlines(table, cal)
+        notes.unis = [uni("Lakeside Tech · MS BMED", "deadline-lakeside-bmed"), uni("Isle · MSc"), uni("Dune · MEng"), uni("Harbor · MSE"),
+                      uni("Alpine · MSc", "deadline-alpine", submitted: true), uni("Tech · MSc")]
+        // What the run still says: a programme that is gone, one that is submitted, and the exam.
+        let old = try XCTUnwrap(Parse.stamp("2026-12-24", cal))
+        notes.rows = [
+            SnapshotRow(id: "deadline-lakeside-ece", section: .deadline, title: "Lakeside Tech · MS ECE", when: old, source: VaultData.deadlinesDoc),
+            SnapshotRow(id: "deadline-alpine", section: .deadline, title: "Alpine · MSc", when: old, source: VaultData.deadlinesDoc),
+            SnapshotRow(id: "deadline-exam", section: .deadline, title: "Retake", when: old, source: "study/x.md"),
+        ]
+        let d = Derived(data: notes, now: try XCTUnwrap(Parse.stamp("2026-12-23T08:00:00+01:00", cal)).date)
+        XCTAssertEqual(d.deadlines.map(\.short), ["Exam", "Isle", "Dune", "Lakeside"])
+        XCTAssertEqual(d.deadlines.map(\.daysLeft), [1, 15, 27, 40], "23:59 in London is the next day here")
+        let cards = Dictionary(uniqueKeysWithValues: d.uniCards.map { ($0.school, $0) })
+        XCTAssertEqual(cards["Lakeside Tech"]?.daysLeft, 40)
+        XCTAssertEqual(cards["Harbor"]?.isClosed, true, "every round has passed")
+        XCTAssertNil(cards["Alpine"]?.deadline, "sent: nothing left to close")
+        XCTAssertNil(cards["Tech"]?.deadline, "half a name is no match")
+        // Without any note, the run's rows are all there is.
+        notes.unis = []
+        XCTAssertEqual(Derived(data: notes, now: d.now).deadlines.count, 3)
+    }
+
+    /// The run says what it could not do; one slip that it recovers from is not worth a warning, two in a row are.
+    func testWhatTheRunCouldNotDo() {
+        func run(_ day: Int, _ failures: [String]) -> Run {
+            let start = Stamp(date: cal.date(year: 2026, month: 12, day: day, hour: 6, minute: 18) ?? Date(), hasTime: true)
+            return Run(startedAt: start, finishedAt: start, status: "ok", mode: "nightly", failures: failures)
+        }
+        func problems(_ runs: [Run]) -> [String] {
+            var data = VaultData()
+            data.runs = runs
+            return Derived(data: data, now: demoNow).runProblems.map { "\($0.text) x\($0.runs)" }
+        }
+        let date = "deadlines: no future date for deadline-lakeside"
+        XCTAssertEqual(problems([run(20, [date]), run(21, [date, "calendar: 1 unreadable line(s)"])]), ["No future date for deadline-lakeside x2"])
+        XCTAssertEqual(problems([run(20, ["calendar: 2 unreadable line(s)"]), run(21, ["calendar: 1 unreadable line(s)"])]), ["Calendar: 1 unreadable line(s) x2"])
+        XCTAssertEqual(problems([run(20, []), run(21, ["the injection eval has not passed for this version: email skipped"])]).count, 1)
+        XCTAssertEqual(problems([run(20, [date]), run(21, [])]), [], "over")
+        XCTAssertEqual(problems([]), [])
     }
 
     func testSummarySentence() {

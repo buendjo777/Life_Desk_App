@@ -449,8 +449,11 @@ final class ClickTests: XCTestCase {
         let card = store.d.uniCards[0], step = try XCTUnwrap(card.programme.items.last { !$0.done })
         let cell = try XCTUnwrap(heard(window).first { $0.words.hasPrefix("\(card.school): \(step.title)") }).frame
         click(window, x: cell.midX, y: cell.midY)
-        XCTAssertEqual(store.d.uniCards[0].programme.items.first { $0.line == step.line }?.done, true)
-        XCTAssertEqual(store.d.uniCards[0].progress.done, card.progress.done + 1)
+        // The last step is "Submitted": the card goes behind the open ones.
+        let after = try XCTUnwrap(store.d.uniCards.first { $0.id == card.id })
+        XCTAssertEqual(after.programme.items.first { $0.line == step.line }?.done, true)
+        XCTAssertEqual(after.progress.done, card.progress.done + 1)
+        XCTAssertNotEqual(store.d.uniCards[0].id, card.id)
     }
 
     func testAddingAProposalCanBeTakenBack() {
@@ -496,14 +499,14 @@ final class ClickTests: XCTestCase {
         list.contentView.scroll(to: NSPoint(x: 0, y: max(0, all - list.contentView.bounds.height)))
         list.reflectScrolledClipView(list.contentView)
         settle()
-        XCTAssertEqual(TabLayout.arranged(.system, .main, prefs: store.prefs.layouts["system"]).map(\.id), ["system.history", "system.portfolio"])
+        XCTAssertEqual(TabLayout.arranged(.system, .main, prefs: store.prefs.layouts["system"]).map(\.id), ["system.step", "system.history", "system.portfolio"])
         press(window, "Move Portfolio page up")
-        XCTAssertEqual(TabLayout.arranged(.system, .main, prefs: store.prefs.layouts["system"]).map(\.id), ["system.portfolio", "system.history"])
+        XCTAssertEqual(TabLayout.arranged(.system, .main, prefs: store.prefs.layouts["system"]).map(\.id), ["system.step", "system.portfolio", "system.history"])
         press(window, "Hide Run history")
-        XCTAssertEqual(TabLayout.arranged(.system, .main, prefs: store.prefs.layouts["system"]).map(\.id), ["system.portfolio"])
+        XCTAssertEqual(TabLayout.arranged(.system, .main, prefs: store.prefs.layouts["system"]).map(\.id), ["system.step", "system.portfolio"])
         press(window, "Show Run history")
         press(window, "Reset layout")
-        XCTAssertEqual(TabLayout.arranged(.system, .main, prefs: store.prefs.layouts["system"]).map(\.id), ["system.history", "system.portfolio"])
+        XCTAssertEqual(TabLayout.arranged(.system, .main, prefs: store.prefs.layouts["system"]).map(\.id), ["system.step", "system.history", "system.portfolio"])
     }
 
     func testClickingATabWordSwitchesTab() {

@@ -116,16 +116,28 @@ struct Derived {
         let isExam: Bool
     }
 
-    /// Upcoming deadlines, nearest first. Programme dates come from the master doc when a `uni/` file links them.
+    /// When a programme closes: its next round in the master table, or its last one once all have passed. The nightly
+    /// run's date stands in only when the table has no line for it.
+    func deadline(of programme: UniProgramme) -> Stamp? {
+        let rounds = data.rounds(of: programme).sorted { $0.date < $1.date }
+        return rounds.first { closing($0) > now } ?? rounds.last ?? data.rows.first { $0.id == programme.deadlineRow }?.when
+    }
+
+    /// Upcoming deadlines, nearest first. The programmes and their dates come straight from his notes, so one he swaps
+    /// is right at once; a submitted one has none left. The nightly run only adds the rest (the exam).
     var deadlines: [Deadline] {
         once {
-            data.rows(.deadline).compactMap { row -> Deadline? in
-                let uni = data.unis.first { $0.deadlineRow == row.id }
-                guard let stamp = uni.flatMap(data.masterDeadline) ?? row.when else { return nil }
-                let date = closing(stamp)
-                let isExam = row.source?.hasPrefix("study/") == true
-                let first = row.title.split(separator: " ").first.map(String.init) ?? row.title
-                return Deadline(id: row.id, title: row.title, short: isExam ? "Exam" : first, date: date,
+            let linked = Set(data.unis.map(\.deadlineRow))
+            let rest = data.rows(.deadline).filter { row in
+                data.unis.isEmpty || (row.source != VaultData.deadlinesDoc && !linked.contains(row.id))
+            }
+            let programmes = data.unis.filter { !$0.isSubmitted }.map { uni in
+                (id: uni.deadlineRow.isEmpty ? uni.path : uni.deadlineRow, title: uni.title, closes: deadline(of: uni), isExam: false)
+            }
+            return (rest.map { ($0.id, $0.title, $0.when, $0.source?.hasPrefix("study/") == true) } + programmes).compactMap { id, title, closes, isExam in
+                guard let date = closes.map(closing) else { return nil }
+                let first = title.split(separator: " ").first.map(String.init) ?? title
+                return Deadline(id: id, title: title, short: isExam ? "Exam" : first, date: date,
                                 daysLeft: countdown(to: date), isExam: isExam)
             }
             .filter { $0.daysLeft >= 0 }

@@ -164,6 +164,7 @@ enum TabLayout {
             DeskSection("system.latest", "Latest run", slot: .lead) { LatestRunCard() },
             DeskSection(gauge: "system.gauge", "The last 14 nights"),
             DeskSection("system.models", "Models", slot: .side) { ModelsCard() },
+            DeskSection("system.step", "In step") { InStepList() },
             DeskSection("system.history", "Run history") { RunHistory() },
             DeskSection("system.portfolio", "Portfolio page") { PortfolioLink() },
         ]

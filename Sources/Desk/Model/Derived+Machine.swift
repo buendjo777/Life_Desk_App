@@ -142,6 +142,22 @@ extension Derived {
         runHistory.flatMap { run in (run.failures ?? []).map { (run, $0) } }
     }
 
+    /// What the last run could not do, with the number of runs in a row that said so. A slip it recovers from by itself (an
+    /// unreadable line, a row it dropped) only counts when it comes back: one night of it stays in the run history.
+    var runProblems: [(text: String, runs: Int)] {
+        func kind(_ failure: String) -> String { failure.filter { !$0.isNumber } }
+        let slips = ["scanner:", "calendar:", "draft removed", "focus item dropped", "rows dropped", "verifier"]
+        return (data.runs.last?.failures ?? []).compactMap { failure in
+            let runs = data.runs.reversed().prefix { ($0.failures ?? []).contains { kind($0) == kind(failure) } }.count
+            guard runs > 1 || !slips.contains(where: failure.hasPrefix) else { return nil }
+            let text = failure.hasPrefix("deadlines: ") ? String(failure.dropFirst("deadlines: ".count)) : failure
+            return (text.prefix(1).uppercased() + text.dropFirst(), runs)
+        }
+    }
+
+    /// Open programmes that no line of the master table is about.
+    var undatedProgrammes: [UniCard] { uniCards.filter { $0.deadline == nil && !$0.isSubmitted } }
+
     /// "Wed 11 Nov, 06:30 to 06:34".
     func runTimes(_ run: Run) -> String {
         cal.format(run.startedAt.date, "EEE d MMM, HH:mm") + (run.finishedAt.map { " to \(cal.time($0.date))" } ?? "")

@@ -89,7 +89,7 @@ No uppercase labels, no dots between words in Desk's own text. Titles from the v
 - **History:** best month and all time | gauge | by year. Then 24 months and by student.
 - **Finance:** balance and received | gauge | by category. Then money ahead, insights, budgets, fixed costs, the calendar, trips, months, places, payments.
 - **Health:** last night's signs, each on its usual range | gauge | activities. Then the nights, sessions, distance and streak, twelve weeks.
-- **System:** the latest run | gauge | models. Then the history and the way to the portfolio page.
+- **System:** the latest run | gauge | models. Then In step (one line when all is well), the history and the way to the portfolio page.
 
 ## Motion
 - **The one effect:** when Desk opens, the needle runs up the scale and back to now, once. When a tab opens it swings to its place; on Year it draws the days as it passes them.

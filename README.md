@@ -41,7 +41,7 @@ The first launch is a three-step setup:
 
 Desk then creates `~/Desk`, plain text you can edit in any editor. Its `CLAUDE.md` tells any AI assistant the file formats.
 
-Make it yours in **Customise** (the sliders button at the top right, or ⌘K): appearance, colours, density, which tabs exist and which sections each one shows. To back the vault up or use it on two Macs, make the folder a private GitHub repository; Desk pulls and pushes it with the `git` already on the Mac. A plain folder works too: then Desk never runs git.
+Make it yours in **Customise** (the sliders button at the top right, or ⌘K): appearance, colours, density, which tabs exist and which sections each one shows. To back the vault up or use it on two Macs, make the folder a private GitHub repository; Desk keeps the two in step with the `git` already on the Mac: it saves and sends every note that changed, and puts two versions of one note together. System says so when something is not in step. A plain folder works too: then Desk never runs git.
 
 To publish a new version: `scripts/release.sh v1.2`. It builds `Desk.zip` and creates the GitHub release (the GitHub CLI must be signed in once with `gh auth login`).
 

@@ -164,16 +164,18 @@ extension Parse {
         )
     }
 
-    /// `Masters/Deadlines 2027.md`: programme → deadline, keyed by `nameKey`. The date is in a "Closes"
-    /// (or "Deadline") column. This doc is the master for programme deadlines.
-    static func masterDeadlines(_ text: String, _ cal: DeskCalendar) -> [String: Stamp] {
-        var result: [String: Stamp] = [:]
-        for row in table(text) {
+    /// The calendar of `Masters/Deadlines 2027.md`, the master for programme deadlines: the first table with a
+    /// "Programme" column and a "Closes" (or "Deadline") one. The doc's other tables are not deadlines.
+    static func masterDeadlines(_ text: String, _ cal: DeskCalendar) -> [MasterDeadline] {
+        let lines = splitLines(text).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard let head = lines.firstIndex(where: { line in
+            line.hasPrefix("|") && line.contains("Programme") && (line.contains("Closes") || line.contains("Deadline"))
+        }) else { return [] }
+        return table(lines[head...].prefix { $0.hasPrefix("|") }.joined(separator: "\n")).compactMap { row in
             guard let programme = row["Programme"], let raw = row["Closes"] ?? row["Deadline"],
-                  let deadline = looseDate(raw, cal) else { continue }
-            result[nameKey(programme)] = deadline
+                  let closes = looseDate(raw, cal) else { return nil }
+            return MasterDeadline(name: nameKey(programme), closes: closes)
         }
-        return result
     }
 
     /// A draft: front matter `to, thread, status, created`, then the body.

@@ -120,7 +120,7 @@ extension Derived {
     var uniCards: [UniCard] {
         once {
             data.unis.map { programme in
-                let deadline = (data.masterDeadline(for: programme) ?? data.rows.first { $0.id == programme.deadlineRow }?.when).map(closing)
+                let deadline = programme.isSubmitted ? nil : deadline(of: programme).map(closing)
                 let parts = programme.title.components(separatedBy: " · ")
                 let progress = Self.progress(programme.items)
                 return UniCard(

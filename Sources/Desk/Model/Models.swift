@@ -247,8 +247,16 @@ struct UniProgramme: Identifiable, Hashable {
     var comparisonHeading: String
     var items: [Check]
     var id: String { path }
+    /// "ETH Zurich": the title up to " · ".
+    var school: String { title.components(separatedBy: " · ")[0] }
     /// Ticked "Submitted …" in its checklist.
     var isSubmitted: Bool { items.contains { $0.done && $0.title.lowercased().hasPrefix("submitted") } }
+}
+
+/// One line of the master table of deadlines: a round of a programme (its `nameKey`) and when it closes.
+struct MasterDeadline: Hashable {
+    var name: String
+    var closes: Stamp
 }
 
 struct Target: Identifiable, Hashable {

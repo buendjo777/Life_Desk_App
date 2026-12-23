@@ -50,7 +50,8 @@ struct VaultData {
     var study: StudyFile?
     var projects: [Project] = []
     var unis: [UniProgramme] = []
-    var masterDeadlines: [String: Stamp] = [:]
+    /// The rounds in `Masters/Deadlines 2027.md`, in its order.
+    var masterDeadlines: [MasterDeadline] = []
     /// `nil` when the file is absent: the tab then shows an Open board button.
     var targets: [Target]?
     var people: [Person]?
@@ -106,10 +107,17 @@ struct VaultData {
     /// One student's lesson notes.
     static func notesFile(_ initials: String) -> String { "tutoring/notes/\(initials).md" }
 
-    /// The master doc's deadline for a programme, when its comparison heading or title names the same
-    /// programme. Otherwise the agent's `deadline` row has the date.
-    func masterDeadline(for programme: UniProgramme) -> Stamp? {
-        masterDeadlines[Parse.nameKey(programme.comparisonHeading)] ?? masterDeadlines[Parse.nameKey(programme.title)]
+    /// A programme's rounds: the lines of the master table that start with its school. `rows_of` in the vault's
+    /// `scripts/desk.py` follows the same rule, so Desk and the nightly run can't disagree. "Not used: …" starts
+    /// with something else.
+    func rounds(of programme: UniProgramme) -> [Stamp] {
+        let school = Parse.nameKey(programme.school)
+        guard !school.isEmpty else { return [] }
+        return masterDeadlines.filter { round in
+            guard round.name.hasPrefix(school) else { return false }
+            return round.name.dropFirst(school.count).first.map { !$0.isLetter && !$0.isNumber } ?? true
+        }
+        .map(\.closes)
     }
 
     func rows(_ section: RowSection) -> [SnapshotRow] {
@@ -268,7 +276,7 @@ extension VaultData {
 enum ParseCache {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var docs: [String: (raw: String, plain: String)] = [:]
-    nonisolated(unsafe) private static var deadlines: (raw: String, zone: String, result: [String: Stamp])?
+    nonisolated(unsafe) private static var deadlines: (raw: String, zone: String, result: [MasterDeadline])?
 
     static func plainDoc(_ path: String, _ raw: String) -> String {
         lock.lock()
@@ -284,7 +292,7 @@ enum ParseCache {
         return plain
     }
 
-    static func masterDeadlines(_ text: String, _ cal: DeskCalendar) -> [String: Stamp] {
+    static func masterDeadlines(_ text: String, _ cal: DeskCalendar) -> [MasterDeadline] {
         let zone = cal.calendar.timeZone.identifier
         lock.lock()
         if let hit = deadlines, hit.raw == text, hit.zone == zone {

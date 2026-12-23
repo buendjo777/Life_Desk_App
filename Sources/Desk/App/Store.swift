@@ -81,6 +81,9 @@ final class Store {
     /// The day shown in the timeline; `nil` means today.
     var selectedDay: Date?
     private(set) var lastSync: Date?
+    /// What the last sync left on this Mac, and why it failed, if it did: named under "In step" on System.
+    private(set) var leftBehind: [SyncReport.Left] = []
+    private(set) var syncProblem: String?
     /// A sync is running, and whether the last one was asked for by hand (only that one gets a tick).
     private(set) var syncing = false
     private(set) var syncedByHand = false
@@ -183,6 +186,8 @@ final class Store {
         liveTrips = []
         banner = nil
         lastSync = nil
+        leftBehind = []
+        syncProblem = nil
         busy = 0
         syncing = false
         pending = nil
@@ -527,7 +532,7 @@ final class Store {
         dirty = []
         guard !paths.isEmpty else { return }
         enqueue(failure: "Saved locally, but the vault did not sync") { [weak self] git in
-            do { try await git.commitAndSync(paths: paths) } catch {
+            do { self?.noteJoined(try await git.commitAndSync(paths: paths)) } catch {
                 // Another tool may have held the vault before anything was committed: the next sync tries these again.
                 self?.dirty.formUnion(paths)
                 throw error
@@ -610,6 +615,7 @@ final class Store {
         }
         if busy == 0 { syncing = false }
         guard isSync else { return }
+        syncProblem = problem
         if problem == nil { lastSync = Date() }
         reload()
     }
@@ -897,8 +903,8 @@ final class Store {
         importClasses(explicit: true)
     }
 
-    /// Live: `git pull --ff-only`, then re-read the vault and the calendar. On failure, a banner:
-    /// never a silently stale view. Demo: re-read the bundled vault.
+    /// Live: save the notes, bring in GitHub's side and send this Mac's (`VaultGit`), then re-read the vault and the
+    /// calendar. On failure, a banner: never a silently stale view. Demo: re-read the bundled vault.
     func sync(byHand: Bool = false) {
         guard mode == .live else {
             reload()
@@ -910,16 +916,39 @@ final class Store {
         // One is already running: a second click does not queue another.
         guard !syncing else { return }
         syncing = git != nil
-        enqueue(failure: "Sync failed, so this view may be stale") { git in
+        let queuedIn = epoch
+        enqueue(failure: "Sync failed, so this view may be stale") { [weak self] git in
             // The Mac has just woken up and the network is not there yet: wait a little before saying anything.
             for pause in Self.offlinePauses {
-                do { return try await git.pull() } catch let problem as Git.Failure where problem.isOffline {
+                do {
+                    self?.took(try await git.pull(byHand: byHand), queuedIn)
+                    return
+                } catch let problem as Git.Failure where problem.isOffline {
                     try? await Task.sleep(for: pause)
                 }
             }
-            try await git.pull()
+            self?.took(try await git.pull(byHand: byHand), queuedIn)
         }
         refreshCalendar()
+    }
+
+    /// His answer about many notes that vanished at once.
+    func settleGone(bringBack: Bool) {
+        let queuedIn = epoch
+        enqueue(failure: "Sync failed, so this view may be stale") { [weak self] git in
+            self?.took(try await git.settleGone(bringBack: bringBack), queuedIn)
+        }
+    }
+
+    private func took(_ report: SyncReport, _ queuedIn: Int) {
+        guard epoch == queuedIn else { return }
+        leftBehind = report.left
+        noteJoined(report)
+    }
+
+    private func noteJoined(_ report: SyncReport) {
+        guard mode == .live, !report.joined.isEmpty else { return }
+        prefs.joinedNotes += report.joined.filter { !prefs.joinedNotes.contains($0) }
     }
 
     /// After Add or Undo. Demo has no Mac calendar: what was added there is in memory and comes in with a full read.

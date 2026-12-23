@@ -34,6 +34,23 @@ enum VaultWriter {
         return !lower.hasPrefix(tutoringFolder) && !lower.hasPrefix(financeFolder) && !isProtected(path)
     }
 
+    /// What Desk saves and sends to GitHub for him, whoever changed it: his notes. Not what stays on the Mac, not hidden
+    /// files, and not code.
+    static func isNote(_ path: String) -> Bool {
+        let parts = path.lowercased().split(separator: "/")
+        // "~$" is Word's mark of a document that is open.
+        return path == ".gitignore" || canBeJoined(path) && !parts.contains { $0.hasPrefix(".") || $0.hasPrefix("~$") }
+    }
+
+    /// Two versions of it may be put together: notes, and also hidden settings such as Obsidian's.
+    static func canBeJoined(_ path: String) -> Bool { isCommitted(path) && !isCode(path) && !path.lowercased().hasPrefix("private/") }
+
+    /// The nightly run's own files and other scripts. They wait for a person: a new version of the run reads no email until
+    /// it has passed its check.
+    static func isCode(_ path: String) -> Bool {
+        [".claude", "scripts", "tests"].contains(path.lowercased().split(separator: "/").first ?? "")
+    }
+
     /// Live mode only. Demo never reaches this: its edits stay in memory.
     static func write(_ text: String, to path: String, in root: URL, studyFile: String?) throws {
         guard isWritable(path, studyFile: studyFile) else {

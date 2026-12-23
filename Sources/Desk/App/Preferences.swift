@@ -86,6 +86,9 @@ final class Preferences {
         didSet { defaults?.set(try? JSONEncoder().encode(layouts), forKey: "layouts") }
     }
 
+    /// Notes that hold two versions since a sync, until he has looked at them.
+    var joinedNotes: [String] { didSet { defaults?.set(joinedNotes, forKey: "joinedNotes") } }
+
     var setups: [Setup] { didSet { defaults?.set(try? JSONEncoder().encode(setups), forKey: "setups") } }
 
     init(defaults: UserDefaults?) {
@@ -106,6 +109,7 @@ final class Preferences {
         wantsCalendar = defaults.map { $0.object(forKey: "wantsCalendar") as? Bool ?? true } ?? true
         dayMoves = defaults?.data(forKey: "dayMoves").flatMap { try? JSONDecoder().decode(DayMoves.self, from: $0) }
         cockpit = Self.dials(defaults?.stringArray(forKey: "cockpit") ?? [])
+        joinedNotes = defaults?.stringArray(forKey: "joinedNotes") ?? []
         dayStart = defaults?.data(forKey: "dayStart").flatMap { try? JSONDecoder().decode(DayStart.self, from: $0) }
         setups = defaults?.data(forKey: "setups").flatMap { try? JSONDecoder().decode([Setup].self, from: $0) } ?? []
         layouts = defaults?.data(forKey: "layouts").flatMap { try? JSONDecoder().decode([String: TabPrefs].self, from: $0) } ?? [:]
