@@ -2,6 +2,8 @@
 
 My personal life manager: a native macOS app that answers "what now?" in one glance. Ten tabs: **Today, Studying, Projects, Internship apps, Uni apps, Tutoring, History, Finance, Health, System.**
 
+**Also here:** *About Jose*, my portfolio. It is [live as a page](https://buendjo777.github.io/Life_Desk_App/), and a [3D version you walk through](#my-portfolio-in-3d) is being built.
+
 ![Today, light](design/screenshots/today-light.png)
 ![Today, dark](design/screenshots/today-dark.png)
 
@@ -24,6 +26,13 @@ These are mine; they are written down in [SPEC.md](SPEC.md) and [DESIGN.md](DESI
 
 ## Built with Claude
 I wrote the spec, the design brief and the mockup. Claude Code wrote the Swift in one session, following them, and logged every choice I had left open in [DECISIONS.md](DECISIONS.md). The step-by-step story is in [BUILD_NOTES.md](BUILD_NOTES.md).
+
+## My portfolio in 3D
+A device that comes apart, a lab with four machines that work, a zoom from a hospital into a neural network, a study where you try to trick my AI, and my bedroom. You walk through it in first person, in the browser, with an engine written for it and no library.
+
+![The chapters of the 3D portfolio](design/screenshots/portfolio-3d.jpg)
+
+The [build log](https://github.com/buendjo777/Life_Desk_App/blob/portfolio-next/BUILD.md) tells every step: what was done, why, and how it was checked. It is on the branch `portfolio-next` and not live yet.
 
 ## Install it
 Open Terminal, paste this line and press Return. No Xcode and no account are needed.
