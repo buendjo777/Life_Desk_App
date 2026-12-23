@@ -14,7 +14,7 @@ struct QuantKnow: View {
             VStack(alignment: .leading, spacing: 0) {
                 SectionHeader(title: "What you have to know")
                 ForEach(subjects) { subject in
-                    QuantFold(title: subject.name, count: subject.know.count) {
+                    QuantFold(id: "know \(subject.name)", title: subject.name, count: subject.know.count) {
                         VStack(alignment: .leading, spacing: t.sp8) {
                             ForEach(Array(subject.know.enumerated()), id: \.offset) { QuantText(text: $0.element) }
                         }
@@ -93,7 +93,7 @@ struct QuantProjects: View {
             VStack(alignment: .leading, spacing: 0) {
                 SectionHeader(title: "Quant projects")
                 ForEach(projects) { project in
-                    QuantFold(title: project.name, under: project.dates, note: "\(d.progress(project).done) of \(Derived.plural(project.steps.count, "step"))", standing: project.id == current) {
+                    QuantFold(id: "project \(project.id)", title: project.name, under: project.dates, note: "\(d.progress(project).done) of \(Derived.plural(project.steps.count, "step"))", standing: project.id == current) {
                         about(project, d)
                     }
                 }
@@ -145,7 +145,7 @@ struct QuantFirms: View {
                 SectionHeader(title: "Firms", subtitle: shown.count == all.count ? String(all.count) : "\(shown.count) of \(all.count)") { menus(all, filter) }
                 ForEach(waves, id: \.self) { wave in
                     let firms = shown.filter { $0.wave == wave }
-                    QuantFold(title: wave.map { "Wave \($0)" } ?? "No wave yet", count: firms.count, standing: wave == waves.first) {
+                    QuantFold(id: "wave \(wave ?? 0)", title: wave.map { "Wave \($0)" } ?? "No wave yet", count: firms.count, standing: wave == waves.first) {
                         ForEach(firms) { QuantFirm(firm: $0) }
                     }
                 }
@@ -225,7 +225,7 @@ struct QuantOffers: View {
             VStack(alignment: .leading, spacing: 0) {
                 SectionHeader(title: "If someone says yes")
                 ForEach(offers) { offer in
-                    QuantFold(title: offer.title) { QuantText(text: offer.text).padding(.bottom, t.sp16) }
+                    QuantFold(id: "offer \(offer.title)", title: offer.title) { QuantText(text: offer.text).padding(.bottom, t.sp16) }
                 }
             }
         }

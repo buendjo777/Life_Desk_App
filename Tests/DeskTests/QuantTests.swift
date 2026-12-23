@@ -246,6 +246,10 @@ final class QuantTests: XCTestCase {
         store.reload()
         XCTAssertEqual(store.d.quantSize, .low)
         XCTAssertEqual(Preferences(defaults: defaults).quantSize, .low)
+        // So is what he opened or closed.
+        XCTAssertEqual(Preferences(defaults: defaults).quantFolds, [:])
+        store.prefs.quantFolds["wave 1"] = false
+        XCTAssertEqual(Preferences(defaults: defaults).quantFolds, ["wave 1": false])
         defaults.set("huge", forKey: "quantSize")
         XCTAssertEqual(Preferences(defaults: defaults).quantSize, .core)
     }

@@ -84,7 +84,7 @@ No uppercase labels, no dots between words in Desk's own text. Titles from the v
 - **Today:** deadlines | gauge | timeline. Then today's three, today's list (Focus, Also due, Leftovers), important emails, needs confirmation; drafts, waiting, study today, the month.
 - **Year:** spent, taught, trained | the year's dial | the day under the pointer. Then what goes with what.
 - **Studying:** the parts of the plan | gauge | today's target. Then Jose's own lists, the topics to review, theory and problems, past papers against the plan. Under them, as a second part with its own title, the quant plan.
-- **Studying, no exam ahead:** the quant week | gauge | next dates. Then progress, projects and firms; on the right what to know, the tests, an offer, the notes and the exam that is over. In the week one row stands open, the nearest deadline or else the first that is not ticked. What past weeks left open is one closed list and never red.
+- **Studying, no exam ahead:** the quant week | gauge | next dates. Then progress, projects and firms; on the right what to know, the tests, an offer, the notes and the exam that is over. In the week one row stands open, the nearest deadline or else the first that is not ticked. The current project and the first wave stand open too; what he closes or opens stays so. What past weeks left open is one closed list and never red.
 - **Projects:** active | gauge | waiting and frozen. Ideas below.
 - **Internship apps:** gauge | the deadlines after the nearest. Then the board.
 - **Uni apps:** programmes | gauge | the next step of each, to tick in place. Then the step grid and the contacts.

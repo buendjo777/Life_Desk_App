@@ -84,6 +84,8 @@ final class Preferences {
     var dayStart: DayStart? { didSet { defaults?.set(try? JSONEncoder().encode(dayStart), forKey: "dayStart") } }
     /// How big a week of the quant plan is.
     var quantSize: QuantSize { didSet { defaults?.set(quantSize.rawValue, forKey: "quantSize") } }
+    /// The lines of the quant plan he opened or closed: they stay as he left them. The others stand as the page has them.
+    var quantFolds: [String: Bool] { didSet { defaults?.set(quantFolds, forKey: "quantFolds") } }
     var layouts: [String: TabPrefs] {
         didSet { defaults?.set(try? JSONEncoder().encode(layouts), forKey: "layouts") }
     }
@@ -111,6 +113,7 @@ final class Preferences {
         wantsCalendar = defaults.map { $0.object(forKey: "wantsCalendar") as? Bool ?? true } ?? true
         dayMoves = defaults?.data(forKey: "dayMoves").flatMap { try? JSONDecoder().decode(DayMoves.self, from: $0) }
         quantSize = defaults?.string(forKey: "quantSize").flatMap(QuantSize.init) ?? .core
+        quantFolds = defaults?.dictionary(forKey: "quantFolds") as? [String: Bool] ?? [:]
         cockpit = Self.dials(defaults?.stringArray(forKey: "cockpit") ?? [])
         joinedNotes = defaults?.stringArray(forKey: "joinedNotes") ?? []
         dayStart = defaults?.data(forKey: "dayStart").flatMap { try? JSONDecoder().decode(DayStart.self, from: $0) }

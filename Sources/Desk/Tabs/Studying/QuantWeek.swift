@@ -305,7 +305,7 @@ struct QuantProgress: View {
                     }
                 }
                 if !left.isEmpty {
-                    QuantFold(title: "Left behind", count: left.count) {
+                    QuantFold(id: "left", title: "Left behind", count: left.count) {
                         ForEach(left, id: \.item.id) { week, item in QuantRow(item: item, label: "Week \(week.number)") }
                     }
                 }
@@ -314,12 +314,13 @@ struct QuantProgress: View {
     }
 }
 
-/// A line that opens in place. Closed unless `standing`.
+/// A line that opens in place. Closed unless `standing`, until he clicks it: then it stays as he left it.
 struct QuantFold<Content: View>: View {
+    @Environment(Store.self) private var store
     @Environment(\.theme) private var t
-    /// What he chose. `nil`: it stands as `standing` says.
-    @State private var choice: Bool?
     @State private var hovering = false
+    /// What it is remembered by.
+    let id: String
     let title: String
     var under: String?
     var count: Int?
@@ -329,9 +330,9 @@ struct QuantFold<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        let open = choice ?? standing
+        let open = store.prefs.quantFolds[id] ?? standing
         VStack(alignment: .leading, spacing: 0) {
-            Button { choice = !open } label: {
+            Button { store.prefs.quantFolds[id] = !open } label: {
                 HStack(spacing: t.sp12) {
                     VStack(alignment: .leading, spacing: t.sp2) {
                         Text(verbatim: title).style(\.rowTitle, \.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)

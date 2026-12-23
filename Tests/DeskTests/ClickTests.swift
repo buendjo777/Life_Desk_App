@@ -378,6 +378,31 @@ final class ClickTests: XCTestCase {
         XCTAssertNil(store.banner)
     }
 
+    /// The project he is on and the first wave stand open. What he closed or opened stays so when he comes back to the tab.
+    func testAFoldStaysAsHeLeftIt() throws {
+        let store = Store(demoDay: "2026-12-01T08:12:00+01:00")
+        store.tab = .studying
+        let window = makeWindow(store)
+        defer { window.close() }
+        window.setContentSize(NSSize(width: 1440, height: 2600))
+        func says(_ words: String) -> Bool { heard(window).contains { $0.words.contains(words) } }
+        func fold(_ title: String) throws {
+            let button = try XCTUnwrap(heard(window).first { $0.role == "AXButton" && $0.words.hasPrefix(title) }, title).frame
+            click(window, x: button.midX, y: button.midY)
+        }
+        // A step of the first project, and a firm of the first wave and of the second.
+        let step = "Two more columns", first = "Reads projects first, marks later.", second = "Two rounds of coding."
+        XCTAssertEqual([says(step), says(first), says(second)], [true, true, false])
+        for title in ["Bus delays", "Wave 1", "Wave 2"] { try fold(title) }
+        XCTAssertEqual([says(step), says(first), says(second)], [false, false, true])
+        store.show(.today)
+        settle()
+        store.show(.studying)
+        XCTAssertEqual([says(step), says(first), says(second)], [false, false, true], "as he left them")
+        try fold("Wave 1")
+        XCTAssertTrue(says(first))
+    }
+
     /// Another week by the arrows or by the gauge, another size, and what was left behind.
     func testTurningTheQuantWeeks() throws {
         let store = Store(demoDay: "2026-12-01T08:12:00+01:00")
