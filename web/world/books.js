@@ -1,0 +1,67 @@
+"use strict";
+/* Books for every shelf: boards, a rounded spine with its title, and a block of pages set in a little.
+   All spines share one picture, so a full shelf is drawn in one go. row() reads a line such as "calculus /optics _80 atlas+chess":
+   upright, leaning on the one before, an 80 mm gap, a pile from the bottom up. */
+window.Books = (world) => {
+  const { Shape, at, mul, V, lin, mat } = W3, H = Math.PI / 2, k = world.phone ? 0.5 : 1, W = 2048 * k, HIGH = 1024 * k, CW = W / 24, CH = 470 * k;
+  // name: title, cover, ink, look, thickness, height and depth in mm, second colour.
+  const LIST = Object.entries({
+    calculus: ["Calculus", "#1f3554", "#e2bf6a", "cloth", 44, 252, 182], linear: ["Linear Algebra", "#ebe6da", "#22344f", "gloss", 30, 240, 172, "#c8502c"], signals: ["Signals", "#cf5a27", "#fbf3e6", "gloss", 36, 250, 186, "#1c2430"], control: ["Automatic Control", "#22262c", "#f0ece2", "gloss", 38, 254, 184, "#cf5a27"], circuits: ["Circuits", "#2f5a4a", "#f1e7cf", "cloth", 40, 260, 190], electronics: ["Electronics", "#8c2d22", "#f6eee0", "gloss", 46, 262, 190, "#1d1f24"],
+    physics1: ["Physics", "#33607e", "#f3ead6", "set", 36, 246, 176, "I"], physics2: ["Physics", "#33607e", "#f3ead6", "set", 34, 246, 176, "II"], physics3: ["Physics", "#33607e", "#f3ead6", "set", 32, 246, 176, "III"], statistics: ["Statistics", "#d9cfb8", "#2a2b2e", "paper", 24, 232, 160, "#8c2d22"], materials: ["Materials", "#6c737c", "#ffffff", "gloss", 32, 248, 182, "#e0b04a"], heat: ["Heat", "#5e2328", "#e2bf6a", "cloth", 34, 238, 168],
+    algorithms: ["Algorithms", "#e8e4dc", "#a3271d", "gloss", 48, 238, 184, "#a3271d"], c: ["C", "#f0ede6", "#2b5ea6", "paper", 18, 232, 166, "#2b5ea6"], medical: ["Biomedical Signals", "#1f6a6a", "#eff6f3", "gloss", 30, 246, 178, "#eff6f3"], neural: ["Neural Networks", "#15171b", "#e9e9e6", "gloss", 32, 240, 172, "#cf5a27"], chess: ["Chess", "#4a3021", "#dcb766", "leather", 34, 226, 158, ""], endgames: ["Endgames", "#25211e", "#dcb766", "cloth", 24, 222, 150],
+    rowing: ["Rowing", "#a9c0cc", "#1c3148", "paper", 22, 228, 160, "#1c3148"], swimming: ["Swimming", "#2a78a8", "#f4f8fa", "paper", 18, 214, 144, "#f4f8fa"], basel: ["Basel", "#b03226", "#fbf5ea", "paper", 17, 198, 122, "#fbf5ea"], brussels: ["Bruxelles", "#deb23e", "#1c1c1e", "paper", 18, 198, 122, "#1c1c1e"], madrid: ["Madrid", "#e9dfc9", "#a3271d", "paper", 20, 198, 122, "#a3271d"], german: ["Deutsch", "#4a4f57", "#efca4e", "gloss", 30, 224, 158, "#efca4e"],
+    french: ["Français", "#27478a", "#f4f0e6", "gloss", 26, 224, 158, "#c7402f"], english: ["English", "#315c3d", "#f1e7cf", "cloth", 28, 224, 158], atlas: ["Atlas", "#1d3f35", "#dcb766", "cloth", 30, 306, 214], stars: ["Astronomy", "#171f3d", "#d9deea", "gloss", 28, 270, 198, "#e9b949"], mechanics: ["Mechanics", "#b98a3c", "#231c10", "cloth", 38, 244, 176], optics: ["Optics", "#e6dcc6", "#3a2a55", "paper", 22, 234, 164, "#6a4a8a"],
+    old1: ["", "#6b3a24", "#dcb766", "leather", 40, 262, 180, "I"], old2: ["", "#6b3a24", "#dcb766", "leather", 42, 262, 180, "II"], old3: ["", "#6b3a24", "#dcb766", "leather", 38, 262, 180, "III"], old4: ["", "#6b3a24", "#dcb766", "leather", 41, 262, 180, "IV"], old5: ["", "#6b3a24", "#dcb766", "leather", 39, 262, 180, "V"], novel1: ["", "#d8c9ab", "#4a2a1c", "paper", 20, 182, 112, "#4a2a1c"],
+    novel2: ["", "#2d4a5e", "#f0e6d2", "paper", 26, 184, 114, "#cf8a3c"], novel3: ["", "#a8442c", "#f6ead2", "paper", 17, 180, 110, "#f6ead2"], novel4: ["", "#efe9dc", "#1d1f24", "paper", 22, 186, 116, "#8c2d22"], novel5: ["", "#3b4a35", "#e9ddbf", "paper", 24, 184, 114, "#e9ddbf"], novel6: ["", "#1b1c20", "#d9b25e", "paper", 19, 182, 112, "#d9b25e"], notes1: ["", "#24272c", "#c9c4b8", "plain", 16, 214, 146], notes2: ["", "#8a3a2a", "#e6d6bd", "plain", 16, 214, 146], notes3: ["", "#c9b48c", "#6a5230", "plain", 16, 214, 146]
+  }).map(([id, [title, cover, ink, look, w, h, d, extra]], n) => ({ id, title, cover, ink, look, mm: [w, h], w: w / 1000, h: h / 1000, d: d / 1000, extra, n })), byName = Object.fromEntries(LIST.map((b) => [b.id, b]));
+  let q = 9; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
+
+  // ---------- The picture: 48 spines in two rows, then the edges of the pages and a patch of plain white.
+  const c = document.createElement("canvas"); c.width = W; c.height = HIGH; const g = c.getContext("2d"), SERIF = "Georgia,'Times New Roman',serif", SANS = "'Helvetica Neue',Arial,sans-serif";
+  const fit = (text, size, room, face, weight = 600) => { do g.font = `${weight} ${size}px ${face}`; while (g.measureText(text).width > room && (size *= 0.94) > 3); return size; };
+  // Along the spine, from top to bottom, as on most English books.
+  const along = (b, text, y, size, room, face, weight) => { g.save(); g.translate(b.mm[0] / 2, y); g.rotate(H); size = fit(text, size, room, face, weight); g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillText(text, 0, size * 0.34); const long = g.measureText(text).width; g.restore(); return long; };
+  const rule = (b, y, t = 0.7) => g.fillRect(0, y, b.mm[0], t);
+  function spine(b) {
+    const [w, h] = b.mm; g.fillStyle = b.cover; g.fillRect(0, 0, w, h); g.fillStyle = b.ink;
+    if (b.look === "cloth") { for (const y of [12, 14.4, h - 14, h - 16.4]) rule(b, y); w > 36 ? (g.textAlign = "center", g.textBaseline = "middle", fit(b.title, 9.5, w - 7, SERIF), g.fillText(b.title, w / 2, h * 0.24), g.fillRect(w * 0.3, h * 0.24 + 8, w * 0.4, 0.6)) : along(b, b.title, h * 0.14, w * 0.46, h * 0.5, SERIF); g.save(); g.translate(w / 2, h * 0.84); g.rotate(Math.PI / 4); g.lineWidth = 0.7; g.strokeStyle = b.ink; g.strokeRect(-3, -3, 6, 6); g.fillRect(-1.2, -1.2, 2.4, 2.4); g.restore(); }
+    else if (b.look === "gloss") { g.fillStyle = b.extra; g.fillRect(0, h * 0.8, w, h * 0.2); g.fillRect(0, 0, w, 7); g.fillStyle = b.ink; along(b, b.title, h * 0.09, w * 0.5, h * 0.66, SANS, 700); g.fillStyle = b.cover; g.beginPath(); g.arc(w / 2, h * 0.9, Math.min(4.4, w * 0.16), 0, 7); g.fill(); }
+    else if (b.look === "set") { g.fillStyle = "#1c3a50"; g.fillRect(0, h * 0.14, w, h * 0.2); g.fillStyle = b.ink; for (const y of [h * 0.14 - 2, h * 0.34 + 1.3]) rule(b, y); g.textAlign = "center"; g.textBaseline = "middle"; fit(b.title, 8.5, w - 6, SERIF); g.fillText(b.title, w / 2, h * 0.24); g.font = `600 15px ${SERIF}`; g.fillText(b.extra, w / 2, h * 0.5); rule(b, h * 0.92); }
+    else if (b.look === "leather") { for (let i = 0; i < 6; i++) { const y = h * (0.07 + i * 0.172); for (const e of [-2.8, 2.2]) rule(b, y + e, 0.55); } const panel = (i, col, text, size) => { const y = h * (0.07 + i * 0.172) + 4; g.fillStyle = col; g.fillRect(0, y, w, h * 0.172 - 8); g.fillStyle = b.ink; g.textAlign = "center"; g.textBaseline = "middle"; fit(text, size, w - 7, SERIF); g.fillText(text, w / 2, y + h * 0.086 - 3); }; b.title ? panel(1, "#1f2a22", b.title, 9.5) : panel(1, "#7d1f1a", "Atlas", 9.5); if (b.extra) panel(2, "#221a16", b.extra, 11); g.fillStyle = b.ink; for (const i of [0, 3, 4]) { g.save(); g.translate(w / 2, h * (0.156 + i * 0.172)); for (let a = 0; a < 8; a++) { g.rotate(Math.PI / 4); g.beginPath(); g.ellipse(0, 3.4, a % 2 ? 0.7 : 1.1, 3, 0, 0, 7); g.fill(); } g.restore(); } }
+    else if (b.look === "paper") { const y = h * 0.1; if (b.title) along(b, b.title, y, w * 0.56, h * 0.6, SANS, 600); else { g.save(); g.globalAlpha = 0.85; g.fillRect(w * 0.36, y, w * 0.28, h * (0.24 + rnd() * 0.16)); g.fillRect(w * 0.44, h * 0.56, w * 0.12, h * 0.14); g.restore(); } g.fillStyle = b.extra; g.fillRect(0, h - 26, w, 1.2); g.beginPath(); g.arc(w / 2, h - 14, Math.min(4, w * 0.2), 0, 7); g.fill(); }
+    else { g.fillStyle = b.ink; g.fillRect(w * 0.12, h * 0.1, w * 0.76, 30); }
+    // Wear at both ends, and the shade where the spine turns into the covers.
+    for (const y of [0, h - 2.4]) { g.fillStyle = "rgba(255,248,232,.16)"; g.fillRect(0, y, w, 2.4); } const s = g.createLinearGradient(0, 0, w, 0); [[0, 0.5], [0.09, 0.16], [0.3, 0], [0.7, 0], [0.91, 0.16], [1, 0.5]].forEach(([p, a]) => s.addColorStop(p, `rgba(0,0,0,${a})`)); g.fillStyle = s; g.fillRect(0, 0, w, h);
+  }
+  LIST.forEach((b) => { const x = b.n % 24 * CW, y = Math.floor(b.n / 24) * CH; g.save(); g.beginPath(); g.rect(x, y, CW, CH); g.clip(); g.translate(x, y); g.scale(CW / b.mm[0], CH / b.mm[1]); spine(b); g.restore(); b.u = [(x + 1) / W, (x + CW - 1) / W]; b.v = [1 - (y + CH - 1) / HIGH, 1 - (y + 1) / HIGH]; });
+  const PY = CH * 2, PH = HIGH - PY; g.fillStyle = "#ece2cc"; g.fillRect(0, PY, W, PH); for (let x = 0; x < W * 0.75; x += 1) { g.fillStyle = `rgba(92,70,38,${rnd() ** 3 * 0.5})`; g.fillRect(x, PY, 1, PH); } g.fillStyle = "#fff"; g.fillRect(W * 0.8, PY + 2, W * 0.2, PH - 2);
+  const pic = world.picture(c, true), white = [0.93, 1 - (PY + PH * 0.55) / HIGH], sheet = (x, z) => [0.02 + x * 11, 1 - (PY + PH * (0.25 + 0.5 * z)) / HIGH];
+
+  // ---------- One book. x: thickness, y: height, z: the spine faces you at 0 and the pages go back.
+  function book(s, T, b) {
+    const { w, h, d } = b, soft = b.look === "paper", t = soft ? 0.0007 : 0.0026, lip = soft ? 0.0002 : 0.0032, bow = soft ? 0.0009 : Math.min(0.007, w * 0.17), n = soft ? 4 : 8, back = soft ? 0 : 0.0066, kind = b.look === "cloth" || b.look === "plain" || b.look === "set" ? "cloth" : b.look === "leather" ? "leather" : "", rough = { gloss: 0.34, paper: 0.52, leather: 0.46 }[b.look] || 0.82;
+    const print = mat("#ffffff", rough, 0, 0, kind), plain = mat(b.cover, rough, 0, 0, kind), tone = 0.86 + rnd() * 0.14, leaf = { c: [tone, tone, tone * 0.97], k: [0.9, 0, 0] };
+    const rows = [[0, 0]]; if (b.look === "leather") for (let i = 0; i < 6; i++) { const y = 1 - (0.07 + (5 - i) * 0.172); rows.push([y - 0.011, 0], [y - 0.005, 0.0012], [y + 0.005, 0.0012], [y + 0.011, 0]); } rows.push([1, 0]); rows.sort((a, c) => a[0] - c[0]);
+    const curve = (u) => bow * (1 - (2 * u - 1) ** 2), slope = (u) => 4 * bow * (2 * u - 1) / w; let st = s.n;
+    rows.forEach(([v, out], i) => { const a = rows[Math.max(i - 1, 0)], z = rows[Math.min(i + 1, rows.length - 1)], rise = (z[1] - a[1]) / Math.max(1e-6, (z[0] - a[0]) * h); for (let j = 0; j <= n; j++) { const u = j / n; s.put([u * w, v * h, curve(u) + out], V.norm([slope(u), -rise, 1]), print, [b.u[0] + (b.u[1] - b.u[0]) * u, b.v[0] + (b.v[1] - b.v[0]) * v], T); } }); s.grid(rows.length - 1, n, st, true);
+    const quad = (p, nn, m, uv) => { const a = s.n; p.forEach((x, i) => s.put(x, nn, m, uv ? uv[i] : white, T)); s.i.push(a, a + 1, a + 2, a, a + 2, a + 3); };
+    // The ends of the spine, and the groove the cover folds in.
+    for (const y of [0, h]) { st = s.n; for (const inner of [1, 0]) for (let j = 0; j <= n; j++) { const u = j / n; s.put([inner ? t + u * (w - 2 * t) : u * w, y, curve(u) - inner * t], [0, y ? 1 : -1, 0], plain, white, T); } s.grid(1, n, st, !y); }
+    if (!soft) for (const side of [0, 1]) { const X = (x) => side ? w - x : x, e = side ? 1 : -1, z = [0, -back / 2, -back], x = [0, 0.0012, 0]; for (let i = 0; i < 2; i++) { const P = [[X(x[i]), 0, z[i]], [X(x[i + 1]), 0, z[i + 1]], [X(x[i + 1]), h, z[i + 1]], [X(x[i]), h, z[i]]]; quad(side ? P : [P[1], P[0], P[3], P[2]], V.norm([e, 0, i ? 0.34 : -0.34]), plain); } }
+    for (const x of [t / 2, w - t / 2]) { const from = s.v.length; s.box(t, h, d - back, soft ? 0 : 0.0008, plain, mul(T, at(x, h / 2, -back - (d - back) / 2)), 1); for (let i = from; i < s.v.length; i += 14) { s.v[i + 12] = white[0]; s.v[i + 13] = white[1]; } }
+    const x0 = t, x1 = w - t, z0 = -0.001, z1 = -(d - lip), at0 = rnd() * 0.02, U = (x, z) => sheet(at0 + x, -z / d); for (const y of [h - lip, lip]) { const P = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], up = y > h / 2; quad(up ? P : P.reverse(), [0, up ? 1 : -1, 0], leaf, P.map((p) => U(p[0], p[2]))); }
+    quad([[x1, lip, z1], [x0, lip, z1], [x0, h - lip, z1], [x1, h - lip, z1]], [0, 0, -1], leaf, [[x1, 0], [x0, 0], [x0, -d], [x1, -d]].map((p) => U(...p)));
+    if (!soft) quad([[x0, h - lip + 0.0009, -0.0004], [x1, h - lip + 0.0009, -0.0004], [x1, h - lip + 0.0006, -0.0034], [x0, h - lip + 0.0006, -0.0034]], [0, 1, 0], { c: lin(b.n % 2 ? "#b23a2a" : "#d9c08a"), k: [0.8, 0, 0] });
+  }
+  // S: where the row starts, x running along the shelf and z towards the reader. Gives back where it ends.
+  function row(s, S, line) {
+    let x = 0; for (const word of line.split(" ")) {
+      if (word[0] === "_") { x += word.slice(1) / 1000; continue; }
+      if (word.includes("+")) { const pile = word.split("+").map((n) => byName[n]), long = Math.max(...pile.map((b) => b.h)); let y = 0; for (const b of pile) { book(s, mul(S, mul(at(x + long / 2 + (rnd() - 0.5) * 0.014, y, -b.d / 2 - rnd() * 0.008, 0, (rnd() - 0.5) * 0.12), at(b.h / 2, 0, b.d / 2, 0, 0, H))), b); y += b.w + 0.0004; } x += long + 0.008; continue; }
+      const lean = word[0] === "/", b = byName[lean ? word.slice(1) : word], a = lean ? 0.15 + rnd() * 0.05 : 0; if (lean) x += b.h * Math.sin(a) + 0.001; book(s, mul(S, at(x, 0, -rnd() * 0.007, 0, 0, a)), b); x += b.w * Math.cos(a) + 0.0008;
+    } return x;
+  }
+  // The scanned shelf unit has its boards at these heights. frame: its place; from: how far from the left, looking at it.
+  const BOARDS = [0.1329, 0.6386, 1.145, 1.6512, 2.1299], onShelf = (x, y, z, ry, level, from = 0.05, out = 0.17) => mul(at(x, y + BOARDS[level], z, 0, ry), at(from - 0.55, 0, out));
+  return { book, row, onShelf, BOARDS, names: LIST.map((b) => b.id), item: (s) => ({ mesh: world.mesh(s), map: pic, mapKind: 3, mean: [0.24, 0.17, 0.12] }) };
+};

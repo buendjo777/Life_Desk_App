@@ -26,7 +26,7 @@ window.House = (world, items, { name, lo, hi, wall, floor, ceil = "#efede8", hol
   }
   add(shell); add(trim); add(glass, { glass: 1, alpha: 0.02, cast: false }); if (cloth.n) add(cloth);
   add(new Shape().quad(x1 - x0, z1 - z0, floor, at((x0 + x1) / 2, y0, (z0 + z1) / 2, -H)), { cast: false }); add(new Shape().box(x1 - x0 + 2 * T, 0.12, z1 - z0 + 2 * T, 0, mat(ceil, 0.95), at((x0 + x1) / 2, y1 + 0.06, (z0 + z1) / 2)));
-  // Outside the windows: a photographed sky.
+  // Outside the windows: a photographed sky, or a drawn view.
   const dome = { mesh: world.mesh(new Shape().box(60, 60, 60, 0, white, at(0, 0, 0))), mapKind: 6, cast: false, hide: true, map: null }, out = {}; items.push(dome);
   const probe = world.probe([(x0 + x1) / 2, y0 + 1.35, (z0 + z1) / 2], lo.map((v) => v), hi.map((v) => v)); let vol = null, was = -1, settle = 3;
   // ---------- Furniture and light come in as soon as they have loaded.
@@ -37,7 +37,7 @@ window.House = (world, items, { name, lo, hi, wall, floor, ceil = "#efede8", hol
   if (PACK["light-" + name]) { const L = PACK["light-" + name]; vol = world.volume(L.night, L.day); }
   /* Called every frame: moves the light from day to night and keeps the reflections up to date. d: 1 day, 0 night. */
   function light(d, base) {
-    const k = d > 0.5 ? "day" : "night"; dome.map = out[k]; dome.hide = !out[k]; dome.bump = skies[k].turn || 0; dome.tint = [1 - (skies[k].up || 0), k === "night" ? 0 : 1, 1]; dome.glow = skies[k].glow * Math.min(1, Math.abs(2 * d - 1) * 1.4);
+    const k = d > 0.5 ? "day" : "night"; dome.map = out[k]; dome.hide = !out[k]; dome.bump = skies[k].turn || 0; dome.tint = [1 - (skies[k].up || 0), k === "night" && !(out[k] && out[k].part) ? 0 : 1, 1]; dome.glow = skies[k].glow * Math.min(1, Math.abs(2 * d - 1) * 1.4);
     const L = { ...base, vol, probe }; if (vol && Math.abs(d - was) > 0.004) { was = d; vol.blend(d); settle = 2; } if (settle > 0) { probe.step(items, L, probe.ready ? 1 : 6); settle -= 1 / 6; } return L;
   }
   return { name, lo, hi, y: y0, add, block, open, nearest, route, place, light, ready: () => Promise.all(jobs), get jobs() { return jobs.length; } };
