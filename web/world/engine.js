@@ -368,16 +368,21 @@ void main(){vec3 c=crisp();
       // Where a place in the scene is on the screen, in CSS pixels.
       return { VP, spot(p) { const X = VP[0] * p[0] + VP[4] * p[1] + VP[8] * p[2] + VP[12], Y = VP[1] * p[0] + VP[5] * p[1] + VP[9] * p[2] + VP[13], w = VP[3] * p[0] + VP[7] * p[1] + VP[11] * p[2] + VP[15]; return { x: (X / w * 0.5 + 0.5) * canvas.clientWidth, y: (0.5 - Y / w * 0.5) * canvas.clientHeight, front: w > 0 }; } };
     }
-    // Slow computers get fewer pixels, not fewer frames; when there is time to spare, the pixels come back.
-    let scale = clamp(Math.sqrt(0.85e6 / Math.min(pixels, canvas.clientWidth * canvas.clientHeight * Math.min(devicePixelRatio || 1, 2) ** 2)), 0.45, 0.85), mean = 16.7, easy = 0, lastTime = 0, roof = 1, wait = 1200, cuts = 0, before = 0, held = false;
+    // Slow computers get fewer pixels, not fewer frames; when there is time to spare, the pixels come back. Every 24 frames it looks at how long they took.
+    let scale = clamp(Math.sqrt(0.85e6 / Math.min(pixels, canvas.clientWidth * canvas.clientHeight * Math.min(devicePixelRatio || 1, 2) ** 2)), 0.45, 0.85), beat = 16.7, roof = 1, wait = 1200, spare = 0, patience = 8000, good = 0, lastTime = 0, first = null, list = [];
     function pace(now) {
-      const d = now - lastTime; lastTime = now; if (d > 80 || d <= 0 || held) return; // One long pause is loading, not a slow graphics card.
-      mean += (d - mean) * 0.08; easy = mean < 17.6 ? easy + d : 0; if (wait > 0) { wait -= d; return; }
-      if (mean > 18.6 && scale > 0.36) {
-        // Fewer pixels do not help? Then the browser itself is holding back, to save battery for example, so leave it.
-        if (!cuts++) before = mean; else if (cuts > 3 && mean > before * 0.93) { scale = 0.7; held = true; return; }
-        roof = scale * 0.97; scale *= mean > 24 ? 0.85 : 0.93; wait = 500; easy = 0;
-      } else if (easy > 900 && scale < roof) { scale = Math.min(roof, scale * 1.045); wait = 300; easy = 500; } else if (easy > 8000) { roof = Math.min(1, roof * 1.05); easy = cuts = 0; }
+      const d = now - lastTime; lastTime = now; if (d > 250 || d <= 0) return; if (wait > 0) { wait -= d; return; } if (list.push(d) < 24) return;
+      const all = list.reduce((a, b) => a + b), t = list.sort((a, b) => a - b).slice(0, 21).reduce((a, b) => a + b) / 21; list = []; if (t < beat * 0.8) beat = 16.7;
+      if (t > beat * 1.1) {
+        spare = 0; wait = 300; first ||= { t, scale };
+        if ((scale / first.scale) ** 2 < 0.35 || scale <= 0.36) { // As low as it goes. No faster? Then the browser itself is holding back, to save battery for example: this is the new beat, and the pixels come back.
+          beat = t; if (t > first.t * 0.92) scale = roof = first.scale; first = null; good = 0;
+        } else if (good && good < scale * 0.995) { scale = roof = good; good = 0; first = null; patience = Math.min(120000, patience * 2); } // The last step up was one too many.
+        else { roof = scale * 0.97; scale = Math.max(0.36, scale * (t > beat * 1.6 ? 0.72 : t > beat * 1.3 ? 0.85 : 0.93)); }
+      } else {
+        first = null; good = scale; spare += all;
+        if (t < beat * 1.055 && spare > 900 && scale < roof) { scale = Math.min(roof, scale * (patience > 8000 ? 1.045 : 1.09)); spare = 500; wait = 150; } else if (spare > patience && beat < 20) { roof = Math.min(1, roof * 1.05); spare = 0; }
+      }
     }
     // The line from the eye through a point on the screen.
     function ray(cam, px, py) { const w = canvas.clientWidth, h = canvas.clientHeight, z = V.norm(V.sub(cam.to, cam.eye)), x = V.norm(V.cross(z, [0, 1, 0])), y = V.cross(x, z), t = Math.tan(cam.fov / 2); return V.norm(V.add(z, V.add(V.mul(x, ((px / w * 2 - 1) - (cam.sx || 0)) * t * w / h), V.mul(y, ((1 - py / h * 2) - (cam.sy || 0)) * t)))); }

@@ -18,5 +18,5 @@ h1{font-size:clamp(34px,4.3vw,62px);font-weight:600;letter-spacing:-.042em;line-
 #play svg{grid-area:1/1;width:16px;height:16px;fill:currentColor;transition:opacity .2s,transform .2s}#play[data-on=true] .go,#play[data-on=false] .stop{opacity:0;transform:scale(.6)}
 #sorry{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center}#sorry[hidden]{display:none}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}#play button:focus-visible{border-radius:50%}
-@media(max-width:700px){#rail span{position:absolute;opacity:0}#rail{right:4px;top:32%}#words{bottom:calc(92px + env(safe-area-inset-bottom))}#shade{background:linear-gradient(to top,rgba(8,9,11,.96) 32%,rgba(8,9,11,.62) 43%,transparent 56%)}}
+@media(max-width:700px){#rail span{position:absolute;opacity:0}#rail{right:4px;top:max(37%,300px)}#rail button{min-height:38px}#words{bottom:calc(92px + env(safe-area-inset-bottom))}#shade{background:linear-gradient(to top,rgba(8,9,11,.96) 32%,rgba(8,9,11,.62) 43%,transparent 56%)}}
 @media(prefers-reduced-motion:reduce){#words,#play svg,#rail button::after{transition:none}#words.off{transform:none;filter:none}}
