@@ -1,6 +1,6 @@
 "use strict";
 /* What both rooms share: a closed room with windows, a door and a ceiling, scanned furniture, what you can bump into, and the light worked out beforehand. */
-window.House = (world, items, { name, lo, hi, wall, floor, ceil = "#efede8", holes = [], sun, skies }) => {
+window.House = (world, items, { name, lo, hi, wall, floor, ceil = "#efede8", holes = [], sun, skies, share }) => {
   const { Shape, mat, at, point, V, clamp } = W3, H = Math.PI / 2, [x0, y0, z0] = lo, [x1, y1, z1] = hi, T = 0.16, PACK = window.PACK || {}, white = mat("#e9e7e2", 0.38), dark = mat("#26282c", 0.4, 0.4);
   const add = (s, o = {}) => { const i = { mesh: world.mesh(s), ...o }; items.push(i); return i; };
   // ---------- What stands in the way: a map of the floor in squares of 5 cm.
@@ -40,5 +40,5 @@ window.House = (world, items, { name, lo, hi, wall, floor, ceil = "#efede8", hol
     const k = d > 0.5 ? "day" : "night"; dome.map = out[k]; dome.hide = !out[k]; dome.bump = skies[k].turn || 0; dome.tint = [1 - (skies[k].up || 0), k === "night" && !(out[k] && out[k].part) ? 0 : 1, 1]; dome.glow = skies[k].glow * Math.min(1, Math.abs(2 * d - 1) * 1.4);
     const L = { ...base, vol, probe }; if (vol && Math.abs(d - was) > 0.004) { was = d; vol.blend(d); settle = 2; } if (settle > 0) { probe.step(items, L, probe.ready ? 1 : 6); settle -= 1 / 6; } return L;
   }
-  return { name, lo, hi, y: y0, add, block, open, nearest, route, place, light, ready: () => Promise.all(jobs), get jobs() { return jobs.length; } };
+  return { name, share, lo, hi, y: y0, add, block, open, nearest, route, place, light, ready: () => Promise.all(jobs), get jobs() { return jobs.length; } };
 };
