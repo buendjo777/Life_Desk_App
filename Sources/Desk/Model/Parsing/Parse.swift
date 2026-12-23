@@ -209,7 +209,8 @@ enum Parse {
 
     /// `### Heading` → (3, "Heading"); `nil` for any other line.
     static func anyHeading(_ line: String) -> (level: Int, text: String)? {
-        guard let match = line.wholeMatch(of: /(#{1,6})\s+(.+?)\s*/) else { return nil }
+        // Long docs have few headings: the other lines never reach the pattern.
+        guard line.first == "#", let match = line.wholeMatch(of: /(#{1,6})\s+(.+?)\s*/) else { return nil }
         return (match.1.count, String(match.2))
     }
 

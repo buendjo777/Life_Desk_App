@@ -143,8 +143,11 @@ extension Derived {
 
     /// Open programmes whose note names a section that the comparison doc does not have.
     var uncomparedProgrammes: [UniCard] {
-        guard data.docs[VaultData.comparisonDoc] != nil else { return [] }
-        return uniCards.filter { !$0.isSubmitted && !$0.programme.comparisonHeading.isEmpty && comparison(for: $0.programme) == nil }
+        // The top bar asks for this each time it is drawn.
+        once {
+            guard data.docs[VaultData.comparisonDoc] != nil else { return [] }
+            return uniCards.filter { !$0.isSubmitted && !$0.programme.comparisonHeading.isEmpty && comparison(for: $0.programme) == nil }
+        }
     }
 
     /// The day a board was last checked, once its weekly run is a day late.

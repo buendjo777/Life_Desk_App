@@ -2,7 +2,14 @@ import SwiftUI
 
 struct DeskApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var store = Store(prefs: Preferences(defaults: .standard), calendar: EventKitCalendar(), garmin: GarminExport.file)
+    @State private var store: Store
+
+    init() {
+        let store = Store(prefs: Preferences(defaults: .standard), calendar: EventKitCalendar(), garmin: GarminExport.file)
+        // Desk syncs the moment it opens: GitHub is asked before the window is drawn.
+        store.sync()
+        _store = State(initialValue: store)
+    }
 
     var body: some Scene {
         Window("Desk", id: "main") {

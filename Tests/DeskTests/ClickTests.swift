@@ -368,6 +368,8 @@ final class ClickTests: XCTestCase {
         XCTAssertEqual(store.d.focus.map(store.d.isDone), ticked, "Space does not tick a row that is out of sight")
         type(window, "\u{1B}")
         XCTAssertFalse(store.showCockpit, "Esc leaves it")
+        // On a busy Mac the page takes the keyboard back a moment later.
+        settle(until: { !store.showCockpit })
         type(window, " ")
         XCTAssertNotEqual(store.d.focus.map(store.d.isDone), ticked, "and the page has the keyboard again")
         store.showCockpit = true

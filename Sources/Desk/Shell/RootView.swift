@@ -50,10 +50,9 @@ struct RootView: View {
         .platform(store)
         .preferredColorScheme(store.isSnapshot ? nil : store.prefs.appearance.scheme)
         .task {
-            // Launch, then every 15 minutes: sync the vault (Live). The clock moves every minute.
+            // The first sync is under way (`DeskApp`), the next ones come every 15 minutes (Live). The clock moves every minute.
             // The Classes note is read on launch and on Sync Now only.
             guard !store.isSnapshot else { return }
-            store.sync()
             store.importClasses(explicit: false)
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(t.clockTick))
