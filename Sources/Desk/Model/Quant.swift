@@ -156,6 +156,7 @@ struct QuantPlan: Equatable {
     /// The hours each size stands for, as the plan has them.
     var hours: [QuantSize: Int] = [.low: 15, .core: 28, .full: 42]
     var daily: [Daily] = []
+    var dailyMinutes: Int?
     var weeks: [Week] = []
     var autumn: [Line] = []
     /// The plan's own name for the time after its last week.
@@ -260,6 +261,7 @@ extension Parse {
         for (size, key) in [(QuantSize.low, "low"), (.core, "core"), (.full, "full")] {
             if let hours = root["hours"][key].whole { plan.hours[size] = hours }
         }
+        plan.dailyMinutes = root["hours"]["daily_minutes"].whole
         plan.daily = root["daily"].list.compactMap { raw in raw["text"].text.map { .init(text: $0, until: day(raw["until"])) } }
         let weeks: [(Loose, Date)] = kept(root["weeks"].list) { raw, _ in day(raw["start"]).map { (raw, $0) } }
         plan.weeks = weeks.sorted { $0.1 < $1.1 }.enumerated().map { index, week in

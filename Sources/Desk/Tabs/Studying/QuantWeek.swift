@@ -54,7 +54,7 @@ struct QuantWeek: View {
 
     @ViewBuilder private func rows(_ week: QuantPlan.Week) -> some View {
         let d = store.d, items = d.quantItems(week)
-        if let daily = d.quantDaily(week) { QuantLine(label: "Every day", text: daily, note: "15 min") }
+        if let daily = d.quantDaily(week) { QuantLine(label: "Every day", text: daily, note: d.quant?.dailyMinutes.map { "\($0) min" }) }
         ForEach(Array(week.dates.filter { $0.date == nil }.enumerated()), id: \.offset) { QuantLine(label: "", text: $0.element.text) }
         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
             // The group is named once, on its first row.

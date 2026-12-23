@@ -7,7 +7,8 @@
  "hours": {
   "core": 14,
   "full": 18,
-  "low": 9
+  "low": 9,
+  "daily_minutes": 15
  },
  "daily": [
   {
