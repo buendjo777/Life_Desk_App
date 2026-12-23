@@ -33,9 +33,9 @@ window.W3 = (() => {
   class Shape {
     constructor() { this.v = []; this.i = []; }
     get n() { return this.v.length / 14; }
-    put(p, n, m, uv = [0, 0], T) { if (T) { p = point(T, p); n = V.norm(turn(T, n)); } this.v.push(...p, ...n, ...m.c, ...m.k, ...uv); }
+    put(p, n, m, uv = [0, 0], T) { if (T) { p = point(T, p); n = V.norm(turn(T, n)); } const c = m.c, k = m.k; this.v.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2], k[0], k[1], k[2], uv[0], uv[1]); }
     grid(rows, cols, start, close) { for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = start + r * (cols + 1) + c, b = a + cols + 1; close ? this.i.push(a, a + 1, b, a + 1, b + 1, b) : this.i.push(a, b, a + 1, a + 1, b, b + 1); } }
-    box(w, h, d, b, m, T, round = 3) {
+    box(w, h, d, b, m, T, round = b < 0.0021 ? 1 : 3) {
       const H = [w / 2, h / 2, d / 2]; b = Math.min(b, ...H) || 0.0001; const s = b > 0.0002 ? round : 0;
       const steps = (e) => { const o = []; for (let i = 0; i <= s; i++) o.push(-e + b * (1 - Math.cos(i / Math.max(s, 1) * Math.PI / 2)) * (s ? 1 : 0)); return s ? [...o, ...o.map((x) => -x).reverse()] : [-e, e]; };
       for (let ax = 0; ax < 3; ax++) for (const sg of [-1, 1]) {
@@ -59,7 +59,7 @@ window.W3 = (() => {
       }
       return this;
     }
-    can(r, h, b, m, T, seg = 36) { const p = [[0, -h / 2]], c = 4; b = Math.min(b, r, h / 2); for (let i = 0; i <= c; i++) p.push([r - b + b * Math.sin(i / c * Math.PI / 2), -h / 2 + b - b * Math.cos(i / c * Math.PI / 2)]); for (let i = 0; i <= c; i++) p.push([r - b + b * Math.cos(i / c * Math.PI / 2), h / 2 - b + b * Math.sin(i / c * Math.PI / 2)]); p.push([0, h / 2]); return this.lathe(p, m, T, seg); }
+    can(r, h, b, m, T, seg = 36) { const p = [[0, -h / 2]], c = b < 0.0021 ? 1 : 4; b = Math.min(b, r, h / 2); for (let i = 0; i <= c; i++) p.push([r - b + b * Math.sin(i / c * Math.PI / 2), -h / 2 + b - b * Math.cos(i / c * Math.PI / 2)]); for (let i = 0; i <= c; i++) p.push([r - b + b * Math.cos(i / c * Math.PI / 2), h / 2 - b + b * Math.sin(i / c * Math.PI / 2)]); p.push([0, h / 2]); return this.lathe(p, m, T, seg); }
     ball(r, m, T, seg = 24) { const p = [], n = seg >> 1; for (let i = 0; i <= n; i++) p.push([Math.sin(i / n * Math.PI) * r, -Math.cos(i / n * Math.PI) * r]); return this.lathe(p, m, T, seg); }
     tube(pts, r, m, T, seg = 10) {
       let up = Math.abs(V.norm(V.sub(pts[1], pts[0]))[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; const start = this.n;
@@ -329,8 +329,10 @@ void main(){vec3 c=crisp();
       gl.bindVertexArray(null); let ball = null; if (!many && s.v.length) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], v = s.v; for (let o = 0; o < v.length; o += 14) for (let c = 0; c < 3; c++) { if (v[o + c] < lo[c]) lo[c] = v[o + c]; if (v[o + c] > hi[c]) hi[c] = v[o + c]; } ball = [0, 1, 2].map((c) => (lo[c] + hi[c]) / 2); ball.push(Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2); }
       const far = cell ? Object.assign(mesh(lite(s, cell), many), { cell }) : null; return { a, ball, far, n: s.i.length, many, count: many, shape: W3.keep ? { v: s.v, i: s.i } : null, fill(data, stay) { this.stamp = (this.stamp || 0) + 1; if (far) far.fill(data); if (stay) this.spots = data; if (W3.keep) this.copies = data.slice(); [ib, old] = [old, ib]; gl.bindVertexArray(a); aim(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); this.count = data.length / 8; } };
     }
-    function picture(source, mip, wrap) { const t = texture(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); const one = { t, stamp: 0, stale: false, update() { this.stamp++; this.stale = true; }, load() { this.stale = false; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !source.turned); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!source.alpha); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); if (mip) { gl.generateMipmap(gl.TEXTURE_2D); if (slant) gl.texParameterf(gl.TEXTURE_2D, slant.TEXTURE_MAX_ANISOTROPY_EXT, 8); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } if (wrap) for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.REPEAT); } }; one.load(); return one; }
-    const pictures = (shown, P, eye) => { for (const i of shown) for (const p of [i.map, i.nr, i.map && i.map.near]) if (p && p.stale && near(i, P, eye)) p.load(); };
+    function picture(source, mip, wrap) { const t = texture(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); const one = { t, stamp: 1, stale: false, update() { this.stamp++; this.stale = true; }, seen: true, last: -1,
+      // Is it worth painting again? Thirty times a second is plenty, and only while somebody can see it.
+      due(t, always) { if (!always && !this.seen || Math.abs(t - this.last) < 0.031) return false; this.last = t; return true; }, load() { this.stale = false; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !source.turned); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!source.alpha); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); if (mip) { gl.generateMipmap(gl.TEXTURE_2D); if (slant) gl.texParameterf(gl.TEXTURE_2D, slant.TEXTURE_MAX_ANISOTROPY_EXT, 8); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } if (wrap) for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.REPEAT); } }; one.load(); return one; }
+    const pictures = (shown, P, eye) => { for (const i of shown) if (i.map && i.map.stamp) i.map.seen = false; for (const i of shown) for (const p of [i.map, i.nr, i.map && i.map.near]) if (p && p.stamp && (p.stale || !p.seen) && near(i, P, eye)) { p.seen = true; if (p.stale) p.load(); } };
     const still = at(), zero4 = [0, 0, 0, 1];
     let plain = false; const drawMesh = (m) => { gl.bindVertexArray(m.a); if (m.many) { plain = false; gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count); } else { if (!plain) { plain = true; gl.vertexAttrib4f(5, ...zero4); gl.vertexAttrib4f(6, 1, 1, 1, 1); } gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); } };
     const bind = (unit, t, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, unit); };
@@ -432,12 +434,12 @@ void main(){vec3 c=crisp();
     let scale = 0.66, roof = 1, fixed = false, hz = 16.7, beat = 16.7, half = false, wait = 1200, spare = 0, patience = 2500, raised = 0, past = 0, turned = 0, first = null, list = [];
     { const a = []; let l = 0; const look = (t) => { if (l) a.push(t - l); l = t; if (a.length > 6) hz = clamp([...a].sort((x, y) => x - y)[a.length >> 2], 4, 16.7); if (a.length < 40) requestAnimationFrame(look); }; requestAnimationFrame(look); } // How often this screen shows a new picture.
     const spy = { t: texture(2, 2, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), px: new Uint8Array(4) }; spy.f = frame([gl.COLOR_ATTACHMENT0, spy.t]);
-    // one: draws the view once. Says how sharp it can be with a third of the time to spare.
+    // one: draws the view once. Says how sharp it can be when a frame may take that share of its time.
     let base = 0;
-    function tune(one) {
+    function tune(one, share = 0.71) {
       if (fixed) return scale; const now = () => performance.now(), done = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, spy.f); gl.clear(gl.COLOR_BUFFER_BIT); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, spy.px); }, keep = scale;
       const run = (s, n) => { scale = s; one(); done(); const t = now(); for (let i = 0; i < n; i++) one(); done(); return (now() - t) / n; };
-      run(0.45, 0); let A, B; if (base) { const t = run(0.7, 2); A = Math.min(base, t * 0.6); B = (t - A) / 0.49; } else { const start = now(); let a = run(0.45, 2), b; while (a < 20 && now() - start < 50) a = Math.min(a, run(0.45, 2)); b = a > 40 ? a * 2.4 : run(0.85, 2); if (a <= 40) b = Math.min(b, run(0.85, 3)); B = Math.max(0.5, (b - a) / 0.52); base = A = Math.max(0, a - B * 0.2025); } world.measured = [A, B, now()].map((x) => Math.round(x * 10) / 10); const fit = (ms) => clamp(Math.sqrt(Math.max(0, ms * 0.68 - A) / B), 0.4, 1);
+      run(0.45, 0); let A, B; const known = base; if (base) { const t = run(0.7, 2); A = Math.min(base, t * 0.6); B = (t - A) / 0.49; } else { const start = now(); let a = run(0.45, 2), b; while (a < 20 && now() - start < 75) a = Math.min(a, run(0.45, 2)); b = a > 40 ? a * 2.4 : run(0.85, 2); if (a <= 40) b = Math.min(b, run(0.85, 3)); B = Math.max(0.5, (b - a) / 0.52); base = A = Math.max(0, a - B * 0.2025); } world.measured = [A, B, now()].map((x) => Math.round(x * 10) / 10); const near = (v) => clamp(Math.sqrt(Math.max(0, v)), 0.45, 1), fit = (ms) => { const s = near((ms * share - A) / B); return known ? s : near(s * s + (ms * share - run(s, 4)) / B); }; // A first guess, and one step to put it right.
       // A fast screen on a computer that cannot fill it: an even 60 looks smoother than an uneven 90.
       const quick = hz < 11 ? fit(hz) : 0; half = hz < 11 && quick < 0.6; beat = half ? hz * Math.round(16.7 / hz) : hz; scale = keep; return half || !quick ? fit(beat) : quick;
     }
@@ -463,5 +465,5 @@ void main(){vec3 c=crisp();
   const made = (M, kinds) => { for (const [k, names] of Object.entries(kinds)) for (const n of names) M[n].k[1] += 10 * KIND[k]; return M; };
   // For scripts/bake.mjs: every triangle in the room, with its colour and how much it glows.
   const dump = (items) => { const out = []; for (const i of items) { if (i.hide || i.glass || i.add || (i.alpha ?? 1) < 0.6 || [2, 4, 6].includes(i.mapKind) || !i.mesh.shape) continue; const { v, i: x } = i.mesh.shape, M = i.m || at(), c = i.mesh.copies, n = c ? i.mesh.count : 1, tint = i.mean || i.tint || [1, 1, 1], lit = i.map && (i.mapKind || 1) === 1; for (let q = 0; q < n; q++) for (let t = 0; t < x.length; t += 3) { for (let a = 0; a < 3; a++) { const o = x[t + a] * 14, z = c ? c[q * 8 + 3] : 1; out.push(...point(M, [0, 1, 2].map((b) => v[o + b] * z + (c ? c[q * 8 + b] : 0)))); } const o = x[t] * 14, col = [0, 1, 2].map((a) => Math.min(0.85, v[o + 6 + a] * tint[a] * (c ? c[q * 8 + 4 + a] : 1) * (lit ? 0.05 : 1))), g = lit ? 0 : v[o + 11] * (i.glow ?? 1) * (c ? c[q * 8 + 7] : 1); out.push(...col, ...col.map((y) => y * g)); } } return new Float32Array(out); };
-  return { made, dump, V, at, mul, point, mat, lin, Shape, curve, make, hit, clamp, mix, smooth, keep: false };
+  return { made, dump, bytes, V, at, mul, point, mat, lin, Shape, curve, make, hit, clamp, mix, smooth, keep: false };
 })();
