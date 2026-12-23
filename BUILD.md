@@ -17,11 +17,11 @@ To try a change without touching the website, `python3 scripts/worlds.py` builds
 ## The five chapters
 | Chapter | What you do there |
 |---|---|
-| **Start** | A wearable sensor comes apart into its layers. Each layer opens a chapter. It is a drawing, not a product. |
-| **ICAI projects** | A lab with four machines that work: a muscle signal, an ultrasound sensor, a balancing vehicle and a microwave. Each one opens its whole subject. |
+| **Start** | A wearable sensor comes apart into its layers, in the order of the walk. Each layer opens a chapter. It is a drawing, not a product. |
+| **ICAI projects** | A lab with five projects that work: a muscle signal, an ultrasound sensor, a vehicle that balances and finds its own way, a microwave and a flight search. Each one opens its whole subject. |
 | **Thesis** | One long zoom: hospital, patient, sensor, signal, picture, numbers, a network that invents heartbeats, a network that detects, the answer. It plays by itself. |
 | **AI literacy** | A study at night. You send my AI a trick email and see which of three gates stops it. |
-| **Outside the lab** | A bedroom with my sports, medals, teaching and the places I have lived. |
+| **About me** | A bedroom in the woods with my sports, medals, teaching and the places I have lived. |
 
 A small map jumps between them, and a two-minute tour shows the main points.
 
@@ -59,6 +59,13 @@ A small map jumps between them, and a two-minute tour shows the main points.
 | 29 | Title, picture and words for shared links, and the whole story as text for whoever has no JavaScript. | The link will travel by email and LinkedIn. | Read from the built page, and seen with JavaScript off. |
 | 30 | The drawing programs say how exact every number must be, and each file carries a stamp of its contents. | Some phones use rough numbers unless told otherwise, and after an update a browser could mix two versions. | The same pictures before and after. A test fails if the website is older than its source. |
 | 31 | Unpacked pictures are let go once the graphics card has its copy. | A phone closes a page that takes too much memory. | Measured in Safari's engine, page and graphics together: lab 869 to 605 MB, study 844 to 689, bedroom 989 to 787. Going round the chapters twice does not add up. |
+| 32 | Books with pages, covers and printed spines, in the bedroom and the study. A forest outside the bedroom, a city outside the lab, both drawn by `scripts/views.mjs`. | The books looked like painted blocks, and both rooms had the same view. | Seen up close, by day and by night. |
+| 33 | The pens in the study stand in their cup. | They were floating. | Seen from the desk. |
+| 34 | The vehicle drives: PID or dead-beat control, by hand or round a course with only its sensors. A push shows the difference. | Staying upright was only half of the project. | It drove rounds by itself with both controllers, and was pushed on the way. |
+| 35 | A flight search on an old terminal, with a board that flips its letters. The timetable is invented and says so. | To show programming in C with files. | Every pair of cities, by price and by time. |
+| 36 | A new hospital: a patient with a real body, hair and clothes, made by `scripts/patient.mjs`, in a room with its own bounced light. | It was the weakest part. The figure looked ill made and a little ugly. | Seen at nine points of the zoom, on a computer and at phone size. |
+| 37 | The device opens in the order of the walk, and the last chapter is called About me. | The first label people read was the last chapter. | Closed, half open and open. |
+| 38 | Smoother, with the same detail. How sharp a chapter can be is measured behind the curtain instead of tried out in front of you. Shadows of things that stand still are kept, far things use light copies, two scenes that fade take turns, and screens are painted only while somebody sees them. | It stuttered now and then. | A visit with a moving camera on an M1 Mac, counting late pictures: opening 12% to 0.2%, lab 21% to 0.5%, study 9% to 0%, bedroom 13% to 0.4%, thesis 28% to 1.2%. Close-ups before and after look the same. |
 
 ## How a picture is made
 1. **Shapes** come from code (`Shape` in `engine.js`) or from a scan packed by `scripts/pack.py`.
@@ -75,14 +82,14 @@ A small map jumps between them, and a two-minute tour shows the main points.
 |---|---|
 | `web/world/shell.*` | The page around the chapters: map, tour, curtain between chapters |
 | `web/world/opening.*` | The device that comes apart |
-| `web/world/lab.js`, `dives.js` | The four projects and their subjects |
-| `web/world/zoom.*`, `ward.js`, `rounds.js` | The thesis zoom, its hospital, and the generator's own output |
+| `web/world/lab.js`, `vehicle.js`, `flights.js`, `dives.js` | The five projects and their subjects |
+| `web/world/zoom.*`, `ward.js`, `patient.js`, `rounds.js` | The thesis zoom, its hospital and patient, and the generator's own output |
 | `web/world/study.js` | The three gates and the test emails |
-| `web/world/room.js` | The bedroom |
+| `web/world/room.js`, `books.js` | The bedroom, and the books of all rooms |
 | `web/world/house.js`, `place.js` | What all rooms share: walls, windows, furniture, walking, panels |
 | `web/world/engine.js` | The 3D engine |
 | `web/world/pack/` | Scans, surfaces, skies and baked light |
-| `scripts/worlds.py`, `pack.py`, `night.py`, `bake.mjs`, `rounds.py` | Build the page, pack the scans, make the night view, work out the light, pack the generator's output |
+| `scripts/worlds.py`, `pack.py`, `night.py`, `views.mjs`, `patient.mjs`, `bake.mjs`, `rounds.py` | Build the page, pack the scans, make the night view, draw the forest and the city, shape the patient, work out the light, pack the generator's output |
 | `docs/` | The website as it is online: the 3D portfolio, and the page version in `docs/page/` |
 
 To change a room: edit its file, run `python3 scripts/worlds.py`, then `node scripts/bake.mjs room` (about four minutes), then `worlds.py` again. To put it online: `python3 scripts/worlds.py docs`, then commit and push to `main`.
@@ -97,6 +104,8 @@ Scans, surfaces and skies: [Poly Haven](https://polyhaven.com), CC0 (free, no co
 - **Skies:** The Sky Is On Fire, Venice Sunset, Shanghai Bund, Studio Small 09.
 - **Models:** Desk Lamp Arm 01, Potted Plant 04, Pachira Aquatica 01, Modern Arm Chair 01, Mid Century Lounge Chair, Modern Wooden Cabinet, Modern Ceiling Lamp 01, Stationery Supplies, Wall Clock, Retro Multimeter, Metal Tool Chest, Steel Frame Shelves 01, Metal Stool 01, Wheelchair 01.
 - **Surfaces:** Laminate Floor 02, Oak Veneer 01, Rough Linen, White Plaster 02, Brushed Concrete, Pavement 02.
+
+The forest, the city, the night lights and the patient come from the scripts in this folder.
 
 Heartbeat pictures: made by my own thesis network. Recordings behind them: the public MIT-BIH Atrial Fibrillation Database on PhysioNet.
 

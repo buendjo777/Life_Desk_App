@@ -4,10 +4,10 @@
   const $ = (q) => document.querySelector(q), body = document.body, stage = $("#stage"), veil = $("#veil"), atlas = $("#atlas"), tour = $("#tour"), still = matchMedia("(prefers-reduced-motion: reduce)");
   const PLACES = [
     { id: "opening", name: "Start", line: "One device, four layers", alone: true },
-    { id: "lab", name: "ICAI projects", line: "Four machines to play with" },
+    { id: "lab", name: "ICAI projects", line: "Five machines to play with" },
     { id: "thesis", name: "Thesis", line: "From a hospital bed into a neural network", alone: true },
     { id: "study", name: "AI literacy", line: "Try to trick my AI" },
-    { id: "room", name: "Outside the lab", line: "Rowing, medals, teaching" }
+    { id: "room", name: "About me", line: "Rowing, medals, teaching" }
   ], index = (id) => PLACES.findIndex((p) => p.id === id);
   if (location.protocol !== "file:") for (const a of document.querySelectorAll('a[href^="page/"]')) a.setAttribute("href", a.getAttribute("href").replace("index.html", "")); // Opened from a folder, the file needs its name.
   const TITLE = document.title, plain = () => location.replace($("#flat").getAttribute("href"));

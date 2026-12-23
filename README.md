@@ -30,7 +30,7 @@ I wrote the spec, the design brief and the mockup. Claude Code wrote the Swift i
 ## My portfolio in 3D
 **[Open it](https://buendjo777.github.io/Life_Desk_App/)**, or read the same story as [a plain page](https://buendjo777.github.io/Life_Desk_App/page/).
 
-A device that comes apart, a lab with four machines that work, a zoom from a hospital into a neural network, a study where you try to trick my AI, and my bedroom. You walk through it in first person, in the browser, with an engine written for it and no library.
+A device that comes apart, a lab with five projects you can use, a zoom from a hospital into a neural network, a study where you try to trick my AI, and my bedroom. You walk through it in first person, in the browser, with an engine written for it and no library.
 
 ![The chapters of the 3D portfolio](design/screenshots/portfolio-3d.jpg)
 
