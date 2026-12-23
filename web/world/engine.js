@@ -221,12 +221,16 @@ precision highp float;in vec2 u;out vec4 o;uniform sampler2D D,L,HI,MO,P;uniform
 // The picture so far, read sharply at any place.
 vec4 past(vec2 p){vec2 x=p*G,c=floor(x-.5)+.5,f=x-c,a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),d=f*(.5+f*(2.-1.5*f)),e=f*f*(-.5+.5*f),w=b+d,l=(c-1.)/G,m=(c+d/w)/G,h=(c+2.)/G;
  vec4 s=texture(P,vec2(m.x,l.y))*w.x*a.y+texture(P,vec2(l.x,m.y))*a.x*w.y+texture(P,m)*w.x*w.y+texture(P,vec2(h.x,m.y))*e.x*w.y+texture(P,vec2(m.x,h.y))*w.x*e.y;return clamp(s/(w.x*a.y+a.x*w.y+w.x*w.y+e.x*w.y+w.x*e.y),0.,1.);}
+// A thing that moves by itself has no earlier frames to lean on: its edges are smoothed along their own direction (the idea of FXAA).
+vec3 at(vec2 p){return texture(D,min(p,k-.5/F)).rgb;}float Y(vec3 c){return dot(c,vec3(.3,.59,.11));}
+vec3 edge(vec2 p){vec2 e=1./F;vec3 m=at(p);float M=Y(m),A=Y(at(p-e)),B=Y(at(p+vec2(e.x,-e.y))),C=Y(at(p+vec2(-e.x,e.y))),E=Y(at(p+e)),l=min(M,min(min(A,B),min(C,E))),h=max(M,max(max(A,B),max(C,E)));if(h-l<max(.02,h*.09))return m;
+ vec2 r=vec2(C+E-A-B,A+C-B-E);r=clamp(r/(min(abs(r.x),abs(r.y))+max((A+B+C+E)*.03,.008)),-7.,7.)*e;vec3 n=.5*(at(p-r/6.)+at(p+r/6.)),w=n*.5+.25*(at(p-r*.5)+at(p+r*.5));float y=Y(w);return y<l||y>h?n:w;}
 void main(){vec2 q=u*S+J,c=floor(q)+.5,d=(c-q)*G/S,t=min(q/F,k-.5/F),mo=texture(MO,min(c/F,k-.5/F)).xy,h=u+mo;float W=exp(-1.7*dot(d,d))+1e-3;
  if(keep<.5||any(lessThan(h,vec2(0)))||any(greaterThan(h,vec2(1)))){o=vec4(texture(D,t).rgb,0.);return;}
  // Where nothing moves the frames simply add up. Where something does, what came before must fit what is seen now.
  float sp=length(mo*G);vec4 H=sp<.02?texture(P,h):past(h),lo=texture(L,t);float age=lo.a<.99?0.:min(1.,H.a+.05),free=(1.-smoothstep(.02,.3,sp))*smoothstep(.3,1.,age)*rest;
  vec3 now=texture(D,min((c+(q-c)*mix(1.,.25,min(age*4.,1.)))/F,k-.5/F)).rgb,old=free>.999?H.rgb:mix(clamp(H.rgb,lo.rgb,texture(HI,t).rgb),H.rgb,free);
- float a=max(mix(.17,.09,free)*W,.012);if(lo.a>.99)a=max(a,W/(1.+age*20.));if(lo.a<.45){now=texture(D,t).rgb;a=mix(.75,a,lo.a/.45);}o=vec4(mix(old,now,a),age);}`;
+ float a=max(mix(.17,.09,free)*W,.012);if(lo.a>.99)a=max(a,W/(1.+age*20.));if(lo.a<.45){now=edge(t);a=mix(.42,a,lo.a/.45);}o=vec4(mix(old,now,a),age);}`;
   const FX = `#version 300 es
 precision highp float;in vec2 u;out vec4 o;uniform sampler2D D,B,B2;uniform vec3 cool,warm;uniform float bloom,expo,alpha,time,vig;uniform vec2 k,F,G;
 vec2 at(float n){return min(u*k,k-.5*n/F);}vec3 pick(vec2 o){return texture(D,u+o/G).rgb;}
@@ -324,7 +328,7 @@ void main(){vec3 c=crisp();
       gl.uniform4f(u.CP, ...(b ? b.pos : [0, 0, 0]), b ? (b.lo ? 2 : 1) : 0); if (b && b.lo) { gl.uniform3fv(u.CA, b.lo); gl.uniform3fv(u.CB, b.hi); } gl.uniform4f(u.GA, ...(v ? v.lo : [0, 0, 0]), v ? v.cell * 0.75 : 0); gl.uniform3fv(u.GB, v ? v.inv : [1, 1, 1]); gl.uniform1f(u.GM, v ? v.max * (light.bounce ?? 1) : 1); };
       lp.fill(0); lc.fill(0); (light.lamps || []).slice(0, 4).forEach((l, i) => { lp.set([...l.at, l.fall || 2], i * 4); lc.set(l.color, i * 3); }); shown = shown.filter((i) => near(i, VP, eye));
       const clear = (i) => i.glass || (i.alpha ?? 1) < 1 || i.mapKind === 2;
-      const one = (i) => { gl.uniformMatrix4fv(u.M, false, i.m || still); gl.uniform3fv(u.tint, i.tint || [1, 1, 1]); gl.uniform1f(u.alpha, clear(i) ? i.alpha ?? 1 : i.live ? 0.5 : 1); gl.uniform1f(u.glow, i.mapKind === 5 ? i.matt || 0 : i.glow ?? 1); gl.uniform1f(u.glass, i.glass || 0); gl.uniform1f(u.bump, i.add && i.map ? 9 : i.bump || 0); gl.uniform1f(u.useMap, i.map ? i.mapKind || 1 : 0); bind(7, i.nr ? i.nr.t : blank, u.NR); bind(0, i.map ? i.map.t : blank, u.map); drawMesh(i.mesh); };
+      const one = (i) => { gl.uniformMatrix4fv(u.M, false, i.m || still); gl.uniform3fv(u.tint, i.tint || [1, 1, 1]); gl.uniform1f(u.alpha, clear(i) ? i.alpha ?? 1 : i.live ? 0.5 : 1); gl.uniform1f(u.glow, i.mapKind === 5 ? i.matt || 0 : i.glow ?? 1); gl.uniform1f(u.glass, i.glass || 0); gl.uniform1f(u.bump, i.add && i.map && !i.shine ? 9 : i.bump || 0); gl.uniform1f(u.useMap, i.map ? i.mapKind || 1 : 0); bind(7, i.nr ? i.nr.t : blank, u.NR); bind(0, i.map ? i.map.t : blank, u.map); drawMesh(i.mesh); };
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); const firm = shown.filter((i) => !clear(i)).sort((a, b) => a.away - b.away); use(solid); firm.filter((i) => !i.cut).forEach(one); const leaves = firm.filter((i) => i.cut); if (leaves.length) { use(leafy); leaves.forEach(one); use(solid); }
       gl.enable(gl.BLEND); gl.depthMask(false); for (const i of shown.filter(clear)) { gl.blendFuncSeparate(i.glass ? gl.ONE : gl.SRC_ALPHA, i.add ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, i.live ? gl.ZERO : gl.ONE); gl.depthMask(!!i.solid); one(i); } gl.depthMask(true); gl.disable(gl.BLEND);
     }
@@ -373,10 +377,11 @@ void main(){vec3 c=crisp();
       return { VP, spot(p) { const X = VP[0] * p[0] + VP[4] * p[1] + VP[8] * p[2] + VP[12], Y = VP[1] * p[0] + VP[5] * p[1] + VP[9] * p[2] + VP[13], w = VP[3] * p[0] + VP[7] * p[1] + VP[11] * p[2] + VP[15]; return { x: (X / w * 0.5 + 0.5) * canvas.clientWidth, y: (0.5 - Y / w * 0.5) * canvas.clientHeight, front: w > 0 }; } };
     }
     // Slow computers get fewer pixels, not fewer frames; when there is time to spare, the pixels come back. Every 24 frames it looks at how long they took.
-    let scale = clamp(Math.sqrt(0.85e6 / Math.min(pixels, canvas.clientWidth * canvas.clientHeight * Math.min(devicePixelRatio || 1, 2) ** 2)), 0.45, 0.85), beat = 16.7, roof = 1, wait = 1200, spare = 0, patience = 8000, good = 0, lastTime = 0, first = null, list = [];
+    const memo = (v) => { try { if (v) sessionStorage.setItem("pixels", v); return +sessionStorage.getItem("pixels"); } catch { return 0; } }, room = Math.min(pixels, canvas.clientWidth * canvas.clientHeight * Math.min(devicePixelRatio || 1, 2) ** 2); // The next chapter starts with what this computer managed in the last one.
+    let scale = clamp(Math.sqrt((memo() || 1.35e6) / Math.max(1, room)), 0.45, 0.9), beat = 16.7, roof = 1, wait = 1200, spare = 0, patience = 8000, good = 0, lastTime = 0, first = null, list = [];
     function pace(now) {
-      const d = now - lastTime; lastTime = now; if (d > 250 || d <= 0) return; if (wait > 0) { wait -= d; return; } if (list.push(d) < 24) return;
-      const all = list.reduce((a, b) => a + b), t = list.sort((a, b) => a - b).slice(0, 21).reduce((a, b) => a + b) / 21; list = []; if (t < beat * 0.8) beat = 16.7;
+      const d = now - lastTime; lastTime = now; if (d > 250 || d <= 0) return; if (wait > 0) { wait -= d; return; } if (list.push(d) < (list.length === 8 && list.every((x) => x > beat * 1.9) ? 8 : 24)) return; // Eight very slow frames in a row are enough to act.
+      const all = list.reduce((a, b) => a + b), n = Math.round(list.length * 0.875), t = list.sort((a, b) => a - b).slice(0, n).reduce((a, b) => a + b) / n; list = []; if (t < beat * 0.8) beat = 16.7;
       if (t > beat * 1.1) {
         spare = 0; wait = 300; first ||= { t, scale };
         if ((scale / first.scale) ** 2 < 0.35 || scale <= 0.36) { // As low as it goes. No faster? Then the browser itself is holding back, to save battery for example: this is the new beat, and the pixels come back.
@@ -384,7 +389,7 @@ void main(){vec3 c=crisp();
         } else if (good && good < scale * 0.995) { scale = roof = good; good = 0; first = null; patience = Math.min(120000, patience * 2); } // The last step up was one too many.
         else { roof = scale * 0.97; scale = Math.max(0.36, scale * (t > beat * 1.6 ? 0.72 : t > beat * 1.3 ? 0.85 : 0.93)); }
       } else {
-        first = null; good = scale; spare += all;
+        first = null; good = scale; spare += all; if (beat < 20) memo(Math.round(scale * scale * room));
         if (t < beat * 1.055 && spare > 900 && scale < roof) { scale = Math.min(roof, scale * (patience > 8000 ? 1.045 : 1.09)); spare = 500; wait = 150; } else if (spare > patience && beat < 20) { roof = Math.min(1, roof * 1.05); spare = 0; }
       }
     }
