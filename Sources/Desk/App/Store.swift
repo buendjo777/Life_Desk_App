@@ -40,18 +40,11 @@ final class Store {
     @ObservationIgnored private var git: VaultGit?
     /// The tail of the queued git work; `settle()` waits for it.
     @ObservationIgnored private var pending: Task<Void, Never>?
-    /// Git jobs queued or running. macOS must not slow Desk down during one: under a locked screen it gets next to no time.
-    @ObservationIgnored private var busy = 0 {
-        didSet {
-            if busy > 0, working == nil {
-                working = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Syncing the notes")
-            } else if busy == 0, let done = working {
-                ProcessInfo.processInfo.endActivity(done)
-                working = nil
-            }
-        }
-    }
-    @ObservationIgnored private var working: NSObjectProtocol?
+    /// Git jobs queued or running.
+    @ObservationIgnored private var busy = 0
+    /// Held while Live. Without it macOS stops the clock of an app nobody looks at: under a locked screen a minute took more
+    /// than ten. The Mac itself still sleeps, and a hidden Desk needs next to nothing (`keepUp`).
+    @ObservationIgnored private var awake: NSObjectProtocol?
     /// Bumped whenever the mode or the vault changes; queued work from an older epoch is dropped.
     @ObservationIgnored private var epoch = 0
     /// Live calendar events, refreshed on sync.
@@ -212,6 +205,9 @@ final class Store {
         syncTimer = nil
         epoch += 1
         mode = next
+        if next == .demo { awake.map(ProcessInfo.processInfo.endActivity) }
+        awake = next == .demo ? nil : awake ?? ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep,
+                                                                                    reason: "Keeping the notes in step")
         git = next == .live ? VaultGit(root: prefs.vaultURL) : nil
         let vault = "\(next.rawValue)|\(vaultURL.path)"
         if vault != shownVault { forgetOldVault() }
@@ -354,9 +350,8 @@ final class Store {
 
     /// Every minute, and when his window is back in view. Notes that changed on the disk are read again. A sync is made once
     /// `minutes` have gone by since the last try, or the notes have been still for 3 minutes after a change. By the clock,
-    /// never by counting: macOS slows down an app nobody looks at (on 23 Dec 2026 fifteen counted minutes took 27), and a Mac
-    /// that sleeps does not count at all. While nobody can see the window nothing is drawn: under a locked screen Desk gets
-    /// next to no processor time, and a page drawn every minute left it hours behind.
+    /// never by counting: a Mac that sleeps does not count. While nobody can see the window nothing is drawn, so Desk can keep
+    /// its clock going under a locked screen for next to nothing.
     func keepUp(syncAfter minutes: Int, visible: Bool = true, now: Date = Date()) {
         guard mode == .live, !isSnapshot else { return }
         hidden = !visible
