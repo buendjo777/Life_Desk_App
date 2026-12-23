@@ -441,7 +441,7 @@ void main(){vec3 c=crisp();
       const run = (s, n) => { scale = s; one(); done(); const t = now(); for (let i = 0; i < n; i++) one(); done(); return (now() - t) / n; };
       run(0.45, 0); let A, B; const known = base; if (base) { const t = run(0.7, 2); A = Math.min(base, t * 0.6); B = (t - A) / 0.49; } else { const start = now(); let a = run(0.45, 2), b; while (a < 20 && now() - start < 75) a = Math.min(a, run(0.45, 2)); b = a > 40 ? a * 2.4 : run(0.85, 2); if (a <= 40) b = Math.min(b, run(0.85, 3)); B = Math.max(0.5, (b - a) / 0.52); base = A = Math.max(0, a - B * 0.2025); } world.measured = [A, B, now()].map((x) => Math.round(x * 10) / 10); const near = (v) => clamp(Math.sqrt(Math.max(0, v)), 0.45, 1), fit = (ms) => { const s = near((ms * share * (known ? 0.86 : 1) - A) / B); return known ? s : near(s * s + (ms * share - run(s, 4)) / B); }; // A first guess, and one step to put it right.
       // A fast screen on a computer that cannot fill it: an even 60 looks smoother than an uneven 90.
-      const quick = hz < 11 ? fit(hz) : 0; half = hz < 11 && quick < 0.6; beat = half ? hz * Math.round(16.7 / hz) : hz; scale = keep; return half || !quick ? fit(beat) : quick;
+      const quick = hz < 11 ? fit(hz) : 0; half ||= hz < 11 && quick < 0.6; beat = half ? hz * Math.round(16.7 / hz) : hz; scale = keep; return half || !quick ? fit(beat) : quick;
     }
     const aim = (v) => { if (!fixed) { scale = roof = v; wait = 600; list = []; } };
     // True when this turn of the screen should pass without a new picture.
@@ -451,6 +451,7 @@ void main(){vec3 c=crisp();
       const d = now - past; past = now; if (d > 250 || d <= 0 || fixed) return; if (wait > 0) { wait -= d; return; } if (list.push(d) < (list.length === 6 && list.every((x) => x > beat * 1.7) ? 6 : 24)) return;
       const all = list.reduce((a, b) => a + b), n = Math.round(list.length * 0.875), t = list.sort((a, b) => a - b).slice(0, n).reduce((a, b) => a + b) / n; list = []; if (t < beat * 0.8) beat = Math.max(hz, half ? 16 : 0);
       if (t > beat * 1.1) {
+        if (!half && hz < 11 && scale < 0.56) { half = true; beat = hz * Math.round(16.7 / hz); scale = roof = Math.min(1, roof * 1.35); first = null; wait = 600; return; } // Still late with few pixels: every second turn, and sharper.
         spare = 0; wait = 250; first ||= { t, scale }; if (now - raised < 4000) { roof = Math.min(roof, scale * 0.97); patience = Math.min(60000, patience * 2); }
         if ((scale / first.scale) ** 2 < 0.35 || scale <= 0.36) { beat = t; if (t > first.t * 0.92) scale = first.scale; first = null; } // No faster with fewer pixels? Then the browser itself is holding back, to save battery for example: this is the new beat, and the pixels come back.
         else scale = Math.max(0.36, scale * (t > beat * 1.6 ? 0.75 : t > beat * 1.3 ? 0.86 : 0.93));

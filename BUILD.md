@@ -12,7 +12,7 @@ I choose the ideas, the words and what goes live. Claude Code writes the code, a
 ```bash
 open docs/index.html
 ```
-To try a change without touching the website, `python3 scripts/worlds.py` builds a copy into `previews/portfolio/`.
+To try a change without touching the website, `python3 scripts/worlds.py` builds a copy into `previews/portfolio/`. `node scripts/preview.mjs` serves both versions on this computer: the page at `http://localhost:8790/`, the 3D one at `/site/`.
 
 ## The five chapters
 | Chapter | What you do there |
