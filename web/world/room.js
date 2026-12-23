@@ -113,5 +113,5 @@
       // Only scripts/bake.mjs uses these two: the lamps, and how bright the sky outside is at the horizon and above.
       baked: [{ at: [0.86, 0.7, -1.8], color: [1.7 * n, 1.05 * n, 0.55 * n], fall: 1 }, { at: [0.05, 2.21, 0.7], color: [2.4 * n, 1.75 * n, 1.15 * n], fall: 1 }, { at: [-0.86, 1.3, -1.5], color: [1.1 * n, 0.78 * n, 0.48 * n], fall: 1 }, { at: [-1.6, 2.6, -1.85], color: [0.45 * n, 0.29 * n, 0.16 * n], fall: 1 }, { at: [1.6, 2.6, -1.85], color: [0.45 * n, 0.29 * n, 0.16 * n], fall: 1 }], out: [m([0.34, 0.29, 0.46], [6.5, 5.2, 4.2]), m([0.1, 0.13, 0.28], [2, 2.6, 3.6])] }; } };
   }
-  window.ROOM = { id: "room", title: "Outside the lab", lead: "Drag to look around. Walk with W A S D, or click the floor. Everything here has a story.", word: "room", home: { label: "Look around" }, start: [0.15, 2.35, 0.12, -0.1], fov: 0.74, build };
+  window.ROOM = { id: "room", title: "About me", lead: "Drag to look around. Walk with W A S D, or click the floor. Everything here has a story.", word: "room", home: { label: "Look around" }, start: [0.15, 2.35, 0.12, -0.1], fov: 0.74, build };
 }
