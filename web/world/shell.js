@@ -12,7 +12,7 @@
   if (!document.createElement("canvas").getContext("webgl2")) { location.replace($("#flat").getAttribute("href")); return; }
   // What the tour shows: chapter, stop, seconds.
   const TOUR = [["opening", null, 9], ["lab", 1, 8], ["lab", 2, 8], ["lab", 3, 8], ["thesis", 0, 6], ["thesis", 3, 8], ["thesis", 6, 9], ["thesis", 8, 8], ["study", 1, 11], ["study", 2, 9], ["room", 1, 7], ["room", 2, 7], ["room", 6, 7], ["room", 7, 7]];
-  let now = -1, frame = null, day = null, waiting = null, stop = 0, going = 0; const post = (m) => frame?.contentWindow?.postMessage(m, "*");
+  let now = -1, frame = null, day = null, waiting = null, stop = 0, going = 0, slow = 0, lost = 0; const late = veil.querySelector("a"), plain = () => location.replace($("#flat").getAttribute("href")); const post = (m) => frame?.contentWindow?.postMessage(m, "*");
 
   const dots = PLACES.map((p, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.name = p.name; b.setAttribute("aria-label", p.name); b.onclick = () => { halt(); go(i); }; $("#way span").append(b); return b; });
   const cards = PLACES.map((p, i) => { const li = document.createElement("li"), b = document.createElement("button"), img = document.createElement("img"), t = document.createElement("b"), s = document.createElement("span"); b.type = "button"; img.src = `shots/${p.id}.jpg`; img.alt = ""; img.loading = "lazy"; t.textContent = p.name; s.textContent = p.line; b.append(img, t, s); b.onclick = () => { halt(); map(false); go(i); }; li.append(b); $("#atlas ol").append(li); return b; });
@@ -22,11 +22,12 @@
   // One chapter leaves behind the curtain, the next one lifts it when it has loaded.
   function go(i, at = 0) {
     if (i < 0 || i >= PLACES.length) return i > 0 ? map(true) : null; if (i === now) { post(i ? { go: at } : { back: 1 }); return; } const p = PLACES[i], my = ++going; now = i; stop = at; dots.forEach((b, j) => b.setAttribute("aria-current", String(j === i))); cards.forEach((b, j) => b.setAttribute("aria-current", String(j === i))); body.classList.toggle("alone", !!p.alone);
-    veil.querySelector("h2").textContent = i ? p.name : "José Alberto Buendía"; veil.querySelector("p").textContent = p.line; veil.classList.add("on"); document.title = (i ? p.name + " · " : "") + "José Alberto Buendía"; if (location.hash.slice(1).split("/")[0] !== p.id) history[location.hash ? "pushState" : "replaceState"](null, "", "#" + p.id);
-    setTimeout(() => { if (my !== going) return; frame?.remove(); frame = document.createElement("iframe"); frame.title = p.name; frame.allow = "fullscreen"; frame.src = p.id + ".html" + (day === null ? "" : day ? "?light" : "?dark"); waiting = { my, at }; stage.append(frame); }, still.matches ? 0 : 320);
+    veil.querySelector("h2").textContent = i ? p.name : "José Alberto Buendía"; veil.querySelector("p").textContent = p.line; veil.classList.add("on"); clearTimeout(slow); late.hidden = true; document.title = (i ? p.name + " · " : "") + "José Alberto Buendía"; if (location.hash.slice(1).split("/")[0] !== p.id) history[location.hash ? "pushState" : "replaceState"](null, "", "#" + p.id);
+    setTimeout(() => { if (my !== going) return; frame?.remove(); frame = document.createElement("iframe"); frame.title = p.name; frame.allow = "fullscreen"; frame.src = p.id + ".html" + (day === null ? "" : day ? "?light" : "?dark"); waiting = { my, at }; stage.append(frame); slow = setTimeout(() => { late.hidden = !waiting; }, 9000); }, still.matches ? 0 : 320);
   }
   addEventListener("message", (e) => {
     const m = e.data; if (!m || !frame || e.source !== frame.contentWindow) return;
+    if (m.failed || (m.lost && ++lost > 3)) return plain(); if (m.lost) { const i = now, at = stop; now = -1; go(i, at); return; } // The browser took the graphics back: open the same place again.
     if (m.ready && waiting) { const { at } = waiting; waiting = null; if (at) post({ go: at, jump: true }); setTimeout(() => veil.classList.remove("on"), at ? 350 : 60); if (atlas.hidden) frame.contentWindow.focus(); ahead(); }
     if (m.stop != null) { stop = m.stop; if (!touring) history.replaceState(null, "", "#" + PLACES[now].id + (stop ? "/" + stop : "")); } if (m.day != null) day = m.day; if (m.open) go(index(m.open)); if (m.opening) halt(); if (m.leave) { halt(); go(now + m.leave, 0); } if (m.map) map(true); if (m.focus && !m.auto) halt();
   });
