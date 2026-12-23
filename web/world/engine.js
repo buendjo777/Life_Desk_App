@@ -23,6 +23,7 @@ window.W3 = (() => {
   const lens = (fov, aspect, n, f, sx = 0, sy = 0) => { const t = 1 / Math.tan(fov / 2); return new Float32Array([t / aspect, 0, 0, 0, 0, t, 0, 0, -sx, -sy, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); };
   const flat = (w, h, n, f) => new Float32Array([1 / w, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1]);
   // Colours are written as usual (#rrggbb) and used as light.
+  const bytes = (s) => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const t = atob(s), b = new Uint8Array(t.length); for (let i = 0; i < b.length; i++) b[i] = t.charCodeAt(i); return b; };
   const known = new Map(), lin = (h) => { let c = known.get(h); if (!c) known.set(h, c = [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; })); return [c[0], c[1], c[2]]; };
   // kind: which surface it is made of. The engine draws that surface's grain, weave or pores.
   const KIND = { wood: 2, cloth: 3, planks: 5, plaster: 6, leather: 7, carpet: 8, stone: 9, metal: 10, skin: 11, upwood: 12, paving: 13 };
@@ -68,15 +69,15 @@ window.W3 = (() => {
     quad(w, h, m, T) { const s = this.n; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) this.put([x * w / 2, y * h / 2, 0], [0, 0, 1], m, [(x + 1) / 2, (y + 1) / 2], T); this.i.push(s, s + 1, s + 2, s, s + 2, s + 3); return this; }
     // A surface from a distance function (surface nets): smooth bodies and hands.
     skin(f, lo, hi, cell, m, T, leap) {
-      const N = lo.map((l, i) => Math.ceil((hi[i] - l) / cell) + 1), [X, Y, Z] = N, g = new Float32Array(X * Y * Z), id = new Int32Array(X * Y * Z).fill(-1), k = (x, y, z) => x + X * (y + Y * z);
-      for (let z = 0; z < Z; z++) for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) { const d = g[k(x, y, z)] = f(lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell); if (leap) for (let far = Math.floor(Math.abs(d) * 0.55 / cell); far > 0 && x < X - 1; far--) g[k(++x, y, z)] = d; }
-      const start = this.n; let count = 0;
-      for (let z = 0; z < Z - 1; z++) for (let y = 0; y < Y - 1; y++) for (let x = 0; x < X - 1; x++) {
-        let s = [0, 0, 0], n = 0; const c = (i) => g[k(x + (i & 1), y + (i >> 1 & 1), z + (i >> 2))];
-        for (let a = 0; a < 8; a++) for (const bit of [1, 2, 4]) if (!(a & bit)) { const A = c(a), B = c(a | bit); if ((A < 0) !== (B < 0)) { const t = A / (A - B); s[0] += (a & 1) + (bit === 1 ? t : 0); s[1] += (a >> 1 & 1) + (bit === 2 ? t : 0); s[2] += (a >> 2) + (bit === 4 ? t : 0); n++; } }
-        if (!n) continue;
+      const [X, Y, Z] = lo.map((l, i) => Math.ceil((hi[i] - l) / cell) + 1), L = X * Y, g = new Float32Array(L * Z), id = new Int32Array(L * Z).fill(-1), k = (x, y, z) => x + X * (y + Y * z), near = [0, 1, X, X + 1, L, L + 1, L + X, L + X + 1], v = new Float64Array(8), edges = [0, 1, 0, 2, 3, 0, 4, 5, 0, 6, 7, 0, 0, 2, 1, 1, 3, 1, 4, 6, 1, 5, 7, 1, 0, 4, 2, 1, 5, 2, 2, 6, 2, 3, 7, 2];
+      for (let z = 0; z < Z; z++) for (let y = 0; y < Y; y++) for (let x = 0, o = k(0, y, z); x < X; x++) { const d = g[o + x] = f(lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell); if (leap) for (let far = Math.floor(Math.abs(d) * 0.55 / cell); far > 0 && x < X - 1; far--) g[o + ++x] = d; }
+      const start = this.n, s = [0, 0, 0]; let count = 0;
+      for (let z = 0; z < Z - 1; z++) for (let y = 0; y < Y - 1; y++) for (let x = 0, o = k(0, y, z); x < X - 1; x++, o++) {
+        const inside = g[o] < 0; if (g[o + 1] < 0 === inside && g[o + X] < 0 === inside && g[o + X + 1] < 0 === inside && g[o + L] < 0 === inside && g[o + L + 1] < 0 === inside && g[o + L + X] < 0 === inside && g[o + L + X + 1] < 0 === inside) continue;
+        for (let i = 0; i < 8; i++) v[i] = g[o + near[i]]; let n = 0; s[0] = s[1] = s[2] = 0;
+        for (let i = 0; i < 36; i += 3) { const a = edges[i], A = v[a], B = v[edges[i + 1]]; if (A < 0 === B < 0) continue; s[0] += a & 1; s[1] += a >> 1 & 1; s[2] += a >> 2; s[edges[i + 2]] += A / (A - B); n++; }
         const p = [lo[0] + (x + s[0] / n) * cell, lo[1] + (y + s[1] / n) * cell, lo[2] + (z + s[2] / n) * cell], e = cell * 0.6;
-        id[k(x, y, z)] = start + count++;
+        id[o] = start + count++;
         const a = f(p[0] + e, p[1] - e, p[2] - e), b = f(p[0] - e, p[1] - e, p[2] + e), q = f(p[0] - e, p[1] + e, p[2] - e), r = f(p[0] + e, p[1] + e, p[2] + e); // Four looks around the point give its direction.
         this.put(p, V.norm([a - b - q + r, q + r - a - b, b + r - a - q]), m, [p[0], p[1]], T);
       }
@@ -247,7 +248,7 @@ void main(){vec3 c=crisp();
     { const q = program(PV, MA), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, side, side); gl.useProgram(q.p); gl.bindVertexArray(none); for (let i = 0; i < 20; i++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, mats[i % 2], 0, i >> 1); gl.uniform1f(q.u.L, i > 17 ? 6 : i >> 1); gl.uniform1f(q.u.part, i % 2); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.deleteFramebuffer(f); gl.deleteProgram(q.p); finish(); }
     // Pictures are unpacked in the background, already upside down as the graphics card wants them.
     const open = async (src, size) => {
-      try { const at = src.indexOf(","), b = Uint8Array.from(atob(src.slice(at + 1)), (c) => c.charCodeAt(0)), im = await createImageBitmap(new Blob([b], { type: src.slice(5, src.indexOf(";")) }), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none", ...(size ? { resizeWidth: size, resizeHeight: size, resizeQuality: "high" } : {}) }); im.turned = true; return im; } catch {
+      try { const at = src.indexOf(","), b = bytes(src.slice(at + 1)), im = await createImageBitmap(new Blob([b], { type: src.slice(5, src.indexOf(";")) }), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none", ...(size ? { resizeWidth: size, resizeHeight: size, resizeQuality: "high" } : {}) }); im.turned = true; return im; } catch {
         return new Promise((ok) => { const im = new Image(); im.onload = () => { if (!size) return ok(im); const c = document.createElement("canvas"); c.width = c.height = size; c.getContext("2d").drawImage(im, 0, 0, size, size); ok(c); }; im.onerror = () => ok(null); im.src = src; }); }
     };
     // Photographed surfaces take the place of the drawn ones as soon as they have loaded.
@@ -256,7 +257,7 @@ void main(){vec3 c=crisp();
     }
     // A scanned object from web/world/pack: gives back items to place with m.
     async function model(parts) {
-      return Promise.all(parts.map(async (p) => { const b = Uint8Array.from(atob(p.d), (c) => c.charCodeAt(0)).buffer, n = p.n, P = new Uint16Array(b, 0, n * 3), U = new Uint16Array(b.slice(n * 6, n * 10)), N = new Int8Array(b, n * 10, n * 3), K = new Uint8Array(b, n * 13, n), C = new Uint8Array(b, n * 14, n * 3), I = new (p.big ? Uint32Array : Uint16Array)(b.slice(n * 17)), v = new Float32Array(n * 14);
+      return Promise.all(parts.map(async (p) => { const b = bytes(p.d).buffer, n = p.n, P = new Uint16Array(b, 0, n * 3), U = new Uint16Array(b.slice(n * 6, n * 10)), N = new Int8Array(b, n * 10, n * 3), K = new Uint8Array(b, n * 13, n), C = new Uint8Array(b, n * 14, n * 3), I = new (p.big ? Uint32Array : Uint16Array)(b.slice(n * 17)), v = new Float32Array(n * 14);
         for (let i = 0; i < n; i++) { const o = i * 14; for (let a = 0; a < 3; a++) { v[o + a] = p.lo[a] + (p.hi[a] - p.lo[a]) * P[i * 3 + a] / 65535; v[o + 3 + a] = N[i * 3 + a] / 127; v[o + 6 + a] = (C[i * 3 + a] / 255) ** 2.2; } v[o + 9] = 0.6; v[o + 10] = K[i] / 255; for (let a = 0; a < 2; a++) v[o + 12 + a] = p.ul[a] + (p.uh[a] - p.ul[a]) * U[i * 2 + a] / 65535; }
         const m = mesh({ v, i: I }); m.raw = { v, i: I }; if (p.glass) return { mesh: m, glass: 1, alpha: 0.04, cast: false }; const [c, q] = await Promise.all([open(p.c), open(p.r)]); const k = document.createElement("canvas"); k.width = k.height = 64; const g = k.getContext("2d", { willReadFrequently: true }); g.drawImage(c, 0, 0, 64, 64); const e = g.getImageData(0, 0, 64, 64).data, mean = [0, 0, 0]; let cut = false; for (let i = 0; i < e.length; i += 4) { if (e[i + 3] < 120) cut = true; for (let a = 0; a < 3; a++) mean[a] += (e[i + a] / 255) ** 2.2 / 4096; } return { mesh: m, mean, cut, map: picture(c, true, true), nr: picture(q, true, true), mapKind: 5 }; }));
     }
@@ -331,7 +332,7 @@ void main(){vec3 c=crisp();
     }
     // Bounced light from a file made by scripts/bake.mjs. Two of them can be mixed, for day and night.
     function volume(A, B = A) {
-      const [x, y, z] = A.n, n = x * y * z, raw = [A, B].map((v) => { let d = Uint8Array.from(atob(v.d), (c) => c.charCodeAt(0)); // Each point is evened out with its neighbours, or walls show faint stripes.
+      const [x, y, z] = A.n, n = x * y * z, raw = [A, B].map((v) => { let d = bytes(v.d); // Each point is evened out with its neighbours, or walls show faint stripes.
         for (const [st, len] of [[1, x], [x, y], [x * y, z]]) { const o = new Float32Array(n * 6); for (let i = 0; i < n; i++) { const p = Math.floor(i / st) % len, l = p ? i - st : i, r = p < len - 1 ? i + st : i; for (let c = 0; c < 6; c++) o[i * 6 + c] = (d[l * 6 + c] + 2 * d[i * 6 + c] + d[r * 6 + c]) / 4; } d = o; } return d; }), buf = [new Uint8Array(n * 4), new Uint8Array(n * 4)], tex = buf.map(() => { const t = gl.createTexture(), K = gl.TEXTURE_3D; gl.bindTexture(K, t); gl.texStorage3D(K, 1, gl.RGBA8, x, y, z); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE]]) gl.texParameteri(K, k, v); return t; });
       const one = { a: tex[0], b: tex[1], lo: A.lo, cell: A.s, inv: A.n.map((q) => 1 / (q * A.s)), max: Math.max(A.max, B.max), blend(t) { const p = Math.sqrt(A.max / one.max) * (1 - t), q = Math.sqrt(B.max / one.max) * t; for (let i = 0, j = 0, k = 0; i < n; i++, j += 6, k += 4) for (let c = 0; c < 3; c++) { buf[0][k + c] = raw[0][j + c] * p + raw[1][j + c] * q; buf[1][k + c] = raw[0][j + 3 + c] * (1 - t) + raw[1][j + 3 + c] * t; } tex.forEach((h, i) => { gl.bindTexture(gl.TEXTURE_3D, h); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, x, y, z, gl.RGBA, gl.UNSIGNED_BYTE, buf[i]); }); return one; } }; return one.blend(0);
     }
