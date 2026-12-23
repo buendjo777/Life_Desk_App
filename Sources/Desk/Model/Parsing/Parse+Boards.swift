@@ -39,6 +39,13 @@ extension Parse {
         return openings + targets
     }
 
+    /// The day the openings were last gone over: the one the weekly scan writes on the board, or its newest mark on an
+    /// opening ("[check 2026-12-21] posting appears closed").
+    static func openingsChecked(_ text: String, _ cal: DeskCalendar) -> Date? {
+        ["\"checked\": \"", "[check ", "[scan "].flatMap { text.components(separatedBy: $0).dropFirst() }
+            .compactMap { day(String($0.prefix(10)), cal) }.max()
+    }
+
     /// Two entries with one number, as two scans can make, would share every click: here the second is "o-1#2".
     private static func ownNumbers(_ docs: [[String: Any]]) -> [[String: Any]] {
         var seen: [String: Int] = [:]

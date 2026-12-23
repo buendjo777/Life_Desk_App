@@ -257,6 +257,8 @@ struct UniProgramme: Identifiable, Hashable {
 struct MasterDeadline: Hashable {
     var name: String
     var closes: Stamp
+    /// The day the table names. "6 Jan, 23:59 UK" closes on the 7th in Madrid, and is due on the 6th all the same.
+    var day: Date
 }
 
 struct Target: Identifiable, Hashable {

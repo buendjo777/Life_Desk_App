@@ -784,6 +784,26 @@ final class SafeEditTests: XCTestCase {
     }
 
     /// Nothing drifts without a line under "In step", and the line goes when the thing is settled.
+    @MainActor func testANoteSavedElsewhereShowsWithoutASync() async throws {
+        let (base, vault, _) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let store = liveStore(vault)
+        store.syncNow()
+        await store.settle()
+        let file = vault.appendingPathComponent("TASKS.md"), done = store.data.tasks.filter(\.done).count
+        var text = try String(contentsOf: file, encoding: .utf8)
+        text.replaceSubrange(try XCTUnwrap(text.range(of: "- [ ]")), with: "- [x]")
+        try text.write(to: file, atomically: true, encoding: .utf8)
+        store.keepUp(syncAfter: 15)
+        XCTAssertEqual(store.data.tasks.filter(\.done).count, done + 1)
+        XCTAssertFalse(store.syncing, "the last sync was a moment ago")
+        // By the clock: once the time has gone by, whatever slowed Desk down.
+        store.keepUp(syncAfter: 0)
+        XCTAssertTrue(store.syncing)
+        await store.settle()
+    }
+
+    /// Nothing drifts without a line under "In step".
     @MainActor func testWhatIsOutOfStepIsNamed() async throws {
         XCTAssertEqual(Store(prefs: Preferences(defaults: nil)).outOfStep, [], "the demo is in step")
         let (base, vault, git) = try liveVault()

@@ -174,7 +174,8 @@ extension Parse {
         return table(lines[head...].prefix { $0.hasPrefix("|") }.joined(separator: "\n")).compactMap { row in
             guard let programme = row["Programme"], let raw = row["Closes"] ?? row["Deadline"],
                   let closes = looseDate(raw, cal) else { return nil }
-            return MasterDeadline(name: nameKey(programme), closes: closes)
+            let day = looseDate(raw.replacing(/[ ,T]+\d{1,2}:\d{2}.*/, with: ""), cal)?.date
+            return MasterDeadline(name: nameKey(programme), closes: closes, day: day ?? closes.date)
         }
     }
 

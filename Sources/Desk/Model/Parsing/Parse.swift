@@ -199,7 +199,9 @@ enum Parse {
     static func section(_ text: String, heading wanted: String) -> String? {
         let lines = splitLines(text)
         let key = nameKey(wanted)
-        guard let start = lines.firstIndex(where: { anyHeading($0).map { nameKey($0.text) == key } == true }),
+        func first(_ fits: (String) -> Bool) -> Int? { lines.firstIndex { anyHeading($0).map { fits(nameKey($0.text)) } == true } }
+        // The doc may say more after the name: "Lakeside Tech — MS BMED — LIVE (16 Dec 2026)".
+        guard !key.isEmpty, let start = first({ $0 == key }) ?? first({ $0.hasPrefix(key + " ") }),
               let level = anyHeading(lines[start])?.level else { return nil }
         let end = lines[(start + 1)...].firstIndex { (anyHeading($0)?.level ?? .max) <= level } ?? lines.endIndex
         return lines[(start + 1)..<end].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)

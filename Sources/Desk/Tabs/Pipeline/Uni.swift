@@ -59,7 +59,9 @@ struct UniInspector: View {
         Text(verbatim: card.degree).style(\.small, \.inkMuted)
         Chip(text: card.status, accent: card.isSubmitted ? .good : .info)
         if let deadline = card.deadline, let days = card.daysLeft {
-            InspectorField(label: "Deadline", value: "\(d.cal.format(deadline, "EEE d MMM yyyy, HH:mm")), \(days < 0 ? "closed" : Derived.plural(days, "day"))")
+            let night = card.closes.flatMap { d.cal.isoDay($0) == d.cal.isoDay(deadline) ? nil : $0 }
+            let time = night.map { "until \(d.cal.time($0)) on \(d.cal.format($0, "EEE")) here" } ?? d.cal.time(deadline)
+            InspectorField(label: "Deadline", value: "\(d.cal.format(deadline, "EEE d MMM yyyy")), \(time), \(days < 0 ? "closed" : Derived.plural(days, "day"))")
         }
         Text(verbatim: "Checklist, \(card.progress.text)").style(\.caption, \.inkMuted)
         VStack(alignment: .leading, spacing: 0) {

@@ -105,7 +105,9 @@ extension Derived {
         let school: String
         /// "MSc Biomedical Engineering".
         let degree: String
+        /// The day it is due, and the moment it closes here, which can be in the night after.
         let deadline: Date?
+        let closes: Date?
         let daysLeft: Int?
         let progress: Progress
         /// "Submitted", "In progress" or "Not started".
@@ -120,12 +122,12 @@ extension Derived {
     var uniCards: [UniCard] {
         once {
             data.unis.map { programme in
-                let deadline = programme.isSubmitted ? nil : deadline(of: programme).map(closing)
+                let due = programme.isSubmitted ? nil : deadline(of: programme)
                 let parts = programme.title.components(separatedBy: " · ")
                 let progress = Self.progress(programme.items)
                 return UniCard(
                     programme: programme, school: parts[0], degree: parts.dropFirst().joined(separator: " · "),
-                    deadline: deadline, daysLeft: deadline.map(countdown), progress: progress,
+                    deadline: due?.shown, closes: due?.closes, daysLeft: due.map { countdown(to: $0) }, progress: progress,
                     status: programme.isSubmitted ? "Submitted" : progress.done == 0 ? "Not started" : "In progress",
                     next: programme.items.first { !$0.done }?.title
                 )
@@ -138,6 +140,15 @@ extension Derived {
     func comparison(for programme: UniProgramme) -> String? {
         data.docs[VaultData.comparisonDoc].flatMap { Parse.section($0, heading: programme.comparisonHeading) }
     }
+
+    /// Open programmes whose note names a section that the comparison doc does not have.
+    var uncomparedProgrammes: [UniCard] {
+        guard data.docs[VaultData.comparisonDoc] != nil else { return [] }
+        return uniCards.filter { !$0.isSubmitted && !$0.programme.comparisonHeading.isEmpty && comparison(for: $0.programme) == nil }
+    }
+
+    /// The day the openings were last checked, once the weekly scan is a day late.
+    var scanMissedSince: Date? { data.openingsChecked.flatMap { cal.days(from: $0, to: today) >= 8 ? $0 : nil } }
 
     /// Contacts in the board's order: programme by programme, then everyone else.
     var sortedPeople: [Person] {

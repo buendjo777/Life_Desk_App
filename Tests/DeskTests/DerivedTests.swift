@@ -82,6 +82,48 @@ final class DerivedTests: XCTestCase {
     }
 
     /// 17 to 23 Dec 2026: the nightly run still knew the old programme, so the new one had no date anywhere.
+    /// "6 Jan, 23:59 UK" is 00:59 on the 7th in Madrid: due on the 6th, as his notes say, and open until the moment itself.
+    func testADeadlineIsDueOnTheDayTheNotesName() throws {
+        var notes = VaultData()
+        notes.masterDeadlines = Parse.masterDeadlines("""
+        | Closes | Programme |
+        |---|---|
+        | **6 Jan 2027, 23:59 UK** | Isle — MSc |
+        | 2027-01-15 23:59 ET | Harbor — MSE |
+        | **15 Jan 2027** | Dune — MEng |
+        | 16 Jan 2027, 11:59 CET | Alpine — MSc |
+        """, cal)
+        notes.unis = ["Isle", "Harbor", "Dune", "Alpine"].map {
+            UniProgramme(path: "uni/\($0).md", title: "\($0) · MSc", deadlineRow: "", comparisonHeading: "", items: [])
+        }
+        func look(_ time: String) throws -> Derived { Derived(data: notes, now: try XCTUnwrap(Parse.stamp(time, cal)).date) }
+        let d = try look("2026-12-23T08:00:00+01:00")
+        XCTAssertEqual(d.deadlines.map { cal.isoDay($0.date) }, ["2027-01-06", "2027-01-15", "2027-01-15", "2027-01-16"])
+        XCTAssertEqual(d.deadlines.map(\.daysLeft), [14, 23, 23, 24])
+        XCTAssertEqual(d.uniCards.map(\.daysLeft), [14, 23, 23, 24])
+        XCTAssertEqual(d.uniCards.first?.closes.map(cal.isoStamp), "2027-01-07T00:59:00+01:00")
+        // In the night after, it is due today until the minute it closes.
+        XCTAssertEqual(try look("2027-01-07T00:30:00+01:00").deadlines.first?.daysLeft, 0)
+        XCTAssertEqual(try look("2027-01-07T00:30:00+01:00").uniCards.first?.isClosed, false)
+        XCTAssertEqual(try look("2027-01-07T00:59:00+01:00").deadlines.map(\.short), ["Harbor", "Dune", "Alpine"])
+    }
+
+    /// Two more things that could drift where nobody looks: a section the comparison does not have, and a scan that did not come.
+    func testAMissingSectionAndAMissedScan() throws {
+        var notes = VaultData()
+        notes.docs[VaultData.comparisonDoc] = "### Lakeside Tech — MS BMED — LIVE (16 Dec 2026)\ngood\n### Harbor\nbad"
+        notes.unis = [("Lakeside Tech", "Lakeside Tech — MS BMED"), ("Isle", "Isle — MSc"), ("Dune", "")].map {
+            UniProgramme(path: "uni/\($0.0).md", title: "\($0.0) · MSc", deadlineRow: "", comparisonHeading: $0.1, items: [])
+        }
+        notes.openingsChecked = Parse.openingsChecked("[check the site] [scan 2026-12-07] [check 2026-12-14] page gone", cal)
+        func look(_ day: String) throws -> Derived { Derived(data: notes, now: try XCTUnwrap(Parse.stamp("\(day)T09:00:00+01:00", cal)).date) }
+        XCTAssertEqual(try look("2026-12-21").uncomparedProgrammes.map(\.school), ["Isle"])
+        XCTAssertNil(try look("2026-12-21").scanMissedSince, "it comes this morning")
+        XCTAssertEqual(try look("2026-12-22").scanMissedSince.map(cal.isoDay), "2026-12-14")
+        XCTAssertEqual(Parse.openingsChecked("{\n  \"checked\": \"2026-12-28\",\n  \"openings\": [\"[check 2026-12-21]\"]\n}", cal).map(cal.isoDay), "2026-12-28")
+        XCTAssertNil(Parse.openingsChecked("{\"openings\": []}", cal))
+    }
+
     func testASwappedProgrammeNeedsOnlyTheNotes() throws {
         let table = """
         ## The calendar, in order
@@ -120,7 +162,7 @@ final class DerivedTests: XCTestCase {
         ]
         let d = Derived(data: notes, now: try XCTUnwrap(Parse.stamp("2026-12-23T08:00:00+01:00", cal)).date)
         XCTAssertEqual(d.deadlines.map(\.short), ["Exam", "Isle", "Dune", "Lakeside"])
-        XCTAssertEqual(d.deadlines.map(\.daysLeft), [1, 15, 27, 40], "23:59 in London is the next day here")
+        XCTAssertEqual(d.deadlines.map(\.daysLeft), [1, 14, 27, 40])
         let cards = Dictionary(uniqueKeysWithValues: d.uniCards.map { ($0.school, $0) })
         XCTAssertEqual(cards["Lakeside Tech"]?.daysLeft, 40)
         XCTAssertEqual(cards["Harbor"]?.isClosed, true, "every round has passed")

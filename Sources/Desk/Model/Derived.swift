@@ -116,11 +116,26 @@ struct Derived {
         let isExam: Bool
     }
 
+    /// The moment something closes, and the time that is shown and counted for it: never later than the day his notes name.
+    /// "6 Jan, 23:59 UK" is 00:59 on the 7th in Madrid. It is due on the 6th, and stays open until the moment itself.
+    struct Due {
+        let closes: Date
+        let shown: Date
+    }
+
+    func due(_ stamp: Stamp, on day: Date? = nil) -> Due {
+        let closes = closing(stamp)
+        return Due(closes: closes, shown: day.map { min(closes, closing(Stamp(date: $0, hasTime: false))) } ?? closes)
+    }
+
+    /// Whole days until it is due, 0 to the last moment, -1 once it has closed.
+    func countdown(to due: Due) -> Int { due.closes <= now ? -1 : max(0, cal.days(from: today, to: due.shown)) }
+
     /// When a programme closes: its next round in the master table, or its last one once all have passed. The nightly
     /// run's date stands in only when the table has no line for it.
-    func deadline(of programme: UniProgramme) -> Stamp? {
-        let rounds = data.rounds(of: programme).sorted { $0.date < $1.date }
-        return rounds.first { closing($0) > now } ?? rounds.last ?? data.rows.first { $0.id == programme.deadlineRow }?.when
+    func deadline(of programme: UniProgramme) -> Due? {
+        let rounds = data.rounds(of: programme).map { due($0.closes, on: $0.day) }.sorted { $0.closes < $1.closes }
+        return rounds.first { $0.closes > now } ?? rounds.last ?? data.rows.first { $0.id == programme.deadlineRow }?.when.map { due($0) }
     }
 
     /// Upcoming deadlines, nearest first. The programmes and their dates come straight from his notes, so one he swaps
@@ -134,11 +149,11 @@ struct Derived {
             let programmes = data.unis.filter { !$0.isSubmitted }.map { uni in
                 (id: uni.deadlineRow.isEmpty ? uni.path : uni.deadlineRow, title: uni.title, closes: deadline(of: uni), isExam: false)
             }
-            return (rest.map { ($0.id, $0.title, $0.when, $0.source?.hasPrefix("study/") == true) } + programmes).compactMap { id, title, closes, isExam in
-                guard let date = closes.map(closing) else { return nil }
+            return (rest.map { ($0.id, $0.title, $0.when.map { due($0) }, $0.source?.hasPrefix("study/") == true) } + programmes).compactMap { id, title, closes, isExam in
+                guard let closes else { return nil }
                 let first = title.split(separator: " ").first.map(String.init) ?? title
-                return Deadline(id: id, title: title, short: isExam ? "Exam" : first, date: date,
-                                daysLeft: countdown(to: date), isExam: isExam)
+                return Deadline(id: id, title: title, short: isExam ? "Exam" : first, date: closes.shown,
+                                daysLeft: countdown(to: closes), isExam: isExam)
             }
             .filter { $0.daysLeft >= 0 }
             .sorted { $0.date < $1.date }

@@ -133,10 +133,10 @@ final class ParserTests: XCTestCase {
         XCTAssertEqual(alpine.deadlineRow, "deadline-alpine-bme")
         XCTAssertEqual(alpine.items.filter(\.done).count, 3)
         XCTAssertEqual(data.masterDeadlines.count, 5)
-        XCTAssertEqual(data.rounds(of: alpine).map { cal.isoStamp($0.date) }, ["2026-11-30T11:59:00+01:00"])
+        XCTAssertEqual(data.rounds(of: alpine).map { cal.isoStamp($0.closes.date) }, ["2026-11-30T11:59:00+01:00"])
         // A bold programme cell still matches its uni file.
         let harbor = try XCTUnwrap(data.unis.first { $0.path == "uni/harbor-bme.md" })
-        XCTAssertEqual(data.rounds(of: harbor).map { cal.isoDay($0.date) }, ["2027-01-15"])
+        XCTAssertEqual(data.rounds(of: harbor).map { cal.isoDay($0.closes.date) }, ["2027-01-15"])
         let comparison = data.docs[VaultData.comparisonDoc] ?? ""
         let section = try XCTUnwrap(Parse.section(comparison, heading: alpine.comparisonHeading))
         XCTAssertTrue(section.hasPrefix("- Structure: 90 ECTS"))
@@ -212,6 +212,7 @@ final class ParserTests: XCTestCase {
         XCTAssertEqual(deadlines.map { cal.isoDay($0.closes.date) }, ["2026-11-03", "2026-11-30", "2026-12-16", "2027-01-06"])
         XCTAssertEqual(cal.isoStamp(deadlines[1].closes.date), "2026-11-30T11:59:00+01:00")
         XCTAssertEqual(deadlines.map(\.closes.hasTime), [false, true, false, false])
+        XCTAssertEqual(deadlines.map { cal.isoDay($0.day) }, ["2026-11-03", "2026-11-30", "2026-12-16", "2027-01-06"])
         XCTAssertNil(Parse.looseDate("31 Foo 2026", cal))
         XCTAssertNil(Parse.looseDate("32 Nov 2026", cal))
         XCTAssertNil(Parse.looseDate("3 Nov 2026, 25:00", cal))
@@ -224,6 +225,10 @@ final class ParserTests: XCTestCase {
         XCTAssertEqual(Parse.section(text, heading: "two"), "beta")
         XCTAssertEqual(Parse.section(text, heading: "Group A")?.contains("Three"), false)
         XCTAssertNil(Parse.section(text, heading: "Four"))
+        XCTAssertNil(Parse.section(text, heading: ""))
+        // The doc says more after the name; another name that only begins alike is not it.
+        XCTAssertEqual(Parse.section("### Novation\nno\n### Nova — Robotics — LIVE (16 Dec 2026)\nbody", heading: "Nova — Robotics"), "body")
+        XCTAssertNil(Parse.section("### Novation\nno", heading: "Nova"))
         XCTAssertEqual(Parse.section("### **Ünï** — X\nbody", heading: "Uni - X"), "body")
     }
 

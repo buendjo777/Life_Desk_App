@@ -43,6 +43,9 @@ final class LiveVaultCheck: XCTestCase {
         for _ in 0..<runs { _ = VaultData.load(VaultReader(root: root)) }
         let load = Date().timeIntervalSince(start) / Double(runs) * 1000
         start = Date()
+        for _ in 0..<runs { _ = VaultReader(root: root).fingerprint }
+        print("LIVE look for changes: \(String(format: "%.1f", Date().timeIntervalSince(start) / Double(runs) * 1000)) ms")
+        start = Date()
         for _ in 0..<runs {
             let again = Derived(data: data, now: Date())
             _ = (again.studyProgress, again.planChart?.total, again.studyTarget?.headline, again.studyingSummary.count)

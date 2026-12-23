@@ -1,3 +1,4 @@
+import EventKit
 import SwiftUI
 
 /// The window: the bar, the page under it, and what floats over them (details, Customise, search, Welcome).
@@ -47,22 +48,24 @@ struct RootView: View {
         .platform(store)
         .preferredColorScheme(store.isSnapshot ? nil : store.prefs.appearance.scheme)
         .task {
-            // Launch, then every 15 minutes: pull the vault (Live). The clock moves every minute.
+            // Launch, then every 15 minutes: sync the vault (Live). The clock moves every minute.
             // The Classes note is read on launch and on Sync Now only.
             guard !store.isSnapshot else { return }
             store.sync()
             store.importClasses(explicit: false)
-            var minutes = 0
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(t.clockTick))
-                minutes += 1
-                if minutes % t.syncMinutes == 0 {
-                    store.sync()
-                    store.importClassesIfDue()
-                } else {
-                    store.tick()
-                }
+                store.keepUp(syncAfter: t.syncMinutes)
             }
+        }
+        // Back in view, from under other windows or after the Mac slept: what he looks at is up to date.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in store.keepUp(syncAfter: 5) }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeOcclusionStateNotification)) { _ in
+            if NSApp.occlusionState.contains(.visible) { store.keepUp(syncAfter: 5) }
+        }
+        // iCloud changes the calendar in bursts: once it is still, it is read again.
+        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged).debounce(for: 2, scheduler: DispatchQueue.main)) { _ in
+            store.refreshCalendar()
         }
         .focusable()
         .focusEffectDisabled()

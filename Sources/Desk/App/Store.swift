@@ -186,6 +186,7 @@ final class Store {
         liveTrips = []
         banner = nil
         lastSync = nil
+        lastTry = .distantPast
         leftBehind = []
         syncProblem = nil
         busy = 0
@@ -274,6 +275,8 @@ final class Store {
 
     /// Re-reads the vault and recomputes everything. Demo pins the clock to `demo_today`.
     func reload() {
+        // Looked at before reading: what changes meanwhile is read next time.
+        if mode == .live { seen = reader.fingerprint }
         var data = VaultData.load(reader)
         if mode == .demo {
             data.events += addedEvents
@@ -325,6 +328,21 @@ final class Store {
     func tick() {
         guard mode == .live else { return }
         d = derive(d.data, now: Date())
+    }
+
+    /// What the files looked like when they were last read, and when a sync was last tried.
+    @ObservationIgnored private var seen = 0
+    @ObservationIgnored private var lastTry = Date.distantPast
+
+    /// Every minute, and when his window is back in view: notes that changed on the disk are read again, and a sync is made
+    /// once `minutes` have gone by since the last try. By the clock, never by counting: macOS slows down an app nobody looks
+    /// at (on 23 Dec 2026 fifteen counted minutes took 27), and a Mac that sleeps does not count at all.
+    func keepUp(syncAfter minutes: Int) {
+        guard mode == .live, !isSnapshot else { return }
+        if busy == 0, reader.fingerprint != seen { reload() } else { tick() }
+        guard Date().timeIntervalSince(lastTry) >= Double(minutes * 60) else { return }
+        sync()
+        importClassesIfDue()
     }
 
     // MARK: Selection
@@ -910,6 +928,7 @@ final class Store {
             reload()
             return
         }
+        lastTry = Date()
         // Changes waiting for the pause go first, so the pull never meets an uncommitted tick.
         if !dirty.isEmpty { flushSync() }
         syncedByHand = (byHand || syncing && syncedByHand) && git != nil

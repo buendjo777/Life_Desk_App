@@ -17,6 +17,20 @@ struct VaultReader {
         let overlaid = overlay.keys.filter { $0.hasPrefix(folder + "/") && $0.hasSuffix("." + ext) }
         return Set(paths).union(overlaid).sorted()
     }
+
+    /// Changes when a file changes, comes or goes: a look at every file's time and size, without reading any.
+    var fingerprint: Int {
+        let keys: Set<URLResourceKey> = [.contentModificationDateKey, .fileSizeKey]
+        let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles)
+        var hasher = Hasher()
+        while let file = files?.nextObject() as? URL {
+            let facts = try? file.resourceValues(forKeys: keys)
+            hasher.combine(file.path)
+            hasher.combine(facts?.contentModificationDate)
+            hasher.combine(facts?.fileSize)
+        }
+        return hasher.finalize()
+    }
 }
 
 /// Where the bundled demo vault lives: inside `Desk.app`, or the repo when run with `swift run`.
@@ -52,6 +66,8 @@ struct VaultData {
     var unis: [UniProgramme] = []
     /// The rounds in `Masters/Deadlines 2027.md`, in its order.
     var masterDeadlines: [MasterDeadline] = []
+    /// The day the internship openings were last gone over by the weekly scan.
+    var openingsChecked: Date?
     /// `nil` when the file is absent: the tab then shows an Open board button.
     var targets: [Target]?
     var people: [Person]?
@@ -110,14 +126,13 @@ struct VaultData {
     /// A programme's rounds: the lines of the master table that start with its school. `rows_of` in the vault's
     /// `scripts/desk.py` follows the same rule, so Desk and the nightly run can't disagree. "Not used: …" starts
     /// with something else.
-    func rounds(of programme: UniProgramme) -> [Stamp] {
+    func rounds(of programme: UniProgramme) -> [MasterDeadline] {
         let school = Parse.nameKey(programme.school)
         guard !school.isEmpty else { return [] }
         return masterDeadlines.filter { round in
             guard round.name.hasPrefix(school) else { return false }
             return round.name.dropFirst(school.count).first.map { !$0.isLetter && !$0.isNumber } ?? true
         }
-        .map(\.closes)
     }
 
     func rows(_ section: RowSection) -> [SnapshotRow] {
@@ -223,6 +238,7 @@ extension VaultData {
         case Self.boardFile:
             guard let board = Parse.board(text, cal) else { return false }
             targets = board
+            openingsChecked = Parse.openingsChecked(text, cal)
         case Self.contactsBoardFile:
             guard let board = Parse.contactsBoard(text, cal) else { return false }
             people = board

@@ -54,6 +54,14 @@ extension Store {
             items.append(.init(id: "undated \(card.id)", symbol: "calendar.badge.exclamationmark", title: "\(card.school) has no deadline",
                                detail: "No line in \(VaultData.deadlinesDoc) starts with this name."))
         }
+        for card in d.uncomparedProgrammes {
+            items.append(.init(id: "uncompared \(card.id)", symbol: "text.magnifyingglass", title: "\(card.school) has no comparison",
+                               detail: "No heading in \(VaultData.comparisonDoc) starts with “\(card.programme.comparisonHeading)”."))
+        }
+        if let day = d.scanMissedSince {
+            items.append(.init(id: "scan", symbol: "briefcase", title: "The weekly internship scan did not come",
+                               detail: "The openings were last checked on \(d.cal.format(day, "EEE d MMM"))."))
+        }
         return items
     }
 }
