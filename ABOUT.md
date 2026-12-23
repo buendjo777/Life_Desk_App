@@ -2,7 +2,7 @@
 
 José's portfolio. **On the web** it is a place in 3D you walk through ([BUILD.md](BUILD.md) has every step), with the same story as a plain page beside it. **On the Mac** it is an app that shows that page, built on the same platform as Desk (`Sources/DeskKit`).
 
-The page and the app: one window, six chapters: Opening, Thesis, ICAI, AI, Tutoring, Next. Scroll, press the arrow keys, or click the rail on the left. The ICAI chapter turns sideways: three coursework projects on a carousel in depth (← → to turn, Return to open a project's bench, Esc to close). The glow at the bottom rises as the story goes on. Top right: three colourways and light or dark.
+The page version has six chapters: Opening, Thesis, ICAI, AI, Tutoring, Next. Scroll, or pick one in the bar at the top. Light or dark is at the top right, and the three colourways are at the end of the page.
 
 ## Change the words
 Everything the page and the app say is in **`about/story.json`**. Edit it, then build again. No code needed. The words of the 3D chapters are in their own files in `web/world/`.
@@ -46,7 +46,7 @@ Cloudflare Web Analytics: free, no card. To turn it on, Jose does this once:
 2. Under **Manage site**, copy the number after `token` in the snippet. It is public: every page that counts shows it.
 3. Put it between the quotes of `const COUNT = ""` in `web/page.js`, run the script and publish.
 
-It counts only on the live address, never in the Mac app. Ad blockers stop it, so the real number of visits is higher.
+It counts only on the live address, never in the Mac app, and for now only the page version: the 3D portfolio would need the same line in `web/world/shell.js`. Ad blockers stop it, so the real number of visits is higher.
 
 ### The chat: known issues
 - **One free allowance a day.** Visitors and `scripts/chat.sh try` share Cloudflare's 10,000 neurons, about 60 answers. A long test switches the chat off for everyone until the next day: check the page with `try no-ai`, and the live chat with a handful of questions.
