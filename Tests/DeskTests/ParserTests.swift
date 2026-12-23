@@ -469,6 +469,13 @@ final class ParserTests: XCTestCase {
         XCTAssertEqual(Parse.payments("month,initials\n2026-10,AB,x,y,z,,\n,,,,,,\nshort", cal), [])
         XCTAssertEqual(Parse.notes("text before any heading\n## not a date\nmore", cal), [])
         XCTAssertEqual(Parse.masterDeadlines("| Programme | Deadline |\n|---|---|\n| X | whenever |", cal), [])
+        // Its school as it is written, comma and all, and whether it counts.
+        let names = ["**Harbor — MEng** — live": "Harbor", "State University, North — MS": "State University, North", "State University, South": "State University, South",
+                     "NUS (Singapore) — MSc": "NUS", "Not used: Harbor — MEng": nil, "~~Harbor — MEng~~ DROPPED": nil, "*(Northbridge — MSc, not on the list)*": nil]
+        for (cell, school) in names {
+            let row = Parse.masterDeadlines("| Closes | Programme |\n|---|---|\n| 1 Mar 2027 | \(cell) |", cal).first
+            XCTAssertEqual(row.flatMap { $0.isUsed ? $0.school : nil }, school, cell)
+        }
         XCTAssertEqual(Parse.table(""), [])
     }
 

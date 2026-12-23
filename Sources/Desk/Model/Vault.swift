@@ -66,9 +66,10 @@ struct VaultData {
     var unis: [UniProgramme] = []
     /// The rounds in `Masters/Deadlines 2027.md`, in its order.
     var masterDeadlines: [MasterDeadline] = []
-    /// The day the weekly runs last went over the openings (Mondays) and the contacts (Sundays).
+    /// The day the weekly runs last went over the openings (Mondays), and over the contacts and the deadlines (Sundays).
     var openingsChecked: Date?
     var contactsChecked: Date?
+    var deadlinesChecked: Date?
     /// `nil` when the file is absent: the tab then shows an Open board button.
     var targets: [Target]?
     var people: [Person]?
@@ -87,6 +88,8 @@ struct VaultData {
 
     static let comparisonDoc = "Masters/Programme comparison.md"
     static let deadlinesDoc = "Masters/Deadlines 2027.md"
+    /// The calendar on which that doc and the project on claude.ai last agreed, and the day they did.
+    static let deadlinesCheckFile = "Masters/deadlines-checked.json"
     static let snapshotFile = "agent/snapshot.json"
     static let runsFile = "agent/runs.jsonl"
     static let stravaFile = "agent/exports/strava.json"
@@ -198,6 +201,7 @@ extension VaultData {
             data.issues[path] = "\(path) is missing."
         }
         if let text = data.docs[deadlinesDoc] { data.masterDeadlines = ParseCache.masterDeadlines(text, cal) }
+        data.deadlinesChecked = reader.text(deadlinesCheckFile).flatMap { Parse.lastChecked($0, cal) }
 
         // Optional boards: absent until they move into the vault.
         for path in [boardFile, contactsBoardFile] {

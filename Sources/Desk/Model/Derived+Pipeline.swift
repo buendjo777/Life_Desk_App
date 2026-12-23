@@ -150,9 +150,20 @@ extension Derived {
         }
     }
 
-    /// The day a board was last checked, once its weekly run is a day late.
+    /// Schools with a date still to come in the master table, but without a note in `uni/`: no page would show them.
+    var unlistedSchools: [String] {
+        once {
+            let listed = Set(data.unis.flatMap(data.rounds))
+            let open = data.masterDeadlines.filter { $0.isUsed && closing($0.closes) > now && !listed.contains($0) }
+            return open.map(\.school).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+        }
+    }
+
+    /// The day the weekly runs last came, once they are a day late: the scan of the openings (Mondays), and what the Sunday run compares with his notes on claude.ai.
     var scanMissedSince: Date? { data.openingsChecked.flatMap(late) }
-    var contactsMissedSince: Date? { data.contactsChecked.flatMap(late) }
+    var sundayMissed: [(what: String, since: Date)] {
+        [("contacts", data.contactsChecked), ("deadlines", data.deadlinesChecked)].compactMap { what, day in day.flatMap(late).map { (what, $0) } }
+    }
     private func late(_ day: Date) -> Date? { cal.days(from: day, to: today) >= 8 ? day : nil }
 
     /// Contacts in the board's order: programme by programme, then everyone else.

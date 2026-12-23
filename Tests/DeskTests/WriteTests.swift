@@ -921,7 +921,9 @@ final class SafeEditTests: XCTestCase {
         // Changed by hand, or by another tool: ⌘R sends the note, and names the script.
         let long = Date().addingTimeInterval(-600)
         let board = try String(contentsOf: vault.appendingPathComponent(VaultData.contactsBoardFile), encoding: .utf8)
-        for (path, text) in ["people/new.md": "hello", "scripts/x.py": "print(1)",
+        let dates = try String(contentsOf: vault.appendingPathComponent(VaultData.deadlinesDoc), encoding: .utf8)
+        for (path, text) in ["people/new.md": "hello", "scripts/x.py": "print(1)", VaultData.deadlinesCheckFile: "{\n \"checked\": \"2026-01-04\"\n}",
+                             VaultData.deadlinesDoc: "| Closes | Programme |\n|---|---|\n| 1 Mar 2099 | Fjord — MSc (a maybe) |\n" + dates,
                              VaultData.contactsBoardFile: board.replacingOccurrences(of: "{\n  \"contacts\"", with: "{\n  \"checked\": \"2026-01-04\",\n  \"contacts\"")] {
             let file = vault.appendingPathComponent(path)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -930,9 +932,15 @@ final class SafeEditTests: XCTestCase {
         }
         store.sync()
         await store.settle()
-        // The Sunday run on the contacts did not come either, until it leaves a new date.
-        XCTAssertEqual(names(), ["code", "contacts"])
+        // The Sunday run did not come either, until it leaves a new date, and one programme has a date but no note.
+        XCTAssertTrue(names().isSuperset(of: ["code", "contacts and deadlines", "unlisted Fjord"]), "\(names())")
+        XCTAssertTrue(store.outOfStep.contains { $0.detail.hasSuffix(": the contacts on Sun 4 Jan, the deadlines on Sun 4 Jan.") }, "\(store.outOfStep.map(\.detail))")
+        try dates.write(to: vault.appendingPathComponent(VaultData.deadlinesDoc), atomically: true, encoding: .utf8)
         try board.write(to: vault.appendingPathComponent(VaultData.contactsBoardFile), atomically: true, encoding: .utf8)
+        store.syncNow()
+        await store.settle()
+        XCTAssertEqual(names(), ["code", "deadlines"])
+        try "{\n \"checked\": \"2099-01-04\"\n}".write(to: vault.appendingPathComponent(VaultData.deadlinesCheckFile), atomically: true, encoding: .utf8)
         store.syncNow()
         await store.settle()
         XCTAssertEqual(names(), ["code"])

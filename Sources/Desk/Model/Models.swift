@@ -256,9 +256,14 @@ struct UniProgramme: Identifiable, Hashable {
 /// One line of the master table of deadlines: a round of a programme (its `nameKey`) and when it closes.
 struct MasterDeadline: Hashable {
     var name: String
+    /// "NUS", as it is written there.
+    var school: String
     var closes: Stamp
     /// The day the table names. "6 Jan, 23:59 UK" closes on the 7th in Madrid, and is due on the 6th all the same.
     var day: Date
+
+    /// An application: not a dropped one ("Not used: …") and not a remark in brackets.
+    var isUsed: Bool { name.first.map { $0.isLetter || $0.isNumber } == true && !name.hasPrefix("not used") }
 }
 
 struct Target: Identifiable, Hashable {

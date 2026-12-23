@@ -175,7 +175,9 @@ extension Parse {
             guard let programme = row["Programme"], let raw = row["Closes"] ?? row["Deadline"],
                   let closes = looseDate(raw, cal) else { return nil }
             let day = looseDate(raw.replacing(/[ ,T]+\d{1,2}:\d{2}.*/, with: ""), cal)?.date
-            return MasterDeadline(name: nameKey(programme), closes: closes, day: day ?? closes.date)
+            let plain = programme.replacingOccurrences(of: "**", with: "")
+            let school = plain.split(separator: /\s+[—–·-]\s+|\s*[(:;]/, maxSplits: 1).first.map(String.init) ?? plain
+            return MasterDeadline(name: nameKey(programme), school: school, closes: closes, day: day ?? closes.date)
         }
     }
 

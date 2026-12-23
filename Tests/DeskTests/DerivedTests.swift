@@ -122,10 +122,13 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(try look("2026-12-22").scanMissedSince.map(cal.isoDay), "2026-12-14")
         XCTAssertEqual(Parse.lastChecked("{\n  \"checked\": \"2026-12-28\",\n  \"openings\": [\"[check 2026-12-21]\"]\n}", cal).map(cal.isoDay), "2026-12-28")
         XCTAssertNil(Parse.lastChecked("{\"openings\": []}", cal))
-        // The Sunday run on the contacts, the same way.
+        // What the Sunday run compares, the same way.
         notes.contactsChecked = Parse.lastChecked("{\n  \"checked\": \"2026-12-13\",\n  \"contacts\": []\n}", cal)
-        XCTAssertNil(try look("2026-12-20").contactsMissedSince, "it comes this afternoon")
-        XCTAssertEqual(try look("2026-12-21").contactsMissedSince.map(cal.isoDay), "2026-12-13")
+        XCTAssertEqual(try look("2026-12-20").sundayMissed.map(\.what), [], "it comes this afternoon")
+        XCTAssertEqual(try look("2026-12-21").sundayMissed.map(\.what), ["contacts"])
+        notes.deadlinesChecked = Parse.lastChecked("{\n \"checked\": \"2026-12-12\",\n \"calendar\": [\"| 6 Jan 2027 | Isle |\"]\n}", cal)
+        XCTAssertEqual(try look("2026-12-21").sundayMissed.map(\.what), ["contacts", "deadlines"])
+        XCTAssertEqual(try look("2026-12-21").sundayMissed.map { cal.isoDay($0.since) }, ["2026-12-13", "2026-12-12"])
     }
 
     func testASwappedProgrammeNeedsOnlyTheNotes() throws {
@@ -142,6 +145,7 @@ final class DerivedTests: XCTestCase {
         | **19 Jan 2027** | Dune — MEng BME | Round 2 |
         | **10 Mar 2027** | Älpine — MSc | Round 2 |
         | **2 Nov 2026** | Harbor — MSE | closed |
+        | **15 Jul 2027** | *(Northbridge — MSc, not on the list)* | single date |
 
         ## Other schools
 
@@ -172,9 +176,11 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(cards["Harbor"]?.isClosed, true, "every round has passed")
         XCTAssertNil(cards["Alpine"]?.deadline, "sent: nothing left to close")
         XCTAssertNil(cards["Tech"]?.deadline, "half a name is no match")
-        // Without any note, the run's rows are all there is.
+        XCTAssertEqual(d.unlistedSchools, [])
+        // Without any note, the run's rows are all there is, and the open programmes of the table are named.
         notes.unis = []
         XCTAssertEqual(Derived(data: notes, now: d.now).deadlines.count, 3)
+        XCTAssertEqual(Derived(data: notes, now: d.now).unlistedSchools, ["Isle, London", "Lakeside Tech", "Dune", "Älpine"])
     }
 
     /// The run says what it could not do; one slip that it recovers from is not worth a warning, two in a row are.

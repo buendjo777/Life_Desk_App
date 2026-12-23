@@ -72,6 +72,8 @@ struct UniInspector: View {
             MarkdownView(text: section)
                 .padding(t.sp12)
                 .background(t.surface, in: RoundedRectangle(cornerRadius: t.radiusNav))
+        } else if card.programme.comparisonHeading.isEmpty {
+            EmptyState(line: "Not in the comparison yet.")
         } else {
             EmptyState(line: "No section with this heading in the comparison doc.", hint: card.programme.comparisonHeading)
         }

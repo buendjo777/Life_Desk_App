@@ -54,6 +54,10 @@ extension Store {
             items.append(.init(id: "undated \(card.id)", symbol: "calendar.badge.exclamationmark", title: "\(card.school) has no deadline",
                                detail: "No line in \(VaultData.deadlinesDoc) starts with this name."))
         }
+        for school in d.unlistedSchools {
+            items.append(.init(id: "unlisted \(school)", symbol: "calendar.badge.exclamationmark", title: "\(school) is not in Uni apps",
+                               detail: "\(VaultData.deadlinesDoc) has a date for it, but it has no note in uni/."))
+        }
         for card in d.uncomparedProgrammes {
             items.append(.init(id: "uncompared \(card.id)", symbol: "text.magnifyingglass", title: "\(card.school) has no comparison",
                                detail: "No heading in \(VaultData.comparisonDoc) starts with “\(card.programme.comparisonHeading)”."))
@@ -62,9 +66,12 @@ extension Store {
             items.append(.init(id: "scan", symbol: "briefcase", title: "The weekly internship scan did not come",
                                detail: "The openings were last checked on \(d.cal.format(day, "EEE d MMM"))."))
         }
-        if let day = d.contactsMissedSince {
-            items.append(.init(id: "contacts", symbol: "person.2", title: "The Sunday check of your contacts did not come",
-                               detail: "They were last compared with your notes on claude.ai on \(d.cal.format(day, "EEE d MMM"))."))
+        let missed = d.sundayMissed
+        if !missed.isEmpty {
+            let what = missed.map(\.what).joined(separator: " and ")
+            let since = missed.map { "the \($0.what) on \(d.cal.format($0.since, "EEE d MMM"))" }.joined(separator: ", ")
+            items.append(.init(id: what, symbol: "arrow.left.arrow.right", title: "The Sunday check of your \(what) did not come",
+                               detail: "Last compared with your notes on claude.ai: \(since)."))
         }
         return items
     }
