@@ -74,7 +74,7 @@ struct DialMenu: View {
     let pick: (Tab) -> Void
 
     var body: some View {
-        let gauges = TabLayout.gauges
+        let gauges = TabLayout.gauges(store.d)
         let face = HStack(spacing: t.sp4) {
             Text(verbatim: gauges.first { $0.tab == tab }.map { $0.title } ?? tab.title).style(\.smallStrong, \.ink)
             Image(systemName: "chevron.down").font(.system(size: t.symbolSmall, weight: .bold)).foregroundStyle(t.inkMuted)

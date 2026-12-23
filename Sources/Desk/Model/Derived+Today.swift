@@ -62,9 +62,25 @@ extension Derived {
     /// Health has something to show: activities or nights. Without them its tab and card are hidden.
     var hasHealthData: Bool { !data.activities.isEmpty || !data.body.isEmpty }
 
-    /// Whether a section is shown, by its id: Health's card waits for its data.
+    /// Whether a section is shown, by its id: Health's card waits for its data, the exam's blocks for an exam that is ahead
+    /// and the quant plan's for something to say.
     func shows(_ sectionID: String) -> Bool {
-        sectionID != SectionID.todayHealth || hasHealthData
+        switch sectionID {
+        case SectionID.todayHealth: hasHealthData
+        case "study.gauge": true
+        case SectionID.finishedExam: study != nil && examDone
+        case let id where id.hasPrefix("study."): examLeads
+        case SectionID.quantWeek: quant?.weeks.isEmpty == false || !quantProblems.isEmpty
+        case "quant.dates": !quantDates.isEmpty
+        case "quant.progress": !quantBars.isEmpty
+        case "quant.projects": quant?.projects.isEmpty == false
+        case "quant.firms": quant?.firms.isEmpty == false
+        case "quant.know": !quantSubjects.isEmpty
+        case "quant.tests": quant?.tests.isEmpty == false
+        case "quant.offers": quant?.offers.isEmpty == false
+        case "quant.notes": !quantNotes.isEmpty
+        default: true
+        }
     }
 
     static func durationText(_ seconds: Int) -> String {

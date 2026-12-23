@@ -62,6 +62,12 @@ struct VaultData {
     var bodyUpdated: Stamp?
     var tasks: [TaskItem] = []
     var study: StudyFile?
+    /// His plan for quant and AI lab applications, its ticks and the last score of each test. `nil`: this vault has none.
+    var quant: QuantPlan?
+    var quantTicks = QuantTicks()
+    var quantScores: [String: QuantScore] = [:]
+    /// The notes of its folder, as paths.
+    var quantNotes: [String] = []
     var projects: [Project] = []
     var unis: [UniProgramme] = []
     /// The rounds in `Masters/Deadlines 2027.md`, in its order.
@@ -97,6 +103,11 @@ struct VaultData {
     static let garminFile = "health/garmin.json"
     static let tasksFile = "TASKS.md"
     static let settingsFile = "desk/settings.json"
+    /// The quant plan and its notes. Desk ticks boxes in the progress note and only reads the others.
+    static let quantFolder = "Career/Quant"
+    static let quantPlanFile = "\(quantFolder)/quant-plan.json"
+    static let quantProgressFile = "\(quantFolder)/Quant progress.md"
+    static let quantLogFile = "\(quantFolder)/Quant test log.md"
     static let decisionsFile = "desk/decisions.jsonl"
     static let eventsFile = "calendar/events.json"
     /// Demo stand-in for the iCloud trips; Live reads them from the Mac calendar.
@@ -187,6 +198,7 @@ extension VaultData {
             data.study = Parse.study(text, cal)
             if data.study == nil { malformed(exam.file) }
         }
+        data.loadQuant(reader)
         data.projects = reader.list("projects", ext: "md").compactMap { path in
             reader.text(path).flatMap { Parse.project(path: path, $0, cal) }
         }
@@ -237,6 +249,28 @@ extension VaultData {
         return data
     }
 
+    /// The quant plan with its ticks and scores. A vault with none of the three files has no such plan, and nothing is said about it.
+    private mutating func loadQuant(_ reader: VaultReader) {
+        quantNotes = reader.list(Self.quantFolder, ext: "md")
+        let paths = [Self.quantPlanFile, Self.quantProgressFile, Self.quantLogFile]
+        let texts = paths.map(reader.text)
+        guard texts.contains(where: { $0 != nil }) else { return }
+        for (path, text) in zip(paths, texts) where text == nil {
+            let exists = FileManager.default.fileExists(atPath: reader.root.appendingPathComponent(path).path)
+            issues[path] = exists ? "\(path) could not be read." : "\(path) is missing."
+        }
+        if let text = texts[0] {
+            switch ParseCache.quantPlan(text, cal) {
+            case .success(let plan):
+                quant = plan
+                if plan.skipped > 0 { issues[Self.quantPlanFile] = "\(plan.skipped) in \(Self.quantPlanFile) left out: no id, name or start date, or an id used twice." }
+            case .failure(let problem): issues[Self.quantPlanFile] = "\(Self.quantPlanFile) could not be read. \(problem.why)"
+            }
+        }
+        quantTicks = texts[1].map(Parse.quantTicks) ?? QuantTicks()
+        quantScores = texts[2].map { Parse.quantScores($0, tests: quant?.tests ?? [], cal) } ?? [:]
+    }
+
     /// Parses one of the two boards and keeps the result. False when `path` is not a board or its text is not one.
     private mutating func assignBoard(_ path: String, _ text: String) -> Bool {
         switch path {
@@ -276,6 +310,8 @@ extension VaultData {
         if let text, assignBoard(path, text) { return true }
         if path == Self.tasksFile {
             tasks = text.map { Parse.tasks($0, cal) } ?? []
+        } else if path == Self.quantProgressFile, let text {
+            quantTicks = Parse.quantTicks(text)
         } else if path == Self.decisionsFile {
             decisions = text.map { Parse.lines(Decision.self, $0, cal) } ?? []
         } else if path == Self.categoriesFile || path == Self.budgetsFile {
@@ -299,6 +335,16 @@ enum ParseCache {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var docs: [String: (raw: String, plain: String)] = [:]
     nonisolated(unsafe) private static var deadlines: (raw: String, zone: String, result: [MasterDeadline])?
+
+    nonisolated(unsafe) private static var quant: (raw: String, zone: String, result: Result<QuantPlan, Parse.Unreadable>)?
+
+    static func quantPlan(_ text: String, _ cal: DeskCalendar) -> Result<QuantPlan, Parse.Unreadable> {
+        let zone = cal.calendar.timeZone.identifier
+        if let hit = lock.withLock({ quant }), hit.raw == text, hit.zone == zone { return hit.result }
+        let result = Parse.quantPlan(text, cal)
+        lock.withLock { quant = (text, zone, result) }
+        return result
+    }
 
     static func plainDoc(_ path: String, _ raw: String) -> String {
         lock.lock()

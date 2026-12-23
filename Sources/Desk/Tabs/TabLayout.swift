@@ -19,12 +19,15 @@ struct DeskSection: Identifiable {
     let title: String
     var slot = Slot.main
     var width = TabLayout.rowWidth
+    /// Longer than the gauge it stands beside: the page then goes on around the gauge, without waiting for the end of the block.
+    var isLong = false
     /// It stands in another place than the one it was made for.
     private(set) var isMoved = false
     let view: AnyView
 
-    init<V: View>(_ id: String, _ title: String, slot: Slot = .main, width: CGFloat = TabLayout.rowWidth, @ViewBuilder view: () -> V) {
+    init<V: View>(_ id: String, _ title: String, slot: Slot = .main, width: CGFloat = TabLayout.rowWidth, isLong: Bool = false, @ViewBuilder view: () -> V) {
         self.id = id
+        self.isLong = isLong
         self.title = title
         self.slot = slot
         self.width = width
@@ -51,6 +54,10 @@ struct DeskSection: Identifiable {
 enum SectionID {
     static let todayHealth = "today.health"
     static let todayList = "today.list"
+    static let finishedExam = "study.done"
+    /// All of the quant plan's blocks begin like this.
+    static let quant = "quant."
+    static let quantWeek = "quant.week"
 }
 
 /// Every tab's cards and sections, listed once. Adding, removing or reordering one is a one-line change.
@@ -86,15 +93,24 @@ enum TabLayout {
         ]
         case .studying: [
             DeskSection("study.parts", "Parts of the plan", slot: .lead) { WhileStudying { StudyParts() } },
-            DeskSection(gauge: "study.gauge", "Days to the exam"),
+            DeskSection(gauge: "study.gauge", "The exam or the quant weeks"),
             DeskSection("study.target", "Today's target", slot: .side) { WhileStudying { StudyTargetCard() } },
-            DeskSection("study.done", "Finished exam") { FinishedExam() },
             DeskSection("study.lists", "Lists") { WhileStudying { StudyLists() } },
             DeskSection("study.review", "Review") { WhileStudying { StudyReview() } },
             DeskSection("study.theory", "Theory", width: 394) { WhileStudying { TopicColumn(title: "Theory", theory: true) } },
             DeskSection("study.problems", "Problems", width: 394) { WhileStudying { TopicColumn(title: "Problems", theory: false) } },
             DeskSection("study.plan", "Plan chart", width: 394) { WhileStudying { PlanChartCard() } },
             DeskSection("study.papers", "Past papers", width: 394) { WhileStudying { PaperList() } },
+            DeskSection(SectionID.quantWeek, "Quant: the week", slot: .lead, isLong: true) { QuantWeek() },
+            DeskSection("quant.dates", "Quant: next dates", slot: .side) { QuantDates() },
+            DeskSection("quant.progress", "Quant: progress") { QuantProgress() },
+            DeskSection("quant.projects", "Quant: projects") { QuantProjects() },
+            DeskSection("quant.firms", "Quant: firms") { QuantFirms() },
+            DeskSection("quant.know", "Quant: what to know", slot: .rail) { QuantKnow() },
+            DeskSection("quant.tests", "Quant: tests", slot: .rail) { QuantTests() },
+            DeskSection("quant.offers", "Quant: offers", slot: .rail) { QuantOffers() },
+            DeskSection("quant.notes", "Quant: notes", slot: .rail) { QuantNotes() },
+            DeskSection(SectionID.finishedExam, "Finished exam", slot: .rail) { FinishedExam() },
         ]
         case .projects: [
             projectSection(.active, slot: .lead),
@@ -187,6 +203,14 @@ enum TabLayout {
         ordered(tab, prefs: prefs).filter { $0.slot == slot && prefs?.hidden.contains($0.id) != true }
     }
 
+    /// The blocks a tab shows now, in the saved order: without the hidden ones and those with nothing to show.
+    @MainActor static func shown(_ tab: Tab, prefs: TabPrefs?, _ d: Derived) -> [DeskSection] {
+        ordered(tab, prefs: prefs).filter { prefs?.hidden.contains($0.id) != true && d.shows($0.id) }.map { block in
+            // Beside a quant plan an exam that is over is a note at the end of the page. Without one it is all there is, so it stands in the middle.
+            block.id == SectionID.finishedExam && tab == .studying && d.quant == nil && prefs?.places?[block.id] == nil ? block.moved(to: .main) : block
+        }
+    }
+
     /// All of the tab's sections in the saved order. One that is newer than the order stands next to the neighbour it has by default,
     /// so that it is not lost at the foot of the page. A block he took from another tab goes last.
     @MainActor static func ordered(_ tab: Tab, prefs: TabPrefs?) -> [DeskSection] {
@@ -222,9 +246,13 @@ enum TabLayout {
         Tab.sidebar.filter { !$0.isOwn }.map { tab in (tab, sections(for: tab).filter { $0.slot != .gauge }) }.filter { !$0.blocks.isEmpty }
     }
 
-    /// The gauges to choose from: each tab's own, by its name.
-    @MainActor static var gauges: [(tab: Tab, title: String)] {
-        Tab.sidebar.filter { !$0.isOwn }.compactMap { tab in sections(for: tab).first { $0.slot == .gauge }.map { (tab, $0.title) } }
+    /// The gauges to choose from: each tab's own, by its name. Studying's has the name of what it shows now.
+    @MainActor static func gauges(_ d: Derived) -> [(tab: Tab, title: String)] {
+        Tab.sidebar.filter { !$0.isOwn }.compactMap { tab in
+            sections(for: tab).first { $0.slot == .gauge }.map { gauge in
+                (tab, tab != .studying ? gauge.title : d.examLeads || d.quant == nil ? "Days to the exam" : "The quant weeks")
+            }
+        }
     }
 
     /// The sections of each place on the page together, so that neighbours in Customise are neighbours on the page.

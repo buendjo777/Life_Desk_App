@@ -78,10 +78,11 @@ struct GaugeReading: Equatable {
 
 extension Derived {
     /// `nil` when the tab has nothing to measure: no data yet, or the Portfolio page.
-    func reading(for tab: Tab, day: Date? = nil) -> GaugeReading? {
+    /// `day`: the one chosen on Today. `week`: the one he turned to in the quant plan.
+    func reading(for tab: Tab, day: Date? = nil, week: Int? = nil) -> GaugeReading? {
         switch tab {
         case .today: dayReading(day ?? today)
-        case .studying: studyReading
+        case .studying: examLeads ? studyReading : quantReading(shown: week)
         case .projects: seasonReading(tab, work: Self.progress(projects(.active).flatMap(\.items)), word: "steps done", empty: "No dates ahead")
         case .internships: seasonReading(tab, empty: "No open deadlines")
         case .uni: seasonReading(tab, work: Progress(done: uniCards.filter(\.isSubmitted).count, total: uniCards.count), word: "submitted", empty: "No deadlines ahead")
@@ -96,8 +97,9 @@ extension Derived {
     }
 
     /// The cockpit until he picks his own dials: what comes next, the day, the money. One with nothing to show, such as an exam that is over, gives way.
+    /// The quant plan runs for months, so it does not take the place by itself: he can pick it.
     var usualDials: [Tab] {
-        func first(_ tabs: Tab...) -> Tab { tabs.first { reading(for: $0) != nil } ?? tabs[0] }
+        func first(_ tabs: Tab...) -> Tab { tabs.first { ($0 == .studying ? studyReading : reading(for: $0)) != nil } ?? tabs[0] }
         return [first(.studying, .uni, .projects), .today, first(.finance, .tutoring, .history)]
     }
 

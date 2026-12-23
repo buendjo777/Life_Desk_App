@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Shows its content only until the exam starts; after that the tab is one "Expecting results" card.
+/// Shows its content only until the exam starts. After that the exam is one "Expecting results" card, or a note beside the quant plan.
 struct WhileStudying<Content: View>: View {
     @Environment(Store.self) private var store
     @ViewBuilder var content: Content
@@ -10,14 +10,21 @@ struct WhileStudying<Content: View>: View {
     }
 }
 
-/// The exam is over: the whole study plan folded into one card until the next exam is set.
+/// The exam is over: the whole study plan folded into one card until the next exam is set. Beside the quant plan, into a line.
 struct FinishedExam: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
 
     var body: some View {
         let d = store.d
-        if d.examDone, let study = d.study {
+        if d.examDone, let study = d.study, d.quant != nil {
+            VStack(alignment: .leading, spacing: 0) {
+                SectionHeader(title: study.exam.isEmpty ? d.data.settings.exam?.title ?? "Exam" : study.exam,
+                              subtitle: d.examDate.map { "Exam on \(d.cal.format($0, "EEE d MMM"))" })
+                Text(verbatim: "Expecting results" + (study.expected.map { ", about \($0)" } ?? "")).style(\.small, \.inkMuted).block()
+            }
+            .help("For the next exam, point exam.file in desk/settings.json at a new study file.")
+        } else if d.examDone, let study = d.study {
             SurfaceCard {
                 HStack(alignment: .center, spacing: t.sp24) {
                     VStack(alignment: .leading, spacing: t.sp8) {

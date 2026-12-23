@@ -220,6 +220,55 @@ struct PageGrid: Equatable {
     }
 }
 
+/// Where the parts of a page stand: the lead, the gauge, what is right of it, the main column and the rail, in this order.
+/// One layout for every page, so that the gauge stays one view and its needle swings from tab to tab.
+struct PageFlow: Layout {
+    let grid: PageGrid
+    let gutter: CGFloat
+    let gap: CGFloat
+    /// Which of the parts have something in them.
+    let gauge: Bool
+    let side: Bool
+    let rail: Bool
+    /// The lead is longer than the gauge. On a wide page the main column then comes right under it and the right side runs down
+    /// on its own; on a narrow one the space under the gauge is for what is right of it on a wide one.
+    let long: Bool
+
+    private func frames(_ subviews: Subviews) -> [CGRect] {
+        func place(_ index: Int, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat) -> CGRect {
+            guard subviews.indices.contains(index), width > 0 else { return CGRect(x: x, y: y, width: 0, height: 0) }
+            return CGRect(x: x, y: y, width: width, height: subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
+        }
+        /// Where the next part starts: a gap below what is there, or right here when nothing is.
+        func below(_ frames: CGRect...) -> CGFloat { frames.filter { $0.height > 0 }.map(\.maxY).max().map { $0 + gap } ?? 0 }
+        let right = grid.content - grid.rail, beside = right - gutter
+        let hasRight = grid.wide && (side || long && rail)
+        let lead = place(0, 0, 0, gauge ? grid.left : hasRight ? beside : grid.content)
+        let dial = place(1, grid.left + gutter, 0, gauge ? grid.gauge : 0)
+        let under = long && !grid.wide
+        let next = place(2, under ? grid.left + gutter : right, under ? below(dial) : 0, !side ? 0 : under ? grid.gauge : grid.rail)
+        let main: CGRect, last: CGRect
+        if long, grid.wide {
+            main = place(3, 0, below(lead, dial), hasRight ? beside : grid.content)
+            last = place(4, right, below(next), rail ? grid.rail : 0)
+        } else {
+            main = place(3, 0, below(lead, dial, next), rail ? beside : grid.content)
+            last = place(4, right, main.minY, rail ? grid.rail : 0)
+        }
+        return [lead, dial, next, main, last]
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: grid.content, height: frames(subviews).map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (view, frame) in zip(subviews, frames(subviews)) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(width: frame.width, height: nil))
+        }
+    }
+}
+
 /// The page: the title and the gauge with a list on each hand, then the tab's other sections. It scrolls as one.
 struct TabHost: View {
     @Environment(Store.self) private var store
@@ -252,43 +301,63 @@ struct TabHost: View {
         }
     }
 
-    private func sections(_ slot: DeskSection.Slot) -> [DeskSection] {
-        TabLayout.arranged(store.tab, slot, prefs: store.prefs.layouts[store.tab.rawValue]).filter { store.d.shows($0.id) }
-    }
-
     private func page(_ grid: PageGrid) -> some View {
         let empty = store.d.emptyState(for: store.tab)
-        let gauge = store.prefs.gauge(on: store.tab), showsGauge = empty == nil && !sections(.gauge).isEmpty
-        let reading = showsGauge ? store.d.reading(for: gauge, day: store.selectedDay) : nil
+        let all = empty == nil ? TabLayout.shown(store.tab, prefs: store.prefs.layouts[store.tab.rawValue], store.d) : []
+        // An exam that is ahead has the page to itself, and the quant plan is a part of its own under it.
+        let under = store.tab == .studying && store.d.examLeads ? all.filter { $0.id.hasPrefix(SectionID.quant) } : []
+        func sections(_ slots: DeskSection.Slot...) -> [DeskSection] {
+            slots.flatMap { slot in all.filter { $0.slot == slot && (under.isEmpty || !$0.id.hasPrefix(SectionID.quant)) } }
+        }
+        let gauge = store.prefs.gauge(on: store.tab), showsGauge = !sections(.gauge).isEmpty
+        let reading = showsGauge ? store.d.reading(for: gauge, day: store.selectedDay, week: store.quantShown) : nil
         let dial = reading != nil || showsGauge && gauge == .year
-        let side = empty == nil ? sections(.side) : [], rail = empty == nil ? sections(.rail) : []
-        // Without a third column, what stood on the right of the gauge leads the rail.
-        let right = grid.wide ? rail : side + rail
+        let lead = sections(.lead), long = lead.contains(where: \.isLong)
+        // Without a third column, what stood on the right of the gauge leads the rail, unless there is room under the gauge.
+        let hasSide = grid.wide || long && dial
+        let side = hasSide ? sections(.side) : [], rail = hasSide ? sections(.rail) : sections(.side, .rail)
         return VStack(alignment: .leading, spacing: t.sectionGap) {
-            HStack(alignment: .top, spacing: t.gutter) {
+            PageFlow(grid: grid, gutter: t.gutter, gap: t.sectionGap, gauge: dial, side: !side.isEmpty, rail: !rail.isEmpty, long: long) {
                 VStack(alignment: .leading, spacing: t.sp20) {
                     TabHeader()
-                    if empty == nil { column(sections(.lead), spacing: t.isInstrument ? 0 : t.rowGap) }
+                    column(lead, spacing: t.isInstrument ? 0 : t.rowGap)
                 }
-                .frame(width: dial ? grid.left : nil, alignment: .topLeading)
-                .frame(maxWidth: dial ? nil : .infinity, alignment: .topLeading)
-                if let reading { GaugeView(reading: reading, size: grid.gauge) } else if dial { YearDial(size: grid.gauge) }
-                if grid.wide, !side.isEmpty { column(side, spacing: t.sectionGap).frame(width: grid.rail) }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                ZStack { if let reading { GaugeView(reading: reading, size: grid.gauge) } else if dial { YearDial(size: grid.gauge) } }
+                ZStack(alignment: .topLeading) { column(side, spacing: t.sectionGap) }
+                ZStack(alignment: .topLeading) {
+                    if let empty {
+                        EmptyState(line: empty.line, hint: empty.hint)
+                    } else if store.tab.isOwn, sections(.lead, .side, .main, .rail).isEmpty {
+                        HStack(spacing: t.sp16) {
+                            Text(verbatim: "This tab is yours. Any block of any tab can stand here.").style(\.body, \.inkMuted)
+                            AddBlock(tab: store.tab)
+                        }
+                    } else {
+                        SectionFlow(sections: sections(.main))
+                    }
+                }
+                ZStack(alignment: .topLeading) { column(rail, spacing: t.sectionGap) }
             }
-            if let empty {
-                EmptyState(line: empty.line, hint: empty.hint)
-            } else if store.tab.isOwn, side.isEmpty, rail.isEmpty, sections(.lead).isEmpty, sections(.main).isEmpty {
-                HStack(spacing: t.sp16) {
-                    Text(verbatim: "This tab is yours. Any block of any tab can stand here.").style(\.body, \.inkMuted)
-                    AddBlock(tab: store.tab)
-                }
-            } else {
-                HStack(alignment: .top, spacing: t.gutter) {
-                    SectionFlow(sections: sections(.main))
-                    if !right.isEmpty { column(right, spacing: t.sectionGap).frame(width: grid.rail) }
-                }
+            if !under.isEmpty { second(under, grid) }
+        }
+    }
+
+    /// The quant plan under an exam: its week first, then the rest in the page's two columns.
+    private func second(_ blocks: [DeskSection], _ grid: PageGrid) -> some View {
+        func sections(_ slots: DeskSection.Slot...) -> [DeskSection] { slots.flatMap { slot in blocks.filter { $0.slot == slot } } }
+        let rail = sections(.side, .rail)
+        return VStack(alignment: .leading, spacing: t.sp20) {
+            VStack(alignment: .leading, spacing: t.sp8) {
+                Text(verbatim: "Quant").style(\.brand, \.ink)
+                PhraseText(phrases: store.d.quantSummary(alone: true))
+            }
+            HStack(alignment: .top, spacing: t.gutter) {
+                SectionFlow(sections: sections(.lead, .main))
+                if !rail.isEmpty { column(rail, spacing: t.sectionGap).frame(width: grid.rail) }
             }
         }
+        .padding(.top, t.sp12)
     }
 
     private func column(_ sections: [DeskSection], spacing: CGFloat) -> some View {

@@ -44,7 +44,7 @@ struct Inspector: View {
         switch item {
         case .row(let id): store.data.rows.first { $0.id == id }?.section.title ?? "Row"
         case .task: "Task"
-        case .check: "Checklist"
+        case .check, .quantWeek, .quantItem: "Checklist"
         case .project: "Project"
         case .uni: "Programme"
         case .target: "Internship"
@@ -106,7 +106,7 @@ struct Inspector: View {
             } else {
                 EmptyState(line: "This invoice is no longer there.")
             }
-        case .check:
+        case .check, .quantWeek, .quantItem:
             EmptyState(line: "Press Space to tick the highlighted item.")
         }
     }

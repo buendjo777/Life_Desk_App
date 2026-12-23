@@ -349,6 +349,80 @@ final class ClickTests: XCTestCase {
         XCTAssertTrue(heard(window).contains { $0.words.hasPrefix("Today's target") })
     }
 
+    /// The quant week: the row to do next stands open, a tick closes it and opens the next, and the page moves with what opens.
+    func testTickingAndOpeningInTheQuantWeek() throws {
+        let store = Store(demoDay: "2026-12-01T08:12:00+01:00")
+        store.tab = .studying
+        let window = makeWindow(store)
+        defer { window.close() }
+        func says(_ words: String) -> Bool { heard(window).contains { $0.words.contains(words) } }
+        func top(_ words: String) throws -> CGFloat { try XCTUnwrap(heard(window).first { $0.words == words }, words).frame.minY }
+        let items = try XCTUnwrap(store.d.quantWeek(store.d.quantNow)).items
+        let form = try XCTUnwrap(items.first { $0.title == "Send the form to Gannet & Thistle" }), theory = try XCTUnwrap(items.first { $0.kind == .study })
+        XCTAssertTrue(says(try XCTUnwrap(form.doneWhen)), "the nearest deadline stands open")
+        XCTAssertFalse(says(try XCTUnwrap(theory.doneWhen)))
+        press(window, "Tick \(form.title)")
+        XCTAssertTrue(store.d.isDone(form))
+        XCTAssertEqual(store.selection, .quantItem(form.id), "it is the chosen row now, for the Space key")
+        XCTAssertFalse(says(try XCTUnwrap(form.doneWhen)), "what is done closes")
+        XCTAssertTrue(says(try XCTUnwrap(theory.doneWhen)), "and the next one opens")
+        // A click on the row closes it, and what stands below comes up. Another opens it again.
+        let below = try top("Test"), row = try XCTUnwrap(heard(window).first { $0.words == "Tick \(theory.title)" }).frame
+        click(window, x: row.maxX + 120, y: row.midY)
+        XCTAssertFalse(says(try XCTUnwrap(theory.doneWhen)))
+        XCTAssertLessThan(try top("Test"), below - 20)
+        click(window, x: row.maxX + 120, y: row.midY)
+        XCTAssertEqual(try top("Test"), below, accuracy: 1)
+        press(window, "Untick \(form.title)")
+        XCTAssertFalse(store.d.isDone(form))
+        XCTAssertNil(store.banner)
+    }
+
+    /// Another week by the arrows or by the gauge, another size, and what was left behind.
+    func testTurningTheQuantWeeks() throws {
+        let store = Store(demoDay: "2026-12-01T08:12:00+01:00")
+        store.tab = .studying
+        let window = makeWindow(store)
+        defer { window.close() }
+        func says(_ words: String) -> Bool { heard(window).contains { $0.words.contains(words) } }
+        let now = store.d.quantNow
+        press(window, "The week after")
+        XCTAssertEqual(store.quantShown, now + 1)
+        XCTAssertTrue(says(try XCTUnwrap(store.d.quantWeek(now + 1)?.theme)))
+        press(window, "This week")
+        XCTAssertNil(store.quantShown)
+        press(window, "The week before")
+        XCTAssertEqual(store.quantShown, now - 1)
+        press(window, "The week after")
+        XCTAssertNil(store.quantShown, "back in this week it is not pinned")
+        let last = try XCTUnwrap(store.d.reading(for: .studying)?.arcs.last)
+        click(window, x: spot(last).x, y: spot(last).y)
+        XCTAssertEqual(last.opens, .quantWeek(13))
+        XCTAssertEqual(store.quantShown, 13)
+        press(window, "The week after")
+        XCTAssertTrue(says("Interviews, then a decision"))
+        press(window, "This week")
+        press(window, "9")
+        XCTAssertEqual(store.d.quantSize, .low)
+        press(window, "18")
+        XCTAssertEqual(store.d.quantSize, .full)
+        XCTAssertTrue(says("Extra"))
+        // What was left behind is closed until he opens it. It can still be ticked there, and then it is gone from the list.
+        let left = try XCTUnwrap(store.d.quantLeft.first).item, count = store.d.quantLeft.count
+        XCTAssertFalse(says("Tick \(left.title)"))
+        let page = try XCTUnwrap(scrollViews(in: window.contentView).max { $0.frame.width < $1.frame.width })
+        let fold = try XCTUnwrap(heard(window).first { $0.role == "AXButton" && $0.words.hasPrefix("Left behind") }).frame
+        page.contentView.scroll(to: NSPoint(x: 0, y: max(0, fold.midY - 300)))
+        page.reflectScrolledClipView(page.contentView)
+        settle()
+        let button = try XCTUnwrap(heard(window).first { $0.role == "AXButton" && $0.words.hasPrefix("Left behind") }).frame
+        click(window, x: button.midX, y: button.midY)
+        press(window, "Tick \(left.title)")
+        XCTAssertTrue(store.d.isDone(left))
+        XCTAssertEqual(store.d.quantLeft.count, count - 1)
+        XCTAssertFalse(says("Tick \(left.title)"))
+    }
+
     /// The cockpit covers the page: nothing under it answers, and what is asked for on the page comes into view.
     func testTheCockpitCoversThePage() throws {
         let store = Store()

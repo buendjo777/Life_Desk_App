@@ -22,6 +22,8 @@ enum DeskItem: Hashable {
     case student(String)
     /// The message about an invoice, by the invoice's id.
     case message(String, reminder: Bool)
+    /// A week of the quant plan, by its place in it, and one of its items. They open on the page, not in the inspector.
+    case quantWeek(Int), quantItem(String)
 }
 
 /// The app's single source of truth: the mode, the parsed vault, the clock and the selection.
@@ -32,6 +34,8 @@ final class Store {
     /// True while drawing offscreen snapshots: views swap AppKit-backed controls for stand-ins.
     let isSnapshot: Bool
     @ObservationIgnored private let demoVault: URL
+    /// Another day for the demo than the one its vault is pinned to. For tests and snapshots.
+    @ObservationIgnored private let demoDay: String?
     /// Live only: EventKit. `nil` in tests, snapshots and Demo.
     @ObservationIgnored private let calendar: CalendarSource?
     /// Live only: the file `scripts/garmin.py` keeps on this Mac. `nil` in tests and snapshots.
@@ -76,6 +80,10 @@ final class Store {
     /// The highlighted item. The inspector shows it while `inspectorOpen`.
     var selection: DeskItem?
     var inspectorOpen = false
+    /// The week of the quant plan he turned to. `nil`: the one today is in.
+    private(set) var quantShown: Int?
+    /// The rows he left open in a week of the quant plan, at one size.
+    private var quantOpen: (week: Int, size: QuantSize, rows: Set<String>)?
     /// The row that was clicked, when two stand for the same thing.
     @ObservationIgnored let openRow = OpenRow()
     var banner: String? { didSet { bannerKind = .edit } }
@@ -143,10 +151,11 @@ final class Store {
     /// The vault the selection, the filters and Undo belong to.
     @ObservationIgnored private var shownVault: String?
 
-    init(prefs: Preferences? = nil, isSnapshot: Bool = false, demoVault: URL = DemoVault.url, calendar: CalendarSource? = nil, garmin: URL? = nil) {
+    init(prefs: Preferences? = nil, isSnapshot: Bool = false, demoVault: URL = DemoVault.url, demoDay: String? = nil, calendar: CalendarSource? = nil, garmin: URL? = nil) {
         self.prefs = prefs ?? Preferences(defaults: nil)
         self.isSnapshot = isSnapshot
         self.demoVault = demoVault
+        self.demoDay = demoDay
         self.calendar = calendar
         self.garmin = garmin
         showWelcome = !isSnapshot && !self.prefs.onboarded && !self.prefs.vaultExists
@@ -223,6 +232,8 @@ final class Store {
         selection = nil
         inspectorOpen = false
         selectedDay = nil
+        quantShown = nil
+        quantOpen = nil
         targetFilter = nil
         query = ""
         messageText = [:]
@@ -297,7 +308,7 @@ final class Store {
             data.body = []
             if let text = garmin.flatMap({ try? String(contentsOf: $0, encoding: .utf8) }) { data.assignGarmin(text) }
         }
-        let pinned = mode == .demo ? Parse.day(data.settings.demoToday, data.cal) : nil
+        let pinned = mode == .demo ? Parse.day(demoDay ?? data.settings.demoToday, data.cal) : nil
         d = derive(data, now: pinned ?? Date())
         if mode == .demo { lastSync = d.now.addingTimeInterval(-120) }
     }
@@ -321,7 +332,7 @@ final class Store {
         } else {
             demoDayStart = start
         }
-        return Derived(data: data, now: now, dayStart: start.map { Derived.Pace(key: $0.key, groups: $0.groups) })
+        return Derived(data: data, now: now, dayStart: start.map { Derived.Pace(key: $0.key, groups: $0.groups) }, quantSize: prefs.quantSize)
     }
 
     /// Movement is on: not in snapshots, and not when switched off in Customise.
@@ -395,6 +406,13 @@ final class Store {
     }
 
     func open(_ item: DeskItem) {
+        if case .quantItem(let id) = item { return turnQuantRow(id) }
+        if case .quantWeek(let week) = item {
+            // The week is a block of a page, not something with details: go where it stands.
+            if !TabLayout.shown(tab, prefs: prefs.layouts[tab.rawValue], d).contains(where: { $0.id == SectionID.quantWeek }) { show(.studying) }
+            showCockpit = false
+            return turnQuant(to: week)
+        }
         selection = item
         // A clicked row says so itself, right after this.
         openRow.id = nil
@@ -487,6 +505,8 @@ final class Store {
             if let task = data.tasks.first(where: { $0.line == line }) { toggle(task) }
         case .check(let path, let line):
             toggleCheck(path: path, line: line)
+        case .quantItem(let id):
+            if let item = d.quant?.items.first(where: { $0.id == id }) { setQuant(item, done: !d.isDone(item)) }
         default:
             break
         }
@@ -712,6 +732,51 @@ final class Store {
     func toggleCheck(path: String, line: Int) -> Bool {
         guard let title = checkTitle(path: path, line: line) else { return false }
         return edit(path) { Parse.toggleCheckbox(in: $0, line: line, expecting: title) }
+    }
+
+    /// Ticks an item of the quant plan, or clears it: the box on the one line of its progress note that ends in the item's id.
+    /// The state is named, not flipped, so an edit that waited behind a sync cannot undo a tick made meanwhile.
+    @discardableResult
+    func setQuant(_ item: QuantPlan.Item, done: Bool) -> Bool {
+        let taken = edit(VaultData.quantProgressFile) { text in
+            switch Parse.settingTick(in: text, code: item.id, done: done) {
+            case .success(let changed): return changed
+            case .failure(let problem): throw Refused(message: problem.message)
+            }
+        }
+        // The next one opens by itself, unless he opened others.
+        if taken, quantOpen?.rows == [item.id] { quantOpen = nil }
+        return taken
+    }
+
+    func setQuantSize(_ size: QuantSize) {
+        letGoOfQuantRow()
+        prefs.quantSize = size
+        d = derive(data, now: d.now)
+    }
+
+    /// The quant week on the page: the one he turned to, or the one today is in.
+    var quantWeek: Int { min(quantShown ?? d.quantNow, d.quantLast) }
+
+    /// This week is `nil` and not a number, so that the page goes on by itself on Monday.
+    func turnQuant(to week: Int) {
+        letGoOfQuantRow()
+        quantShown = week == d.quantNow ? nil : week
+    }
+
+    /// The rows that stand open: the ones he left open in this week, or else the one to do next.
+    var quantStanding: Set<String> {
+        if let quantOpen, quantOpen.week == quantWeek, quantOpen.size == d.quantSize { return quantOpen.rows }
+        return Set([d.quantWeek(quantWeek).flatMap(d.quantNext)?.id].compactMap { $0 })
+    }
+
+    func turnQuantRow(_ id: String) {
+        quantOpen = (quantWeek, d.quantSize, quantStanding.symmetricDifference([id]))
+    }
+
+    /// Space must not tick a row that is no longer on the page.
+    private func letGoOfQuantRow() {
+        if case .quantItem = selection { selection = nil }
     }
 
     @discardableResult

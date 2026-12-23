@@ -60,6 +60,14 @@ enum Snapshots {
                 store.show(.own1)
                 try render(RootView().environment(store), scheme: scheme, to: folder.appendingPathComponent("own-\(name).png"))
             }
+            // Studying when the exam is over and the quant plan leads it, with most of the weeks before ticked.
+            for scheme in [ColorScheme.light, .dark] {
+                let store = desk(on: "2026-12-01T08:12:00+01:00")
+                store.tab = .studying
+                let skipped = ["w01-b", "w02-d", "w04-d", "w05-b", "w05-c", "w05-d", "w05-e"]
+                for item in store.d.quant?.weeks.prefix(store.d.quantNow + 1).flatMap(\.items) ?? [] where item.kind != .extra && !skipped.contains(item.id) { store.setQuant(item, done: true) }
+                try render(RootView().environment(store), scheme: scheme, to: folder.appendingPathComponent("quant-\(scheme == .dark ? "dark" : "light").png"))
+            }
             // The Welcome screen a new person sees on first launch.
             for scheme in [ColorScheme.light, .dark] {
                 let store = desk()
@@ -70,16 +78,18 @@ enum Snapshots {
                                to: folder.appendingPathComponent("welcome-\(step + 1)-\(scheme == .dark ? "dark" : "light").png"))
                 }
             }
-            print("Rendered \(Tab.allCases.filter { !$0.isOwn }.count * 2 + 14 + WelcomeView.steps * 2) snapshots to \(folder.path)")
+            print("Rendered \(Tab.allCases.filter { !$0.isOwn }.count * 2 + 16 + WelcomeView.steps * 2) snapshots to \(folder.path)")
         } catch {
             FileHandle.standardError.write(Data("Snapshot failed: \(error.localizedDescription)\n".utf8))
             exit(1)
         }
     }
 
-    /// The demo desk. `SNAPSHOT_PALETTE=oxblood` draws it in another colourway, `SNAPSHOT_LOOK=glass` in the earlier look.
-    private static func desk() -> Store {
-        let store = Store(isSnapshot: true)
+    /// The demo desk. `SNAPSHOT_PALETTE=oxblood` draws it in another colourway, `SNAPSHOT_LOOK=glass` in the earlier look,
+    /// `SNAPSHOT_VAULT=<folder>` from other notes than the demo's.
+    private static func desk(on day: String? = nil) -> Store {
+        let other = ProcessInfo.processInfo.environment["SNAPSHOT_VAULT"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+        let store = Store(isSnapshot: true, demoVault: other ?? DemoVault.url, demoDay: day)
         if let palette = ProcessInfo.processInfo.environment["SNAPSHOT_PALETTE"].flatMap(Palette.init(rawValue:)) { store.prefs.palette = palette }
         if let look = ProcessInfo.processInfo.environment["SNAPSHOT_LOOK"].flatMap(Look.init(rawValue:)) { store.prefs.look = look }
         return store

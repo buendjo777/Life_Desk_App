@@ -35,7 +35,10 @@ final class DerivedTests: XCTestCase {
         XCTAssertFalse(d.examDone)
         XCTAssertTrue(after.examDone)
         XCTAssertNil(after.studyTarget)
-        XCTAssertEqual(after.studyingSummary.first?.text, "Exam done")
+        // With a quant plan the page goes on with that (QuantTests). Without one it says the exam is done.
+        var alone = data
+        alone.quant = nil
+        XCTAssertEqual(Derived(data: alone, now: after.now).studyingSummary.first?.text, "Exam done")
         // Closed programmes sit behind the open ones.
         let cards = at("2027-01-20T12:00:00+01:00").uniCards
         let firstClosed = try XCTUnwrap(cards.firstIndex(where: \.isClosed))
@@ -315,6 +318,8 @@ final class DerivedTests: XCTestCase {
         XCTAssertNil(d.emptyState(for: .studying))
         var none = data
         none.study = nil
+        XCTAssertNil(Derived(data: none, now: demoNow).emptyState(for: .studying), "the quant plan is still there")
+        none.quant = nil
         XCTAssertNotNil(Derived(data: none, now: demoNow).emptyState(for: .studying))
     }
 

@@ -1,0 +1,1403 @@
+{
+ "updated": "2026-11-08",
+ "title": "Quant applications",
+ "goal": "Invented for Desk's Demo mode.",
+ "progress_file": "Career/Quant/Quant progress.md",
+ "log_file": "Career/Quant/Quant test log.md",
+ "hours": {
+  "core": 14,
+  "full": 18,
+  "low": 9
+ },
+ "daily": [
+  {
+   "until": "2026-12-19",
+   "text": "Ten flash cards, then redo one mistake from yesterday"
+  },
+  {
+   "until": "2027-01-31",
+   "text": "Read one page aloud, then ten flash cards"
+  }
+ ],
+ "phases": [
+  {
+   "id": "base",
+   "name": "The base",
+   "weeks": [
+    0,
+    4
+   ],
+   "line": "Learn it once, slowly."
+  },
+  {
+   "id": "speed",
+   "name": "Speed",
+   "weeks": [
+    5,
+    8
+   ],
+   "line": "The same, against the clock."
+  },
+  {
+   "id": "ready",
+   "name": "Ready",
+   "weeks": [
+    9,
+    13
+   ],
+   "line": "Tests and interviews."
+  },
+  {
+   "id": "after",
+   "name": "Interviews, then a decision",
+   "weeks": [
+    14,
+    22
+   ],
+   "line": "Nothing new, only practice."
+  }
+ ],
+ "weeks": [
+  {
+   "id": "w00",
+   "number": 0,
+   "start": "2026-10-26",
+   "end": "2026-11-01",
+   "theme": "Counting and first loops",
+   "phase": "base",
+   "core_hours": 9.5,
+   "low_total": 7.5,
+   "dates": [],
+   "items": [
+    {
+     "id": "w00-a",
+     "kind": "study",
+     "subject": "Probability",
+     "title": "Counting: arrangements and choices",
+     "detail": "Chapter 1 of the course book, then ten problems from the sheet.",
+     "hours": 4,
+     "low_hours": 3,
+     "links": [
+      {
+       "label": "Course book",
+       "url": "https://example.com/demo/quant/book"
+      },
+      {
+       "label": "Sheet 1",
+       "url": "https://example.com/demo/quant/sheet-1"
+      }
+     ],
+     "done_when": "Eight of the ten are right without help."
+    },
+    {
+     "id": "w00-b",
+     "kind": "coding",
+     "subject": "Coding",
+     "title": "Arrays and strings, five easy ones",
+     "detail": "One a day, out loud, as in an interview.",
+     "hours": 3,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Problem list",
+       "url": "https://example.com/demo/quant/list"
+      }
+     ],
+     "done_when": "Each one runs in under twenty minutes."
+    },
+    {
+     "id": "w00-c",
+     "kind": "algorithm",
+     "subject": "Algorithms",
+     "title": "Write a binary search",
+     "detail": "From an empty file.",
+     "hours": 1.5,
+     "low_hours": 1.5,
+     "done_when": "It passes its test twice in a row.",
+     "algorithm_id": "bisect",
+     "algorithm_test": "Finds the first and the last place of a value that repeats."
+    },
+    {
+     "id": "w00-d",
+     "kind": "apply",
+     "subject": "Applications",
+     "title": "List the firms and their dates",
+     "detail": "Three waves, the early ones first.",
+     "hours": 1,
+     "low_hours": 1,
+     "done_when": "Every firm has a date or a month."
+    },
+    {
+     "id": "w00-e",
+     "kind": "extra",
+     "subject": "Statistics",
+     "title": "Read ahead: the normal distribution",
+     "hours": 2,
+     "low_hours": 0,
+     "done_when": "One page of notes."
+    }
+   ]
+  },
+  {
+   "id": "w01",
+   "number": 1,
+   "start": "2026-11-02",
+   "end": "2026-11-08",
+   "theme": "Conditional probability",
+   "phase": "base",
+   "core_hours": 15.0,
+   "low_total": 8,
+   "dates": [
+    {
+     "date": null,
+     "text": "First replies from the early wave"
+    }
+   ],
+   "items": [
+    {
+     "id": "w01-a",
+     "kind": "study",
+     "subject": "Probability",
+     "title": "Conditional probability and Bayes",
+     "detail": "The two-envelope problem is the one to understand.",
+     "hours": 4.5,
+     "low_hours": 3,
+     "links": [
+      {
+       "label": "Course book",
+       "url": "https://example.com/demo/quant/book"
+      },
+      {
+       "label": "Sheet 2",
+       "url": "https://example.com/demo/quant/sheet-2"
+      }
+     ],
+     "done_when": "You can explain Bayes with a tree, without the formula."
+    },
+    {
+     "id": "w01-b",
+     "kind": "study",
+     "subject": "Statistics",
+     "title": "Mean, variance and what they hide",
+     "hours": 2,
+     "low_hours": 0,
+     "links": [
+      {
+       "label": "Notes",
+       "url": "https://example.com/demo/quant/stats-1"
+      }
+     ],
+     "done_when": "Six exercises, all checked."
+    },
+    {
+     "id": "w01-c",
+     "kind": "coding",
+     "subject": "Coding",
+     "title": "Two pointers and sliding windows",
+     "detail": "Six problems, two of them medium.",
+     "hours": 3.5,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Problem list",
+       "url": "https://example.com/demo/quant/list"
+      }
+     ],
+     "done_when": "The medium ones without looking."
+    },
+    {
+     "id": "w01-d",
+     "kind": "algorithm",
+     "subject": "Algorithms",
+     "title": "Write a heap",
+     "hours": 2,
+     "low_hours": 0,
+     "done_when": "It passes its test twice in a row.",
+     "algorithm_id": "heap",
+     "algorithm_test": "Sorts a thousand random numbers by popping them."
+    },
+    {
+     "id": "w01-e",
+     "kind": "project",
+     "subject": "Projects",
+     "title": "Bus delays: collect a week of data",
+     "detail": "A small script that asks the timetable every minute.",
+     "hours": 3,
+     "low_hours": 3,
+     "done_when": "Seven days in one file, no gaps longer than an hour.",
+     "project_steps": [
+      "bus-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w02",
+   "number": 2,
+   "start": "2026-11-09",
+   "end": "2026-11-15",
+   "theme": "Expectation, and the first form",
+   "phase": "base",
+   "core_hours": 14.5,
+   "low_total": 10,
+   "dates": [
+    {
+     "date": "2026-11-13",
+     "text": "Hollow Oak Trading closes"
+    }
+   ],
+   "items": [
+    {
+     "id": "w02-a",
+     "kind": "study",
+     "subject": "Probability",
+     "title": "Expected value and linearity",
+     "detail": "Indicator variables solve half of the sheet.",
+     "hours": 4,
+     "low_hours": 3,
+     "links": [
+      {
+       "label": "Course book",
+       "url": "https://example.com/demo/quant/book"
+      },
+      {
+       "label": "Sheet 3",
+       "url": "https://example.com/demo/quant/sheet-3"
+      }
+     ],
+     "done_when": "Twelve problems, ten right the first time."
+    },
+    {
+     "id": "w02-b",
+     "kind": "coding",
+     "subject": "Coding",
+     "title": "Hash maps, five problems",
+     "detail": "One a day, out loud.",
+     "hours": 3,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Problem list",
+       "url": "https://example.com/demo/quant/list"
+      }
+     ],
+     "done_when": "Each one runs in under twenty minutes."
+    },
+    {
+     "id": "w02-c",
+     "kind": "algorithm",
+     "subject": "Algorithms",
+     "title": "Write a union-find",
+     "detail": "With path compression.",
+     "hours": 1.5,
+     "low_hours": 0,
+     "done_when": "It passes its test twice in a row.",
+     "algorithm_id": "union",
+     "algorithm_test": "Counts the islands of a grid of a million cells in under a second."
+    },
+    {
+     "id": "w02-d",
+     "kind": "project",
+     "subject": "Projects",
+     "title": "Bus delays: a first model",
+     "detail": "The average of the same hour last week is the one to beat.",
+     "hours": 4,
+     "low_hours": 3,
+     "done_when": "The error of both is in one table.",
+     "project_steps": [
+      "bus-2"
+     ]
+    },
+    {
+     "id": "w02-e",
+     "kind": "apply",
+     "subject": "Applications",
+     "title": "Send the form to Hollow Oak Trading",
+     "detail": "CV, one page, and the two short questions.",
+     "hours": 2,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "The form",
+       "url": "https://example.com/demo/quant/form-1"
+      }
+     ],
+     "done_when": "The confirmation is in your inbox.",
+     "deadline": "2026-11-13"
+    },
+    {
+     "id": "w02-f",
+     "kind": "extra",
+     "subject": "Machine learning",
+     "title": "Watch one lecture on trees",
+     "hours": 1.5,
+     "low_hours": 0,
+     "done_when": "Half a page of notes."
+    }
+   ]
+  },
+  {
+   "id": "w03",
+   "number": 3,
+   "start": "2026-11-16",
+   "end": "2026-11-22",
+   "theme": "Continuous variables",
+   "phase": "base",
+   "core_hours": 11.5,
+   "low_total": 9,
+   "dates": [
+    {
+     "date": "2026-11-20",
+     "text": "Paperlight Research closes"
+    }
+   ],
+   "items": [
+    {
+     "id": "w03-a",
+     "kind": "study",
+     "subject": "Probability",
+     "title": "Densities, from uniform to normal",
+     "hours": 4,
+     "low_hours": 3,
+     "links": [
+      {
+       "label": "Sheet 4",
+       "url": "https://example.com/demo/quant/sheet-4"
+      }
+     ],
+     "done_when": "Eight of the ten are right without help."
+    },
+    {
+     "id": "w03-b",
+     "kind": "study",
+     "subject": "Statistics",
+     "title": "Estimators and their bias",
+     "detail": "Why the variance divides by n minus one.",
+     "hours": 2.5,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Notes",
+       "url": "https://example.com/demo/quant/stats-2"
+      }
+     ],
+     "done_when": "You can derive it on a blank page."
+    },
+    {
+     "id": "w03-c",
+     "kind": "coding",
+     "subject": "Coding",
+     "title": "Trees: walk them in every order",
+     "hours": 3,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Problem list",
+       "url": "https://example.com/demo/quant/list"
+      }
+     ],
+     "done_when": "Six problems, two medium."
+    },
+    {
+     "id": "w03-d",
+     "kind": "apply",
+     "subject": "Applications",
+     "title": "Send the form to Paperlight Research",
+     "hours": 2,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "The form",
+       "url": "https://example.com/demo/quant/form-2"
+      }
+     ],
+     "done_when": "The confirmation is in your inbox.",
+     "deadline": "2026-11-20"
+    }
+   ]
+  },
+  {
+   "id": "w04",
+   "number": 4,
+   "start": "2026-11-23",
+   "end": "2026-11-29",
+   "theme": "Joint distributions",
+   "phase": "base",
+   "core_hours": 12.5,
+   "low_total": 7,
+   "dates": [],
+   "items": [
+    {
+     "id": "w04-a",
+     "kind": "study",
+     "subject": "Probability",
+     "title": "Covariance and correlation",
+     "detail": "Draw it before you compute it.",
+     "hours": 4,
+     "low_hours": 3,
+     "links": [
+      {
+       "label": "Sheet 5",
+       "url": "https://example.com/demo/quant/sheet-5"
+      }
+     ],
+     "done_when": "Ten problems, eight right the first time."
+    },
+    {
+     "id": "w04-b",
+     "kind": "coding",
+     "subject": "Coding",
+     "title": "Graphs: breadth first, depth first",
+     "hours": 3.5,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Problem list",
+       "url": "https://example.com/demo/quant/list"
+      }
+     ],
+     "done_when": "Six problems, two medium."
+    },
+    {
+     "id": "w04-c",
+     "kind": "algorithm",
+     "subject": "Algorithms",
+     "title": "Write Dijkstra",
+     "detail": "With the heap you wrote.",
+     "hours": 2,
+     "low_hours": 2,
+     "done_when": "It passes its test twice in a row.",
+     "algorithm_id": "dijkstra",
+     "algorithm_test": "Shortest way through a city of ten thousand crossings."
+    },
+    {
+     "id": "w04-d",
+     "kind": "project",
+     "subject": "Projects",
+     "title": "Bus delays: rain and football",
+     "detail": "Two new columns, and whether they help.",
+     "hours": 3,
+     "low_hours": 0,
+     "done_when": "One chart that shows it, yes or no.",
+     "project_steps": [
+      "bus-3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w05",
+   "number": 5,
+   "start": "2026-11-30",
+   "end": "2026-12-06",
+   "theme": "Limits and big numbers",
+   "phase": "speed",
+   "core_hours": 13.5,
+   "low_total": 10.0,
+   "dates": [
+    {
+     "date": "2026-12-04",
+     "text": "Gannet & Thistle closes"
+    },
+    {
+     "date": null,
+     "text": "The spring wave opens this week"
+    }
+   ],
+   "items": [
+    {
+     "id": "w05-a",
+     "kind": "study",
+     "subject": "Probability",
+     "title": "The law of large numbers, by simulation",
+     "detail": "Then the central limit theorem, on paper.",
+     "hours": 4,
+     "low_hours": 3,
+     "links": [
+      {
+       "label": "Sheet 6",
+       "url": "https://example.com/demo/quant/sheet-6"
+      }
+     ],
+     "done_when": "Both in your own words, one page each."
+    },
+    {
+     "id": "w05-b",
+     "kind": "study",
+     "subject": "Statistics",
+     "title": "Confidence intervals",
+     "detail": "What the 95 per cent is about.",
+     "hours": 2.5,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Notes",
+       "url": "https://example.com/demo/quant/stats-3"
+      }
+     ],
+     "done_when": "Six exercises, all checked."
+    },
+    {
+     "id": "w05-c",
+     "kind": "coding",
+     "subject": "Coding",
+     "title": "Dynamic programming, the first five",
+     "detail": "Write the recursion first, the table after.",
+     "hours": 4,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Problem list",
+       "url": "https://example.com/demo/quant/list"
+      }
+     ],
+     "done_when": "You can say the state in one sentence."
+    },
+    {
+     "id": "w05-d",
+     "kind": "apply",
+     "subject": "Applications",
+     "title": "Send the form to Gannet & Thistle",
+     "detail": "They ask for a letter of 200 words.",
+     "hours": 2.5,
+     "low_hours": 2.5,
+     "links": [
+      {
+       "label": "The form",
+       "url": "https://example.com/demo/quant/form-3"
+      }
+     ],
+     "done_when": "The confirmation is in your inbox.",
+     "deadline": "2026-12-04"
+    },
+    {
+     "id": "w05-e",
+     "kind": "test",
+     "subject": "Tests",
+     "title": "Mental maths, against the clock",
+     "detail": "Two minutes, no notes.",
+     "hours": 0.5,
+     "low_hours": 0.5,
+     "links": [
+      {
+       "label": "The game",
+       "url": "https://example.com/demo/quant/game"
+      }
+     ],
+     "done_when": "The score is in the test log."
+    },
+    {
+     "id": "w05-f",
+     "kind": "extra",
+     "subject": "Projects",
+     "title": "Read how another team forecasts trains",
+     "hours": 1.5,
+     "low_hours": 0,
+     "done_when": "Three ideas to try."
+    }
+   ]
+  },
+  {
+   "id": "w06",
+   "number": 6,
+   "start": "2026-12-07",
+   "end": "2026-12-13",
+   "theme": "Random walks",
+   "phase": "speed",
+   "core_hours": 12.5,
+   "low_total": 8,
+   "dates": [],
+   "items": [
+    {
+     "id": "w06-a",
+     "kind": "study",
+     "subject": "Probability",
+     "title": "The gambler's ruin",
+     "detail": "Fair first, then with a small edge.",
+     "hours": 4,
+     "low_hours": 3,
+     "links": [
+      {
+       "label": "Sheet 7",
+       "url": "https://example.com/demo/quant/sheet-7"
+      }
+     ],
+     "done_when": "You get the formula from the recursion."
+    },
+    {
+     "id": "w06-b",
+     "kind": "coding",
+     "subject": "Coding",
+     "title": "Dynamic programming, five more",
+     "hours": 4,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Problem list",
+       "url": "https://example.com/demo/quant/list"
+      }
+     ],
+     "done_when": "Three of the five without a hint."
+    },
+    {
+     "id": "w06-c",
+     "kind": "algorithm",
+     "subject": "Algorithms",
+     "title": "Write a Fenwick tree",
+     "hours": 1.5,
+     "low_hours": 0,
+     "done_when": "It passes its test twice in a row.",
+     "algorithm_id": "fenwick",
+     "algorithm_test": "A million updates and sums in under a second."
+    },
+    {
+     "id": "w06-d",
+     "kind": "project",
+     "subject": "Projects",
+     "title": "Bus delays: write it up",
+     "detail": "Two pages, one chart.",
+     "hours": 3,
+     "low_hours": 3,
+     "links": [
+      {
+       "label": "Template",
+       "url": "https://example.com/demo/quant/template"
+      }
+     ],
+     "done_when": "A friend can say back what you found.",
+     "project_steps": [
+      "bus-4"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w07",
+   "number": 7,
+   "start": "2026-12-14",
+   "end": "2026-12-20",
+   "theme": "The first full test",
+   "phase": "speed",
+   "core_hours": 9,
+   "low_total": 9,
+   "dates": [
+    {
+     "date": "2026-12-19",
+     "text": "Test 1"
+    }
+   ],
+   "items": [
+    {
+     "id": "w07-a",
+     "kind": "study",
+     "subject": "Probability",
+     "title": "Go over the sheets you got wrong",
+     "hours": 3,
+     "low_hours": 3,
+     "done_when": "No sheet with fewer than eight right."
+    },
+    {
+     "id": "w07-b",
+     "kind": "coding",
+     "subject": "Coding",
+     "title": "Two mock rounds, 45 minutes each",
+     "detail": "Talk the whole time.",
+     "hours": 2,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Mock rounds",
+       "url": "https://example.com/demo/quant/mock"
+      }
+     ],
+     "done_when": "One of the two solved in time."
+    },
+    {
+     "id": "w07-c",
+     "kind": "test",
+     "subject": "Tests",
+     "title": "Test 1: all four, in one morning",
+     "detail": "Mental maths, probability, coding and the written paper.",
+     "hours": 4,
+     "low_hours": 4,
+     "links": [
+      {
+       "label": "The game",
+       "url": "https://example.com/demo/quant/game"
+      }
+     ],
+     "done_when": "Four scores in the test log.",
+     "deadline": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "id": "w08",
+   "number": 8,
+   "start": "2026-12-21",
+   "end": "2026-12-27",
+   "theme": "A week for the family",
+   "phase": "speed",
+   "core_hours": 3.5,
+   "low_total": 0,
+   "dates": [],
+   "items": [
+    {
+     "id": "w08-a",
+     "kind": "study",
+     "subject": "Statistics",
+     "title": "Hypothesis tests, slowly",
+     "hours": 2,
+     "low_hours": 0,
+     "links": [
+      {
+       "label": "Notes",
+       "url": "https://example.com/demo/quant/stats-4"
+      }
+     ],
+     "done_when": "One page of notes."
+    },
+    {
+     "id": "w08-b",
+     "kind": "coding",
+     "subject": "Coding",
+     "title": "Three problems you liked",
+     "hours": 1.5,
+     "low_hours": 0,
+     "done_when": "For fun, no clock."
+    }
+   ]
+  },
+  {
+   "id": "w09",
+   "number": 9,
+   "start": "2026-12-28",
+   "end": "2027-01-03",
+   "theme": "Markov chains",
+   "phase": "ready",
+   "core_hours": 12.5,
+   "low_total": 8,
+   "dates": [],
+   "items": [
+    {
+     "id": "w09-a",
+     "kind": "study",
+     "subject": "Probability",
+     "title": "States, steps and where it settles",
+     "hours": 4,
+     "low_hours": 3,
+     "links": [
+      {
+       "label": "Sheet 8",
+       "url": "https://example.com/demo/quant/sheet-8"
+      }
+     ],
+     "done_when": "Eight of the ten are right without help."
+    },
+    {
+     "id": "w09-b",
+     "kind": "study",
+     "subject": "Machine learning",
+     "title": "Trees and forests",
+     "detail": "What bagging does to the variance.",
+     "hours": 3,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Lecture",
+       "url": "https://example.com/demo/quant/ml-1"
+      }
+     ],
+     "done_when": "You can draw one split by hand."
+    },
+    {
+     "id": "w09-c",
+     "kind": "project",
+     "subject": "Projects",
+     "title": "Order book: buyers and sellers",
+     "detail": "Two sorted lists and a rule to match them.",
+     "hours": 4,
+     "low_hours": 3,
+     "done_when": "A hundred random orders match as they should.",
+     "project_steps": [
+      "book-1"
+     ]
+    },
+    {
+     "id": "w09-d",
+     "kind": "algorithm",
+     "subject": "Algorithms",
+     "title": "Write a trie",
+     "hours": 1.5,
+     "low_hours": 0,
+     "done_when": "It passes its test twice in a row.",
+     "algorithm_id": "trie",
+     "algorithm_test": "Suggests the five most used words for three letters."
+    }
+   ]
+  },
+  {
+   "id": "w10",
+   "number": 10,
+   "start": "2027-01-04",
+   "end": "2027-01-10",
+   "theme": "Regression",
+   "phase": "ready",
+   "core_hours": 12.5,
+   "low_total": 7,
+   "dates": [
+    {
+     "date": "2027-01-06",
+     "text": "Sable Fjord Capital closes"
+    }
+   ],
+   "items": [
+    {
+     "id": "w10-a",
+     "kind": "study",
+     "subject": "Statistics",
+     "title": "Least squares, from the picture",
+     "detail": "Projection first, formula second.",
+     "hours": 3.5,
+     "low_hours": 3,
+     "links": [
+      {
+       "label": "Notes",
+       "url": "https://example.com/demo/quant/stats-5"
+      }
+     ],
+     "done_when": "You can derive it on a blank page."
+    },
+    {
+     "id": "w10-b",
+     "kind": "study",
+     "subject": "Machine learning",
+     "title": "Ridge and lasso",
+     "hours": 3,
+     "low_hours": 0,
+     "links": [
+      {
+       "label": "Lecture",
+       "url": "https://example.com/demo/quant/ml-2"
+      }
+     ],
+     "done_when": "You can say when each one helps."
+    },
+    {
+     "id": "w10-c",
+     "kind": "coding",
+     "subject": "Coding",
+     "title": "Six medium problems, mixed",
+     "hours": 4,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Problem list",
+       "url": "https://example.com/demo/quant/list"
+      }
+     ],
+     "done_when": "Four of the six in time."
+    },
+    {
+     "id": "w10-d",
+     "kind": "apply",
+     "subject": "Applications",
+     "title": "Send the form to Sable Fjord Capital",
+     "hours": 2,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "The form",
+       "url": "https://example.com/demo/quant/form-4"
+      }
+     ],
+     "done_when": "The confirmation is in your inbox.",
+     "deadline": "2027-01-06"
+    }
+   ]
+  },
+  {
+   "id": "w11",
+   "number": 11,
+   "start": "2027-01-11",
+   "end": "2027-01-17",
+   "theme": "Speed",
+   "phase": "ready",
+   "core_hours": 9,
+   "low_total": 8,
+   "dates": [],
+   "items": [
+    {
+     "id": "w11-a",
+     "kind": "study",
+     "subject": "Probability",
+     "title": "Thirty short ones against the clock",
+     "hours": 3,
+     "low_hours": 3,
+     "links": [
+      {
+       "label": "Sheet 9",
+       "url": "https://example.com/demo/quant/sheet-9"
+      }
+     ],
+     "done_when": "Twenty right in an hour."
+    },
+    {
+     "id": "w11-b",
+     "kind": "coding",
+     "subject": "Coding",
+     "title": "Two mock rounds, 45 minutes each",
+     "hours": 2,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Mock rounds",
+       "url": "https://example.com/demo/quant/mock"
+      }
+     ],
+     "done_when": "Both solved in time."
+    },
+    {
+     "id": "w11-c",
+     "kind": "project",
+     "subject": "Projects",
+     "title": "Order book: a trader that quotes",
+     "detail": "It moves its price when it holds too much.",
+     "hours": 4,
+     "low_hours": 3,
+     "done_when": "It ends ten random days above zero.",
+     "project_steps": [
+      "book-2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w12",
+   "number": 12,
+   "start": "2027-01-18",
+   "end": "2027-01-24",
+   "theme": "Interviews, out loud",
+   "phase": "ready",
+   "core_hours": 8,
+   "low_total": 6,
+   "dates": [],
+   "items": [
+    {
+     "id": "w12-a",
+     "kind": "study",
+     "subject": "Probability",
+     "title": "Ten questions you explain to someone",
+     "hours": 3,
+     "low_hours": 3,
+     "done_when": "They understood eight."
+    },
+    {
+     "id": "w12-b",
+     "kind": "study",
+     "subject": "Machine learning",
+     "title": "Overfitting, in your own project",
+     "hours": 2,
+     "low_hours": 0,
+     "done_when": "One paragraph and one chart."
+    },
+    {
+     "id": "w12-c",
+     "kind": "project",
+     "subject": "Projects",
+     "title": "Order book: write it up",
+     "detail": "Two pages, one chart.",
+     "hours": 3,
+     "low_hours": 3,
+     "done_when": "A friend can say back what you found.",
+     "project_steps": [
+      "book-3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w13",
+   "number": 13,
+   "start": "2027-01-25",
+   "end": "2027-01-31",
+   "theme": "The second full test",
+   "phase": "ready",
+   "core_hours": 10,
+   "low_total": 9,
+   "dates": [
+    {
+     "date": "2027-01-30",
+     "text": "Test 2"
+    }
+   ],
+   "items": [
+    {
+     "id": "w13-a",
+     "kind": "study",
+     "subject": "Probability",
+     "title": "Go over the sheets you got wrong",
+     "hours": 3,
+     "low_hours": 3,
+     "done_when": "No sheet with fewer than nine right."
+    },
+    {
+     "id": "w13-b",
+     "kind": "coding",
+     "subject": "Coding",
+     "title": "One mock round a day",
+     "hours": 3,
+     "low_hours": 2,
+     "links": [
+      {
+       "label": "Mock rounds",
+       "url": "https://example.com/demo/quant/mock"
+      }
+     ],
+     "done_when": "Four of the five solved in time."
+    },
+    {
+     "id": "w13-c",
+     "kind": "test",
+     "subject": "Tests",
+     "title": "Test 2: all four, in one morning",
+     "hours": 4,
+     "low_hours": 4,
+     "links": [
+      {
+       "label": "The game",
+       "url": "https://example.com/demo/quant/game"
+      }
+     ],
+     "done_when": "Four scores in the test log.",
+     "deadline": "2027-01-30"
+    }
+   ]
+  }
+ ],
+ "projects": [
+  {
+   "id": "bus",
+   "name": "Bus delays",
+   "dates": "2 Nov to 13 Dec",
+   "pitch": "How late will the 14 be? A forecast from a week of data, against the simplest guess there is.",
+   "question": "Does anything beat the average of the same hour last week?",
+   "kill_rule": "If the data is not in by the third week, use a public timetable set and go on.",
+   "steps": [
+    {
+     "id": "bus-1",
+     "title": "Collect the data",
+     "done_when": "Seven days in one file.",
+     "items": [
+      "w01-e"
+     ]
+    },
+    {
+     "id": "bus-2",
+     "title": "A first model",
+     "done_when": "The error next to the simplest guess.",
+     "items": [
+      "w02-d"
+     ]
+    },
+    {
+     "id": "bus-3",
+     "title": "Two more columns",
+     "done_when": "One chart: they help or they don't.",
+     "items": [
+      "w04-d"
+     ]
+    },
+    {
+     "id": "bus-4",
+     "title": "Write it up",
+     "done_when": "Two pages, one chart.",
+     "items": [
+      "w06-d"
+     ]
+    }
+   ],
+   "links": [
+    {
+     "label": "Timetable",
+     "url": "https://example.com/demo/quant/timetable"
+    },
+    {
+     "label": "Repository",
+     "url": "https://example.com/demo/quant/bus"
+    }
+   ]
+  },
+  {
+   "id": "book",
+   "name": "Order book",
+   "dates": "28 Dec to 24 Jan",
+   "pitch": "A small market where random buyers and sellers meet one trader that you wrote.",
+   "question": "How should the price move when the trader holds too much?",
+   "kill_rule": "If matching is not right after two evenings, keep to one price level.",
+   "steps": [
+    {
+     "id": "book-1",
+     "title": "Match the orders",
+     "done_when": "A hundred random orders match as they should.",
+     "items": [
+      "w09-c"
+     ]
+    },
+    {
+     "id": "book-2",
+     "title": "A trader that quotes",
+     "done_when": "Above zero after ten random days.",
+     "items": [
+      "w11-c"
+     ]
+    },
+    {
+     "id": "book-3",
+     "title": "Write it up",
+     "done_when": "Two pages, one chart.",
+     "items": [
+      "w12-c"
+     ]
+    }
+   ],
+   "links": [
+    {
+     "label": "Repository",
+     "url": "https://example.com/demo/quant/book"
+    }
+   ]
+  }
+ ],
+ "tests": [
+  {
+   "id": "A",
+   "name": "Mental maths",
+   "how": "The game, two minutes, no notes.",
+   "link": {
+    "label": "The game",
+    "url": "https://example.com/demo/quant/game"
+   },
+   "march": "25",
+   "june": "35",
+   "ready": "45 or more"
+  },
+  {
+   "id": "B",
+   "name": "Probability",
+   "how": "25 short questions in 50 minutes.",
+   "link": {
+    "label": "Question bank",
+    "url": "https://example.com/demo/quant/bank"
+   },
+   "march": "12 of 25",
+   "june": "17 of 25",
+   "ready": "20 of 25"
+  },
+  {
+   "id": "C",
+   "name": "Coding",
+   "how": "Two medium problems in 60 minutes, talking.",
+   "link": {
+    "label": "Mock rounds",
+    "url": "https://example.com/demo/quant/mock"
+   },
+   "march": "1 of 2",
+   "june": "2 of 2",
+   "ready": "2 of 2 in 45 minutes"
+  },
+  {
+   "id": "D",
+   "name": "Written paper",
+   "how": "An old paper, three hours, marked with the scheme.",
+   "march": "40%",
+   "june": "60%",
+   "ready": "75%"
+  }
+ ],
+ "algorithms": [
+  {
+   "id": "bisect",
+   "name": "Binary search",
+   "what": "Find a value in a sorted list.",
+   "core": true
+  },
+  {
+   "id": "heap",
+   "name": "Heap",
+   "what": "Always know the smallest.",
+   "core": true
+  },
+  {
+   "id": "union",
+   "name": "Union-find",
+   "what": "Who belongs together.",
+   "core": true
+  },
+  {
+   "id": "dijkstra",
+   "name": "Dijkstra",
+   "what": "The shortest way.",
+   "core": true
+  },
+  {
+   "id": "fenwick",
+   "name": "Fenwick tree",
+   "what": "Sums that change.",
+   "core": true
+  },
+  {
+   "id": "trie",
+   "name": "Trie",
+   "what": "Words by their first letters.",
+   "core": false
+  }
+ ],
+ "subjects": [
+  {
+   "name": "Probability",
+   "know": [
+    "Bayes with a tree, and with the formula",
+    "Expected value through indicator variables",
+    "The normal distribution and why it turns up",
+    "The gambler's ruin, from the recursion"
+   ]
+  },
+  {
+   "name": "Statistics",
+   "know": [
+    "What a confidence interval says, and what it does not",
+    "Least squares as a projection",
+    "Bias against variance"
+   ]
+  },
+  {
+   "name": "Coding",
+   "know": [
+    "The cost of what you write, before you run it",
+    "When to use a heap, a hash map or a sorted list",
+    "The state of a dynamic programme in one sentence"
+   ]
+  },
+  {
+   "name": "Machine learning",
+   "know": [
+    "Bagging against boosting",
+    "How to tell that a model overfits"
+   ]
+  }
+ ],
+ "firms": [
+  {
+   "wave": 1,
+   "firm": "Hollow Oak Trading",
+   "where": "Amsterdam",
+   "roles": "Trading intern",
+   "when": "13 Nov",
+   "visa": "None",
+   "fit": 3,
+   "note": "Form, then a test of 80 sums in 8 minutes.",
+   "link": "https://example.com/demo/quant/hollow-oak"
+  },
+  {
+   "wave": 1,
+   "firm": "Paperlight Research",
+   "where": "Paris, London",
+   "roles": "Research intern",
+   "when": "20 Nov",
+   "visa": "None in Paris",
+   "fit": 4,
+   "note": "Reads projects first, marks later.",
+   "link": "https://example.com/demo/quant/paperlight"
+  },
+  {
+   "wave": 1,
+   "firm": "Gannet & Thistle",
+   "where": "Dublin",
+   "roles": "Trading intern",
+   "when": "4 Dec",
+   "visa": "None",
+   "fit": 2,
+   "note": "—",
+   "link": "https://example.com/demo/quant/gannet"
+  },
+  {
+   "wave": 2,
+   "firm": "Sable Fjord Capital",
+   "where": "Zug",
+   "roles": "Quant intern",
+   "when": "6 Jan",
+   "visa": "Needed",
+   "fit": 3,
+   "note": "A letter of 200 words.",
+   "link": "https://example.com/demo/quant/sable-fjord"
+  },
+  {
+   "wave": 2,
+   "firm": "Tin Lantern Labs",
+   "where": "London",
+   "roles": "AI safety intern",
+   "when": "January",
+   "visa": "Needed",
+   "fit": 4,
+   "note": "Two rounds of coding.",
+   "link": "https://example.com/demo/quant/tin-lantern"
+  },
+  {
+   "wave": 2,
+   "firm": "Nine Ferns Systematic",
+   "where": "Amsterdam, Zug",
+   "roles": "Research intern",
+   "when": "February",
+   "visa": "None in Amsterdam",
+   "fit": 2,
+   "note": "—",
+   "link": "https://example.com/demo/quant/nine-ferns"
+  },
+  {
+   "wave": 3,
+   "firm": "Marble Heron",
+   "where": "Paris",
+   "roles": "Graduate trader",
+   "when": "September",
+   "visa": "None",
+   "fit": 3,
+   "note": "Ask again after the summer.",
+   "link": "https://example.com/demo/quant/marble-heron"
+  },
+  {
+   "wave": 3,
+   "firm": "Cinder Loom AI",
+   "where": "Zug",
+   "roles": "Research engineer",
+   "when": "October",
+   "visa": "Needed",
+   "fit": 3,
+   "note": "Wants open source work."
+  }
+ ],
+ "offers": [
+  {
+   "when": "An offer with a short deadline",
+   "do": "Say thank you, ask for the date in writing, and write the same day to the firms still open."
+  },
+  {
+   "when": "Two offers at once",
+   "do": "Compare the team and what you would learn, then the city. The pay comes third."
+  },
+  {
+   "when": "Only refusals",
+   "do": "Ask one of them what was missing. Move the wave three firms forward."
+  }
+ ],
+ "autumn": [
+  {
+   "month": "February 2027",
+   "text": "Interviews. Two mock rounds a week, no new subjects."
+  },
+  {
+   "month": "March 2027",
+   "text": "Decide, sign, and tell the others."
+  }
+ ]
+}

@@ -7,7 +7,7 @@ final class WriteTests: XCTestCase {
         let study = "study/strength-of-materials.md"
         for path in ["TASKS.md", "desk/decisions.jsonl", "tutoring/payments.csv", study, "uni/alpine-bme.md", "internships/board.json",
                      "tutoring/contacts.json", "tutoring/students.md", "finance/categories.json", "finance/budgets.json",
-                     "tutoring/template.md", "tutoring/template-reminder.md", "tutoring/messages/AB.md"] {
+                     "tutoring/template.md", "tutoring/template-reminder.md", "tutoring/messages/AB.md", VaultData.quantProgressFile] {
             XCTAssertTrue(VaultWriter.isWritable(path, studyFile: study), path)
         }
         for path in ["agent/snapshot.json", "agent/drafts/x.md", "nini/desk.md", "projects/desk.md", "uni/../agent/snapshot.json",
@@ -796,6 +796,45 @@ final class SafeEditTests: XCTestCase {
         var text = try String(contentsOf: file, encoding: .utf8)
         text.replaceSubrange(try XCTUnwrap(text.range(of: "- [ ]")), with: "- [x]")
         try text.write(to: file, atomically: true, encoding: .utf8)
+    }
+
+    /// A tick in the quant plan changes one byte of its note on the disk, joins what Obsidian wrote meanwhile, and is sent. A code that
+    /// is there twice leaves the file alone.
+    @MainActor
+    func testALiveQuantTickChangesOneByte() async throws {
+        let (base, vault, git) = try liveVault()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let file = vault.appendingPathComponent(VaultData.quantProgressFile), plan = vault.appendingPathComponent(VaultData.quantPlanFile)
+        let planBefore = try Data(contentsOf: plan)
+        let store = await syncedStore(vault)
+        XCTAssertEqual(store.mode, .live)
+        let item = try XCTUnwrap(store.d.quant?.items.first { $0.id == "w02-b" })
+        // He ticks another one in Obsidian a moment before: Desk reads the note again right before it writes.
+        var note = try String(contentsOf: file, encoding: .utf8)
+        note = try Parse.settingTick(in: note, code: "w02-d", done: true).get() + "\nA line of his own.\n"
+        try note.write(to: file, atomically: true, encoding: .utf8)
+        let before = try Data(contentsOf: file)
+        XCTAssertTrue(store.setQuant(item, done: true))
+        await store.settle()
+        let after = try Data(contentsOf: file)
+        XCTAssertEqual(after.count, before.count)
+        let changed = zip(before, after).filter { pair in pair.0 != pair.1 }
+        XCTAssertEqual(changed.count, 1)
+        XCTAssertTrue(store.d.isDone(item))
+        let other = try XCTUnwrap(store.d.quant?.items.first { $0.id == "w02-d" })
+        XCTAssertTrue(store.d.isDone(other))
+        XCTAssertEqual(try git.run(["status", "--porcelain"]), "")
+        XCTAssertTrue(try git.run(["log", "--format=%s"]).contains("Desk: tick in Career/Quant/Quant progress.md"))
+        XCTAssertEqual(try Data(contentsOf: plan), planBefore)
+
+        let copied = try String(contentsOf: file, encoding: .utf8) + "- [ ] A copy ^w02-b\n"
+        try copied.write(to: file, atomically: true, encoding: .utf8)
+        let twice = try Data(contentsOf: file)
+        XCTAssertFalse(store.setQuant(item, done: false))
+        await store.settle()
+        XCTAssertEqual(try Data(contentsOf: file), twice)
+        let banner = store.banner ?? "no banner"
+        XCTAssertTrue(banner.contains("2 lines that end in ^w02-b"), banner)
     }
 
     /// Under a locked screen nothing is drawn. Back in view Desk catches up at once, also after a sync in between.

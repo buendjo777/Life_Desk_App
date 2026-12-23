@@ -185,3 +185,13 @@ It also noted that Internship apps shows four count cards (Open, Applied, Interv
 - Decisions 123 and 124: tab choice in Setup and in Customise, a calendar switch, a Claude hand-off and `starter-vault/CLAUDE.md`.
 - **Checked:** 99 tests (1 opt-in skipped); the three steps and every tab rendered in light and dark.
 - **Not checked:** the setup clicked through in the live app (this Mac has a vault, so Welcome never shows), and what claude.ai does with the seeded request.
+
+## 23 Dec — The quant plan in Studying
+
+- **Built:** the plan in `Career/Quant/` as the second part of Studying: the week with its ticks, three sizes, next dates, progress, projects, firms, what to know, tests, offers and the notes. Once the exam is over it leads the tab and has the gauge. The reader and the tick are in `Model/Quant.swift`, what follows from them in `Model/Derived+Quant.swift`, the views in `Tabs/Studying/QuantWeek.swift` and `QuantLists.swift`.
+- **The page:** one layout, `PageFlow`, for all tabs (row 255). The other tabs draw as before: 46 pictures at 1440x900 and 46 at 1100x600, compared with the version installed until now.
+- **Review:** three reviewers who only read. Fixed, each with a test: Space ticked the exam topic chosen earlier and not the quant row; coming back to this week with the arrows pinned it past Sunday; a firm that needs no visa in one city counted as free in all; a short first row in the test log hid the scores below it; an id used twice was not named; a firm filter outlived the place it named.
+- **Demo:** an invented plan of 14 weeks. On the pinned day the exam is ahead, so the snapshots `quant-*` are drawn on 1 December.
+- **Checked:** 286 tests green (1 opt-in skipped), no warnings. `testChoosingAChapterScrollsAndScrollingChoosesAChapter` (About Jose, not touched here) gives a scroll 1.2 seconds: it fails at times when the Mac is busy, and passes alone. Pictures by eye in light and dark, wide and narrow, with the exam ahead and over.
+- **Pictures:** `design/screenshots/quant-dark.png` and `quant-light.png`. The others in that folder stay as they are (row 206).
+- **Not built:** writing a test score. The log is read-only in this version.

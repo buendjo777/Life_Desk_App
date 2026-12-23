@@ -1,6 +1,6 @@
 # Desk — design: "the instrument"
 
-This is the branch `desk-base`: one app, two looks. This file describes the instrument look, which is the default, and then what glass changes. The earlier app (glass cards, sidebar, tide) is on `main`, with its own copy of this file. Pictures: `design/redesign/` (three of the glass look begin with `glass-`).
+This is the branch `desk-base`: one app, two looks. This file describes the instrument look, which is the default, and then what glass changes. The earlier app (glass cards, sidebar, tide) is on `main`, with its own copy of this file. Pictures: `design/redesign/` (three of the glass look begin with `glass-`); the quant plan is `quant-*` in `design/screenshots/`.
 
 **The idea.** Desk is a car's instrument, not a dashboard of cards. Jose asked for "more expensive, like Apple or Tesla" and "heavy", and he likes cars. So: one matte sheet, hairlines, wide numbers, and one gauge in the middle of every tab. It answers one question before anything is read: am I on time?
 
@@ -21,6 +21,7 @@ This is the branch `desk-base`: one app, two looks. This file describes the inst
 |---|---|---|---|---|
 | Today | time to the next event | 07:00 to 22:00 | the day's events; on the rim, one piece per piece of today's work | "0 of 6 done today" |
 | Studying | days to the exam | 0 to 100% of the plan | what is done | "29% done in 16% of the time" |
+| Studying, no exam ahead | days to the next test | the weeks of the quant plan, long ticks on the days of the tests | the share of each week that is ticked; on the rim, one piece per item of this week | "week 5 of 13" |
 | Projects, Internships, Uni | days to the nearest date | the weeks ahead | a mark per date | what is done or submitted |
 | Tutoring | hours taught this month | hours, up to what is planned | hours taught | "2 h more today" |
 | History | earned this year | euros, last year marked | earned | "221 € ahead of 2025 by now" |
@@ -69,6 +70,7 @@ No uppercase labels, no dots between words in Desk's own text. Titles from the v
 - **The bar**, 52 pt: the window's lights, the tabs as words in their four groups, centred over the gauge; on the right Demo or Live, when the run last worked, search, sync, Customise. The tab words are always visible, so the page has the full width.
 - **The head of a tab:** left the title, one sentence and the lines beside the gauge; the gauge in the middle; right, what comes next.
 - **Below:** sections in two or three columns, each a title, a hairline and rows. An empty section takes no room.
+- One layout (`PageFlow`) places the parts of every page, so the gauge stays one view and its needle swings from tab to tab. When the block on the left is longer than the gauge (the quant week), the right side runs on beside it, and in a narrow window the next dates stand under the gauge.
 - **Blocks** can stand in four places: left of the gauge, right of it, below, below on the right. Each has a home; `TabLayout` lists them all once. A block must read well in the narrowest place: scales go under a chart, column names stand upright, filters become a menu.
 - **Three tabs of his own** hold any blocks. In a narrow window the last tab words go into "More".
 - **Rows** are 50 pt (60 in Comfortable): an icon, initials or a tick, a title, a second line, and on the right a figure or a word.
@@ -81,7 +83,8 @@ No uppercase labels, no dots between words in Desk's own text. Titles from the v
 ## Per tab
 - **Today:** deadlines | gauge | timeline. Then today's three, today's list (Focus, Also due, Leftovers), important emails, needs confirmation; drafts, waiting, study today, the month.
 - **Year:** spent, taught, trained | the year's dial | the day under the pointer. Then what goes with what.
-- **Studying:** the parts of the plan | gauge | today's target. Then Jose's own lists, the topics to review, theory and problems, past papers against the plan.
+- **Studying:** the parts of the plan | gauge | today's target. Then Jose's own lists, the topics to review, theory and problems, past papers against the plan. Under them, as a second part with its own title, the quant plan.
+- **Studying, no exam ahead:** the quant week | gauge | next dates. Then progress, projects and firms; on the right what to know, the tests, an offer, the notes and the exam that is over. In the week one row stands open, the nearest deadline or else the first that is not ticked. What past weeks left open is one closed list and never red.
 - **Projects:** active | gauge | waiting and frozen. Ideas below.
 - **Internship apps:** gauge | the deadlines after the nearest. Then the board.
 - **Uni apps:** programmes | gauge | the next step of each, to tick in place. Then the step grid and the contacts.
@@ -97,7 +100,7 @@ No uppercase labels, no dots between words in Desk's own text. Titles from the v
 - The background never moves. All motion is off with Reduce Motion, in Low Power Mode, in snapshots, and with Motion off in Customise.
 
 ## Keyboard and VoiceOver
-⌘1 to ⌘9 and ⌘0 for the tabs, ⌘R sync, ⌘F find, ask or add, ⌘D the cockpit, ⌘K Customise, Space ticks, Return opens, Esc closes. Space and Return act on the chosen row, which is let go when the tab changes. Every button has words; a row is a button only when it opens something, and it says its status. The gauge reads out as one sentence.
+⌘1 to ⌘9 and ⌘0 for the tabs, ⌘R sync, ⌘F find, ask or add, ⌘D the cockpit, ⌘K Customise, Space ticks, Return opens, Esc closes. Space and Return act on the chosen row, which is let go when the tab changes, and a quant row also when its week or size does. Every button has words; a row is a button only when it opens something, and it says its status. The gauge reads out as one sentence.
 
 ## Where this bends Jose's design rules, and why
 - **"Shapes on cards are childish"** (121). The gauge is a shape, but one that measures. There is one, it is the page's only picture, and there are no cards.

@@ -7,12 +7,15 @@ struct Derived {
     let now: Date
     /// What was open in the study plan when today began (kept by the Store). `nil`: today starts now.
     let dayStart: Pace?
+    /// The hours he gives the quant plan in a week, from the preferences.
+    let quantSize: QuantSize
     private let memo = Memo()
 
-    init(data: VaultData, now: Date, dayStart: Pace? = nil) {
+    init(data: VaultData, now: Date, dayStart: Pace? = nil, quantSize: QuantSize = .core) {
         self.data = data
         self.now = now
         self.dayStart = dayStart
+        self.quantSize = quantSize
     }
 
     /// The part of the study plan that sets today's pace, and how much of it is open, group by group.
@@ -344,7 +347,7 @@ extension Derived {
     /// A tab with nothing to show gets one muted line and a hint instead of its sections.
     func emptyState(for tab: Tab) -> (line: String, hint: String?)? {
         switch tab {
-        case .studying where data.study == nil:
+        case .studying where data.study == nil && quant == nil && quantProblems.isEmpty:
             if let exam = data.settings.exam { return ("The study file could not be read.", data.hint(exam.file)) }
             return ("No exam set — add one in desk/settings.json.", data.hint(VaultData.settingsFile))
         case .history where data.tutoring.lessons.isEmpty:

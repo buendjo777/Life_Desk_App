@@ -335,6 +335,7 @@ extension Derived {
     }
 
     var studyingSummary: [Phrase] {
+        if !examLeads, quant != nil { return quantSummary() }
         guard let study else { return [] }
         if examDone, let date = examDate {
             return [Phrase(text: "Exam done", strong: true), Phrase(text: " on \(cal.format(date, "EEEE d MMMM")). "),
