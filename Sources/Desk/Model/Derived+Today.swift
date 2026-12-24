@@ -72,6 +72,7 @@ extension Derived {
         case let id where id.hasPrefix("study."): examLeads
         case SectionID.quantWeek: quant?.weeks.isEmpty == false || !quantProblems.isEmpty
         case "quant.dates": !quantDates.isEmpty
+        case "quant.road": !quantRoad.isEmpty
         case "quant.progress": !quantBars.isEmpty
         case "quant.projects": quant?.projects.isEmpty == false
         case "quant.firms": quant?.firms.isEmpty == false

@@ -210,3 +210,14 @@ It also noted that Internship apps shows four count cards (Open, Applied, Interv
 - **Snapshots:** `guide-*` draw the pop-up page by page. `SNAPSHOT_GUIDE=w05-b,Quant library#Coding` adds goals and notes, `SNAPSHOT_DENSITY` and `SNAPSHOT_DAY` do what they say.
 - **Pictures:** `design/screenshots/quant-*.png` and, new, `quant-goal-*.png`.
 - **Not checked:** clicks in the installed app. The click tests press the same buttons in a window of their own.
+
+## 24 Dec — The finished exam at the foot, and more context on the page
+
+- **Asked:** the exam that is over goes to the very bottom of Studying and opens into what it was before; a bit more detail and context for the quant plan on the page itself. The pop-up stays as it is.
+- **The exam** is a line under everything (`FinishedExam`, a `QuantFold`). It opens the blocks Studying had while the exam was ahead (`TabLayout.exam`), without the gauge and today's target, and without what he hid. The page moves to it, at once with Reduce Motion (row 272).
+- **The page** says what the week is about, and for the goal of now: About, Next step, Done when, Time. The other goals say "Done when". The next week is one line, and it opens in the pop-up (row 273).
+- **"The plan"** is a new block, `quant.road`: the parts of the plan and the one he is in (`Derived.quantRoad`, rows 274 and 275). Customise can move or hide it. A part opens in the pop-up at its name.
+- **Found on the way:** the chart of the finished exam said "0 done" beside "20 of 20", because ticks without a date counted from today (row 276).
+- **Checked:** 315 tests green (1 opt-in skipped), no warnings. Every other tab and the pop-up draw as before, at 1440x900 and at 1100x600, in light and dark. The page by eye in a week that is done, in later parts of the plan and after its last week, and with an exam still ahead.
+- **Snapshots:** `quant-exam-*` draw the page with the exam open.
+- **Not checked:** clicks in the installed app. The click tests press the same buttons in a window of their own.

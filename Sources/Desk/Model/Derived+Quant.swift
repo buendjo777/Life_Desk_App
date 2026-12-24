@@ -176,9 +176,59 @@ extension Derived {
         guard let week = quantWeek(quantNow) else { return said("the \(quant.weeks.count) weeks are over.") }
         let items = quantItems(week), open = items.filter { !isDone($0) }
         guard !open.isEmpty else { return said(items.isEmpty ? "nothing this week." : "this week is done.") }
-        let left = open.compactMap(hours).reduce(0, +)
-        return [Phrase(text: "\(alone ? "This" : "Quant this") week: \(items.count - open.count) of \(items.count) done", strong: true),
-                Phrase(text: left > 0 ? ", \(Self.hoursWords(left)) to go." : ".")]
+        let left = open.compactMap(hours).reduce(0, +), rest = left > 0 ? ", \(Self.hoursWords(left)) to go." : "."
+        let count = "\(items.count - open.count) of \(items.count) done", now = "\(alone ? "This" : "Quant this") week: "
+        guard let theme = week.theme else { return [Phrase(text: now + count, strong: true), Phrase(text: rest)] }
+        // Some end their sentence themselves: "Do the edits hold?"
+        return [Phrase(text: now + theme + (theme.last.map(".?!".contains) == true ? "" : "."), strong: true), Phrase(text: " \(count)\(rest)")]
+    }
+
+    /// "5 h 30, due 10 Jan, in 17 days": how long a goal takes, and until when.
+    func timing(_ item: QuantPlan.Item) -> String? {
+        let done = isDone(item), left = item.deadline.map { cal.days(from: today, to: $0) }
+        let due = item.deadline.map { "\((left ?? 0) < 0 && !done ? "was due" : "due") \(cal.shortDay($0))" }
+        let away = done ? nil : left.flatMap { $0 < 0 ? nil : $0 == 0 ? "today" : "in \(Self.plural($0, "day"))" }
+        let parts = [hours(item).map(Self.hoursWords), due, away].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+
+    /// What a goal is about: in its own words, or else in those of the project it works on.
+    func about(_ item: QuantPlan.Item) -> String? { item.about ?? project(of: item)?.pitch }
+
+    /// The project a goal belongs to: the one with a step that names the goal, or the one the goal names, as in "Project 2, step 4".
+    func project(of item: QuantPlan.Item) -> QuantPlan.Project? {
+        guard item.kind == .project, let projects = quant?.projects else { return nil }
+        if let named = projects.first(where: { $0.steps.contains { $0.items.contains(item.id) } }) { return named }
+        guard let number = item.title.firstMatch(of: /Project (\d+)/).flatMap({ Int($0.1) }) else { return nil }
+        return projects.indices.contains(number - 1) ? projects[number - 1] : nil
+    }
+
+    // MARK: The parts of the plan
+
+    /// A part of the plan on the way to its end.
+    struct QuantLeg: Identifiable {
+        enum Place { case past, now, next, later }
+        let id: Int
+        let phase: QuantPlan.Phase
+        let place: Place
+        let start: Date
+        /// `nil`: it lies after the last week.
+        let end: Date?
+        /// The week a click opens: this one, or the first of another part.
+        let week: Int
+    }
+
+    /// The parts as in the list of all weeks, and which one he is in. The first that has not begun is the next.
+    var quantRoad: [QuantLeg] {
+        guard let quant, let last = quant.weeks.last else { return [] }
+        var parts = quantParts.compactMap { part in part.phase.map { (phase: $0, start: part.weeks[0].start, end: part.weeks.last?.end, week: part.weeks[0].id) } }
+        if let later = quant.later { parts.append((later, cal.add(days: 1, to: last.end), nil, quant.weeks.count)) }
+        let next = parts.firstIndex { $0.start > today }
+        return parts.enumerated().map { index, part in
+            let over = part.end.map { $0 < today } ?? false
+            let place: QuantLeg.Place = over ? .past : part.start <= today ? .now : index == next ? .next : .later
+            return QuantLeg(id: index, phase: part.phase, place: place, start: part.start, end: part.end, week: place == .now ? quantNow : part.week)
+        }
     }
 
     // MARK: Dates

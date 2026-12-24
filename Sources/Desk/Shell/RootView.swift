@@ -288,6 +288,7 @@ struct PageFlow: Layout {
 struct TabHost: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private static let top = "top"
 
     var body: some View {
@@ -304,6 +305,11 @@ struct TabHost: View {
                 }
                 // The page goes under the bar with a soft edge.
                 .mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: t.sp12); Color.black } }
+                // It opens at the foot of the page, where nothing of it would be in sight.
+                .onChange(of: store.quantFolds[FinishedExam.fold]) { _, isOpen in
+                    guard isOpen == true else { return }
+                    DispatchQueue.main.async { withAnimation(store.motion && !reduceMotion ? .default : nil) { scroll.scrollTo(FinishedExam.fold, anchor: .top) } }
+                }
                 .onChange(of: store.tab) {
                     scroll.scrollTo(Self.top, anchor: .top)
                     // The new page is laid out after this jump, and could still open at its end. So once more when it stands.
@@ -319,10 +325,9 @@ struct TabHost: View {
     private func page(_ grid: PageGrid) -> some View {
         let empty = store.d.emptyState(for: store.tab)
         let all = empty == nil ? TabLayout.shown(store.tab, prefs: store.prefs.layouts[store.tab.rawValue], store.d) : []
-        // An exam that is ahead has the page to itself, and the quant plan is a part of its own under it.
-        let under = store.tab == .studying && store.d.examLeads ? all.filter { $0.id.hasPrefix(SectionID.quant) } : []
+        let under = all.filter { TabLayout.isUnder($0, on: store.tab, store.d) }
         func sections(_ slots: DeskSection.Slot...) -> [DeskSection] {
-            slots.flatMap { slot in all.filter { $0.slot == slot && (under.isEmpty || !$0.id.hasPrefix(SectionID.quant)) } }
+            slots.flatMap { slot in all.filter { $0.slot == slot && !TabLayout.isUnder($0, on: store.tab, store.d) } }
         }
         let gauge = store.prefs.gauge(on: store.tab), showsGauge = !sections(.gauge).isEmpty
         let reading = showsGauge ? store.d.reading(for: gauge, day: store.selectedDay) : nil
@@ -354,7 +359,9 @@ struct TabHost: View {
                 }
                 ZStack(alignment: .topLeading) { column(rail, spacing: t.sectionGap) }
             }
-            if !under.isEmpty { second(under, grid) }
+            if !under.isEmpty {
+                if store.d.examLeads { second(under, grid) } else { SectionFlow(sections: under) }
+            }
         }
     }
 

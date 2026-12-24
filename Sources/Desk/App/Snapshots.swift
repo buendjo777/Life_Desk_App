@@ -74,6 +74,10 @@ enum Snapshots {
                     }
                 }
                 try render(RootView().environment(store), scheme: scheme, to: folder.appendingPathComponent("quant-\(name).png"))
+                // The exam that is over, opened at the foot of the page: only a tall window shows it.
+                store.quantFolds[FinishedExam.fold] = true
+                try render(RootView().environment(store), scheme: scheme, size: CGSize(width: Theme().designSize.width, height: 2400), to: folder.appendingPathComponent("quant-exam-\(name).png"))
+                store.quantFolds[FinishedExam.fold] = nil
                 // `SNAPSHOT_GUIDE=w02-a,Quant library#Coding` draws those goals and notes besides.
                 let more = ProcessInfo.processInfo.environment["SNAPSHOT_GUIDE"]?.split(separator: ",").map(String.init) ?? []
                 let pages = [store.quantGoal].compactMap { $0 }.map { (title: "goal", page: GuidePage.goal($0.id)) } + store.d.guidePages

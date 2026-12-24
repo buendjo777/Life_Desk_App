@@ -248,11 +248,13 @@ private struct QuantWeeks: View {
         VStack(alignment: .leading, spacing: 0) {
             QuantHeader(title: "All weeks", subtitle: span, page: .weeks(nil))
             ForEach(Array(d.quantParts.enumerated()), id: \.offset) { index, part in
-                if let phase = part.phase { heading(phase, first: index == 0) }
-                ForEach(part.weeks) { row($0, d) }
+                // The first week of a part opens at the name of the part.
+                let first = part.phase == nil ? nil : part.weeks.first?.id
+                if let phase = part.phase, let first { heading(phase, first: index == 0).id("week \(first)") }
+                ForEach(part.weeks) { row($0, d, spot: $0.id == first ? "line \($0.id)" : "week \($0.id)") }
             }
             if let autumn = d.quant?.autumn, !autumn.isEmpty {
-                if let phase = d.quant?.later { heading(phase, first: false) }
+                if let phase = d.quant?.later { heading(phase, first: false).id("week \(weeks.count)") }
                 ForEach(autumn) { QuantMonth(line: $0) }
             }
         }
@@ -267,9 +269,9 @@ private struct QuantWeeks: View {
         .padding(.bottom, t.sp8)
     }
 
-    @ViewBuilder private func row(_ week: QuantPlan.Week, _ d: Derived) -> some View {
+    @ViewBuilder private func row(_ week: QuantPlan.Week, _ d: Derived, spot: String) -> some View {
         let isOpen = open == week.id, progress = d.progress(week), now = week.id == d.quantNow
-        WeekLine(week: week, progress: progress, now: now, isOpen: isOpen) { store.guide = .weeks(isOpen ? nil : week.id) }.id("week \(week.id)")
+        WeekLine(week: week, progress: progress, now: now, isOpen: isOpen) { store.guide = .weeks(isOpen ? nil : week.id) }.id(spot)
         if isOpen {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(week.dates.enumerated()), id: \.offset) { _, day in

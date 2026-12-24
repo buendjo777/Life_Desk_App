@@ -264,7 +264,7 @@ final class PageTests: XCTestCase {
         let kept: [Tab: [String]] = [
             .today: ["today.deadlines", "today.gauge", "today.list", "today.emails", "today.drafts", "today.waiting", "today.timeline", "today.confirm", "today.study", "today.calendar", "today.health"],
             .studying: ["study.gauge", "study.target", "study.done", "study.lists", "study.review", "study.theory", "study.problems", "study.plan", "study.papers",
-                        "quant.week", "quant.dates", "quant.progress", "quant.projects", "quant.firms", "quant.know", "quant.tests", "quant.offers", "quant.notes"],
+                        "quant.week", "quant.dates", "quant.road", "quant.progress", "quant.projects", "quant.firms", "quant.know", "quant.tests", "quant.offers", "quant.notes"],
             .tutoring: ["tutoring.gauge", "tutoring.thisMonth", "tutoring.owed", "tutoring.donut", "tutoring.waiting", "tutoring.monthEnd", "tutoring.month", "tutoring.payments", "tutoring.week"],
             .finance: ["finance.gauge", "finance.balance", "finance.received", "finance.categories", "finance.insights", "finance.budgets", "finance.fixed", "finance.calendar", "finance.trips", "finance.months", "finance.places", "finance.payments"],
             .health: ["health.sessions", "health.gauge", "health.distance", "health.streak", "health.weeks", "health.activities"],

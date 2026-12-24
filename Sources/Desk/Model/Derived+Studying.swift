@@ -90,9 +90,10 @@ extension Derived {
         (study?.papers ?? []).filter { paper in !paper.done && plannedDay(paper).map { cal.startOfDay($0) == today } == true }
     }
 
-    /// Papers done by the end of `day`. A ticked paper with no date counts from today.
+    /// Papers done by the end of `day`. A ticked paper with no date counts from today, or from the day of an exam that is over.
     func donePapers(by day: Date) -> Int {
-        (study?.papers ?? []).filter { $0.done && cal.startOfDay($0.date ?? today) <= cal.startOfDay(day) }.count
+        let known = min(today, examDate ?? today)
+        return (study?.papers ?? []).filter { $0.done && cal.startOfDay($0.date ?? known) <= cal.startOfDay(day) }.count
     }
 
     struct PlanChart {

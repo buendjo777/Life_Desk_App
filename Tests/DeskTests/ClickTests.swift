@@ -500,6 +500,59 @@ final class ClickTests: XCTestCase {
         XCTAssertEqual(store.quantGoal?.id, "w13-c")
     }
 
+    /// An exam that is over is the last line of the page. It opens into the study plan as it was, which comes into view by itself.
+    func testTheFinishedExamAtTheFoot() throws {
+        let store = Store(demoDay: "2026-12-01T08:12:00+01:00"), name = "Strength of Materials", lecture = "Lecture 6 · Beam deflection · 110 min"
+        store.tab = .studying
+        let window = makeWindow(store)
+        defer { window.close() }
+        window.setContentSize(NSSize(width: 1100, height: 600))
+        settle()
+        func says(_ words: String) -> Bool { heard(window).contains { $0.words.contains(words) } }
+        let line = try row(window, name)
+        XCTAssertGreaterThan(line.minY, 600, "out of the way")
+        XCTAssertEqual(heard(window).filter { $0.role == "AXButton" && $0.frame.minY > line.maxY }.map(\.words), [], "nothing stands under it")
+        XCTAssertFalse(says(lecture))
+        // With the motion on, as he has it: the page glides there.
+        store.prefs.motion = true
+        store.quantFolds[FinishedExam.fold] = true
+        settle(until: { heard(window).first { $0.words.hasPrefix(name) }.map { $0.frame.minY < 200 } ?? false })
+        XCTAssertLessThan(try row(window, name).minY, 200)
+        XCTAssertTrue(says(lecture))
+        XCTAssertTrue(says("Past papers"))
+        // A click on the line closes it.
+        let open = try row(window, name)
+        click(window, x: open.midX, y: open.midY)
+        XCTAssertEqual(store.quantFolds[FinishedExam.fold], false)
+        XCTAssertFalse(says(lecture))
+    }
+
+    /// Under the week stands the next one, and beside it the parts of the plan. Each opens the pop-up at its weeks.
+    func testWhatComesAfterThisWeek() throws {
+        let store = Store(demoDay: "2026-12-01T08:12:00+01:00")
+        store.tab = .studying
+        let window = makeWindow(store)
+        defer { window.close() }
+        window.setContentSize(NSSize(width: 1440, height: 1100))
+        settle()
+        press(window, "Week 6, from Mon 7 Dec: Random walks")
+        XCTAssertEqual(store.guide, .weeks(6))
+        for (part, week) in [("The base", 0), ("Speed", 5), ("Ready", 9), ("Interviews, then a decision", 14)] {
+            store.guide = nil
+            settle()
+            let place = try row(window, part)
+            click(window, x: place.midX, y: place.midY)
+            XCTAssertEqual(store.guide, .weeks(week), part)
+        }
+        // The name of the part is in sight, above its first week. The list on the left has names of its own.
+        window.setContentSize(NSSize(width: 1100, height: 600))
+        store.guide = .weeks(9)
+        settle()
+        func top(_ words: String) throws -> CGFloat { try XCTUnwrap(heard(window).first { $0.words.hasPrefix(words) && $0.frame.minX >= 300 }, words).frame.minY }
+        XCTAssertTrue((0...300).contains(try top("Ready")))
+        XCTAssertGreaterThan(try top("Week 9"), try top("Ready"))
+    }
+
     /// In the smallest window a week far down the list, or a part of a long note, comes into view by itself.
     func testThePopUpOpensWhereItIsAskedTo() throws {
         let store = Store(demoDay: "2026-12-01T08:12:00+01:00")

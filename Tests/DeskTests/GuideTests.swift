@@ -268,18 +268,18 @@ final class GuideTests: XCTestCase {
         let store = Store(demoDay: "2026-12-01T08:12:00+01:00")
         func shown() -> [String] { TabLayout.shown(.studying, prefs: store.prefs.layouts["studying"], store.d).map(\.id).filter { $0.hasPrefix(SectionID.quant) } }
         func block(_ id: String) throws -> DeskSection { try XCTUnwrap(TabLayout.ordered(.studying, prefs: store.prefs.layouts["studying"]).first { $0.id == id }) }
-        XCTAssertEqual(shown(), ["quant.week", "quant.dates"])
+        XCTAssertEqual(shown(), ["quant.week", "quant.dates", "quant.road"])
         XCTAssertTrue(TabLayout.isOff(try block("quant.firms"), nil))
         let firms = try block("quant.firms")
         store.prefs.place(firms.id, at: firms.slot, tab: .studying)
-        XCTAssertEqual(shown(), ["quant.week", "quant.dates", "quant.firms"])
+        XCTAssertEqual(shown(), ["quant.week", "quant.dates", "quant.road", "quant.firms"])
         XCTAssertFalse(TabLayout.isOff(try block("quant.firms"), store.prefs.layouts["studying"]))
         XCTAssertFalse(try block("quant.firms").isMoved, "it stands where it was made for")
         // The eye hides it again, and shows it again.
         store.prefs.setHidden(true, section: firms.id, tab: .studying)
-        XCTAssertEqual(shown(), ["quant.week", "quant.dates"])
+        XCTAssertEqual(shown(), ["quant.week", "quant.dates", "quant.road"])
         store.prefs.setHidden(false, section: firms.id, tab: .studying)
-        XCTAssertEqual(shown(), ["quant.week", "quant.dates", "quant.firms"])
+        XCTAssertEqual(shown(), ["quant.week", "quant.dates", "quant.road", "quant.firms"])
         // On a page of his own it is there because he put it there.
         store.prefs.ownTabs = [Tab.own1.rawValue: "Quant"]
         store.prefs.place("quant.tests", at: .main, tab: .own1)

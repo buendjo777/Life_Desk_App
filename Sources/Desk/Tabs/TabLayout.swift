@@ -96,17 +96,18 @@ enum TabLayout {
             DeskSection(gauge: "own.gauge", "The gauge"),
         ]
         case .studying: [
-            DeskSection("study.parts", "Parts of the plan", slot: .lead) { WhileStudying { StudyParts() } },
+            DeskSection("study.parts", "Parts of the plan", slot: .lead) { StudyParts() },
             DeskSection(gauge: "study.gauge", "The exam or the quant weeks"),
-            DeskSection("study.target", "Today's target", slot: .side) { WhileStudying { StudyTargetCard() } },
-            DeskSection("study.lists", "Lists") { WhileStudying { StudyLists() } },
-            DeskSection("study.review", "Review") { WhileStudying { StudyReview() } },
-            DeskSection("study.theory", "Theory", width: 394) { WhileStudying { TopicColumn(title: "Theory", theory: true) } },
-            DeskSection("study.problems", "Problems", width: 394) { WhileStudying { TopicColumn(title: "Problems", theory: false) } },
-            DeskSection("study.plan", "Plan chart", width: 394) { WhileStudying { PlanChartCard() } },
-            DeskSection("study.papers", "Past papers", width: 394) { WhileStudying { PaperList() } },
+            DeskSection("study.target", "Today's target", slot: .side) { StudyTargetCard() },
+            DeskSection("study.lists", "Lists") { StudyLists() },
+            DeskSection("study.review", "Review") { StudyReview() },
+            DeskSection("study.theory", "Theory", width: 394) { TopicColumn(title: "Theory", theory: true) },
+            DeskSection("study.problems", "Problems", width: 394) { TopicColumn(title: "Problems", theory: false) },
+            DeskSection("study.plan", "Plan chart", width: 394) { PlanChartCard() },
+            DeskSection("study.papers", "Past papers", width: 394) { PaperList() },
             DeskSection(SectionID.quantWeek, "Quant: the week", slot: .lead, isLong: true) { QuantWeek() },
             DeskSection("quant.dates", "Quant: next dates", slot: .side) { QuantDates() },
+            DeskSection("quant.road", "Quant: the parts of the plan", slot: .side) { QuantRoad() },
             // The pop-up holds these. Who wants one on the page as well switches it on in Customise.
             DeskSection("quant.progress", "Quant: progress", isSpare: true) { QuantProgress() },
             DeskSection("quant.projects", "Quant: projects", isSpare: true) { QuantProjects() },
@@ -115,7 +116,7 @@ enum TabLayout {
             DeskSection("quant.tests", "Quant: tests", slot: .rail, isSpare: true) { QuantTests() },
             DeskSection("quant.offers", "Quant: offers", slot: .rail, isSpare: true) { QuantOffers() },
             DeskSection("quant.notes", "Quant: notes", slot: .rail, isSpare: true) { QuantNotes() },
-            DeskSection(SectionID.finishedExam, "Finished exam", slot: .rail) { FinishedExam() },
+            DeskSection(SectionID.finishedExam, "Finished exam") { FinishedExam() },
         ]
         case .projects: [
             projectSection(.active, slot: .lead),
@@ -213,10 +214,25 @@ enum TabLayout {
 
     /// The blocks a tab shows now, in the saved order: without the hidden ones and those with nothing to show.
     @MainActor static func shown(_ tab: Tab, prefs: TabPrefs?, _ d: Derived) -> [DeskSection] {
-        ordered(tab, prefs: prefs).filter { !isOff($0, prefs) && d.shows($0.id) }.map { block in
-            // Beside a quant plan an exam that is over is a note at the end of the page. Without one it is all there is, so it stands in the middle.
-            block.id == SectionID.finishedExam && tab == .studying && d.quant == nil && prefs?.places?[block.id] == nil ? block.moved(to: .main) : block
-        }
+        ordered(tab, prefs: prefs).filter { !isOff($0, prefs) && d.shows($0.id) }
+    }
+
+    /// Studying has two subjects, the exam and the quant plan. One leads and has the page; the other's blocks are a part of its own under it.
+    static func isUnder(_ block: DeskSection, on tab: Tab, _ d: Derived) -> Bool {
+        guard tab == .studying, d.quant != nil else { return false }
+        return d.examLeads ? block.id.hasPrefix(SectionID.quant) : block.id == SectionID.finishedExam && !block.isMoved
+    }
+
+    /// The blocks of an exam that is over, to look back at: how far he got beside the papers, then the rest in the order he gave them.
+    /// Its gauge and its target for today have nothing to say any more.
+    @MainActor static func exam(_ prefs: TabPrefs?) -> [DeskSection] {
+        let first = ["study.parts", "study.plan"], gone = ["study.gauge", "study.target", SectionID.finishedExam]
+        let blocks = ordered(.studying, prefs: prefs).filter { $0.id.hasPrefix("study.") && !gone.contains($0.id) && !isOff($0, prefs) }
+        return blocks.filter { first.contains($0.id) }.map { block in
+            var block = block
+            block.width = rowWidth / 2
+            return block
+        } + blocks.filter { !first.contains($0.id) }
     }
 
     /// All of the tab's sections in the saved order. One that is newer than the order stands next to the neighbour it has by default,

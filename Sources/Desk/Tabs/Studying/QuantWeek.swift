@@ -18,6 +18,7 @@ struct QuantWeek: View {
                     if let goal = store.quantGoal { QuantNow(goal: goal) } else { QuantWeekDone(week: week) }
                     others(week, but: store.quantGoal)
                     daily(week)
+                    after(week)
                 } else {
                     SectionHeader(title: plan.later?.name ?? "After the last week")
                     ForEach(plan.autumn) { QuantMonth(line: $0) }
@@ -37,7 +38,7 @@ struct QuantWeek: View {
             }
         }
         .padding(.top, t.sp16)
-        ForEach(items.filter { !d.isDone($0) } + items.filter(d.isDone)) { QuantRow(item: $0) }
+        ForEach(items.filter { !d.isDone($0) } + items.filter(d.isDone)) { QuantRow(item: $0, saysWhen: true) }
         if items.isEmpty { EmptyState(line: goal == nil ? "Nothing in a week of this size." : "Nothing else in a week of this size.") }
         ForEach(Array(week.dates.filter { $0.date == nil }.enumerated()), id: \.offset) { QuantText(text: $0.element.text, muted: true).padding(.vertical, t.sp8) }
         let left = d.quantLeft.filter { $0.item.id != goal?.id }.count
@@ -61,6 +62,18 @@ struct QuantWeek: View {
             .overlay(alignment: .top) { Rectangle().fill(t.line).frame(height: t.hairline) }
         }
     }
+
+    /// What the week after this one is about, to look at it before it begins.
+    @ViewBuilder private func after(_ week: QuantPlan.Week) -> some View {
+        let d = store.d
+        if store.quantGoal != nil, let next = d.quantWeek(week.id + 1) {
+            Button { store.guide = .weeks(next.id) } label: {
+                Text(verbatim: "Week \(next.number), from \(d.cal.weekdayDay(next.start))" + (next.theme.map { ": \($0)" } ?? "")).style(\.small, \.inkMuted).underline().multilineTextAlignment(.leading)
+                    .padding(.vertical, t.sp8).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
 }
 
 /// What to do now: the goal he is on, its next step in large type, and first of all the button that opens what the step needs.
@@ -75,6 +88,7 @@ private struct QuantNow: View {
         // A goal that is its own only step is not said twice.
         let step = at.map { goal.steps[$0].text } ?? "All steps are done", named = step != goal.title
         let earlier = store.d.quantWeek(of: goal.id).flatMap { $0.id == store.d.quantNow ? nil : $0.number }
+        let after = open.first { $0 > (at ?? 0) }.map { goal.steps[$0].text }
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: t.sp8) {
                 Circle().fill(t.focus).frame(width: t.dot, height: t.dot)
@@ -94,7 +108,7 @@ private struct QuantNow: View {
                 if count > 1, let at { Text(verbatim: "Step \(at + 1) of \(count)").style(\.small, \.inkMuted).padding(.horizontal, t.sp6).padding(.vertical, t.sp8) }
             }
             .padding(.top, t.sp12)
-            if open.count < 2, let when = goal.doneWhen { DoneWhen(text: when).padding(.top, t.sp10) }
+            QuantFacts(facts: [("About", store.d.about(goal)), ("Next step", after), ("Done when", goal.doneWhen), ("Time", store.d.timing(goal))]).padding(.top, t.sp12)
         }
         .padding(.bottom, t.sp16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -184,6 +198,8 @@ struct QuantRow: View {
     let item: QuantPlan.Item
     /// Said first on its second line: the week of what was left behind.
     var from: String?
+    /// Says when the goal is done as well.
+    var saysWhen = false
 
     var body: some View {
         let d = store.d, done = d.isDone(item)
@@ -233,7 +249,12 @@ struct QuantRow: View {
         return HStack(spacing: t.sp6) {
             // Never red: what is late is for him to pick up or to leave.
             if due != nil, let left, (0...7).contains(left) { Circle().fill(t.caution).frame(width: t.sp6, height: t.sp6) }
-            Text(verbatim: [from, item.word, due, begun].compactMap { $0 }.joined(separator: ", ")).style(\.small, \.inkMuted)
+            let facts = Text(verbatim: [from, item.word, due, begun].compactMap { $0 }.joined(separator: ", ")).foregroundStyle(t.inkMuted)
+            if saysWhen, !done, let when = item.doneWhen {
+                (facts + Text(verbatim: ". Done when: ").foregroundStyle(t.inkMuted) + Text(verbatim: when).foregroundStyle(t.ink)).style(\.small).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            } else {
+                facts.style(\.small)
+            }
         }
     }
 }
@@ -393,6 +414,52 @@ struct QuantDates: View {
     }
 }
 
+/// The parts of the plan from first to last: where he is, what this part and the next are for, and when the others begin.
+/// A click opens the weeks of a part.
+struct QuantRoad: View {
+    @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
+
+    var body: some View {
+        let road = store.d.quantRoad
+        if !road.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                SectionHeader(title: "The plan")
+                if let goal = store.d.quant?.goal { QuantText(text: goal, muted: true).padding(.bottom, t.sp10) }
+                ForEach(road) { QuantLegLine(leg: $0) }
+            }
+        }
+    }
+}
+
+private struct QuantLegLine: View {
+    @Environment(Store.self) private var store
+    @Environment(\.theme) private var t
+    @State private var hovering = false
+    let leg: Derived.QuantLeg
+
+    var body: some View {
+        let now = leg.place == .now, cal = store.d.cal, day = now ? leg.end.map { "to \(cal.shortDay($0))" } : cal.shortDay(leg.start)
+        Button { store.guide = .weeks(leg.week) } label: {
+            VStack(alignment: .leading, spacing: t.sp2) {
+                HStack(alignment: .firstTextBaseline, spacing: t.sp8) {
+                    if now { Circle().fill(t.focus).frame(width: t.dot, height: t.dot) }
+                    Text(verbatim: leg.phase.name).style(\.rowTitle, leg.place == .past ? \.inkMuted : \.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: t.sp8)
+                    if let day { Text(verbatim: day).style(\.small, \.inkMuted).fixedSize() }
+                }
+                if now || leg.place == .next, let line = leg.phase.line { Text(verbatim: line).style(\.small, \.inkMuted).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
+            }
+            .padding(.vertical, t.sp8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(RowPlate(hovering: hovering))
+        .onHover { hovering = $0 }
+        .accessibilityValue(Text(verbatim: now ? "Now" : ""))
+    }
+}
+
 /// How far every subject is, and what was left behind in earlier weeks: closed, and never in red.
 struct QuantProgress: View {
     @Environment(Store.self) private var store
@@ -432,6 +499,8 @@ struct QuantFold<Content: View>: View {
     let id: String
     let title: String
     var under: String?
+    /// Said while the pointer rests on the line.
+    var hint = ""
     var count: Int?
     var note: String?
     /// How it stands until he clicks it.
@@ -460,6 +529,7 @@ struct QuantFold<Content: View>: View {
             .buttonStyle(.plain)
             .background(RowPlate(hovering: hovering))
             .onHover { hovering = $0 }
+            .help(hint)
             .accessibilityValue(Text(verbatim: open ? "Open" : "Closed"))
             if open { content }
         }

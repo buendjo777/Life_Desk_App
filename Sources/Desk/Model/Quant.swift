@@ -208,6 +208,8 @@ struct QuantPlan: Equatable {
     }
 
     var title: String?
+    /// What all of it is for, in a line.
+    var goal: String?
     /// The hours each size stands for, as the plan has them.
     var hours: [QuantSize: Int] = [.low: 15, .core: 28, .full: 42]
     var daily: [Daily] = []
@@ -336,6 +338,7 @@ extension Parse {
         guard root.value is [String: Any] else { return .failure(.init(why: "It does not hold a plan.")) }
         var plan = QuantPlan()
         plan.title = root["title"].text
+        plan.goal = root["goal"].text
 
         /// Keeps what can be shown and counts the rest.
         func kept<Entry>(_ list: [Loose], _ make: (Loose, Int) -> Entry?) -> [Entry] {

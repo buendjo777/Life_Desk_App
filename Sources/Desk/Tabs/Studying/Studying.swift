@@ -1,47 +1,48 @@
 import SwiftUI
 
-/// Shows its content only until the exam starts. After that the exam is one "Expecting results" card, or a note beside the quant plan.
-struct WhileStudying<Content: View>: View {
-    @Environment(Store.self) private var store
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        if !store.d.examDone { content }
-    }
-}
-
-/// The exam is over: the whole study plan folded into one card until the next exam is set. Beside the quant plan, into a line.
+/// The exam is over. Under the quant plan it is one line at the foot of the page, and a click opens the study plan as it was.
+/// Without a quant plan it is all there is: one card, until the next exam is set.
 struct FinishedExam: View {
+    /// What the line is remembered by, open or closed, and where the page goes when it opens.
+    static let fold = "exam"
+
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
 
     var body: some View {
         let d = store.d
-        if d.examDone, let study = d.study, d.quant != nil {
-            VStack(alignment: .leading, spacing: 0) {
-                SectionHeader(title: study.exam.isEmpty ? d.data.settings.exam?.title ?? "Exam" : study.exam,
-                              subtitle: d.examDate.map { "Exam on \(d.cal.format($0, "EEE d MMM"))" })
-                Text(verbatim: "Expecting results" + (study.expected.map { ", about \($0)" } ?? "")).style(\.small, \.inkMuted).block()
+        if d.examDone, let study = d.study {
+            let name = study.exam.isEmpty ? d.data.settings.exam?.title ?? "Exam" : study.exam
+            if d.quant != nil {
+                let facts = [d.examDate.map { "Exam on \(d.cal.format($0, "EEE d MMM"))" }, "expecting results" + (study.expected.map { ", about \($0)" } ?? "")]
+                QuantFold(id: Self.fold, title: name, under: facts.compactMap { $0 }.joined(separator: ", "),
+                          hint: "For the next exam, point exam.file in desk/settings.json at a new study file.") {
+                    SectionFlow(sections: TabLayout.exam(store.prefs.layouts[Tab.studying.rawValue])).padding(.top, t.sp20)
+                }
+                .id(Self.fold)
+            } else {
+                card(name, study, d)
             }
-            .help("For the next exam, point exam.file in desk/settings.json at a new study file.")
-        } else if d.examDone, let study = d.study {
-            SurfaceCard {
-                HStack(alignment: .center, spacing: t.sp24) {
-                    VStack(alignment: .leading, spacing: t.sp8) {
-                        Text(verbatim: "Expecting results").style(\.label, \.inkMuted)
-                        Text(verbatim: study.exam.isEmpty ? d.data.settings.exam?.title ?? "Exam" : study.exam).style(\.section, \.ink)
-                        if let date = d.examDate {
-                            Text(verbatim: "Exam on \(d.cal.format(date, "EEE d MMM"))").style(\.small, \.inkMuted)
-                        }
-                        Text(verbatim: "For the next thing to study, point exam.file in desk/settings.json at a new study file.")
-                            .style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func card(_ name: String, _ study: StudyFile, _ d: Derived) -> some View {
+        SurfaceCard {
+            HStack(alignment: .center, spacing: t.sp24) {
+                VStack(alignment: .leading, spacing: t.sp8) {
+                    Text(verbatim: "Expecting results").style(\.label, \.inkMuted)
+                    Text(verbatim: name).style(\.section, \.ink)
+                    if let date = d.examDate {
+                        Text(verbatim: "Exam on \(d.cal.format(date, "EEE d MMM"))").style(\.small, \.inkMuted)
                     }
-                    Spacer(minLength: 0)
-                    HStack(alignment: .top, spacing: t.sp20) {
-                        if let expected = study.expected { Figure(expected, caption: "Expected") }
-                        Figure(d.studyProgress.percent, caption: "Covered")
-                        Figure(d.papersProgress.text, caption: "Papers")
-                    }
+                    Text(verbatim: "For the next thing to study, point exam.file in desk/settings.json at a new study file.")
+                        .style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                HStack(alignment: .top, spacing: t.sp20) {
+                    if let expected = study.expected { Figure(expected, caption: "Expected") }
+                    Figure(d.studyProgress.percent, caption: "Covered")
+                    Figure(d.papersProgress.text, caption: "Papers")
                 }
             }
         }

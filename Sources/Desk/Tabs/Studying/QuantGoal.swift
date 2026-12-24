@@ -31,12 +31,10 @@ struct QuantGoal: View {
     /// "Probability, 5 h 30, due 10 Jan, in 17 days", and the way to put this goal first.
     private func facts(_ d: Derived, _ done: Bool, _ isNow: Bool) -> some View {
         let left = item.deadline.map { d.cal.days(from: d.today, to: $0) }
-        let due = item.deadline.map { "\((left ?? 0) < 0 && !done ? "was due" : "due") \(d.cal.shortDay($0))" }
-        let away = done ? nil : left.flatMap { $0 < 0 ? nil : $0 == 0 ? "today" : "in \(Derived.plural($0, "day"))" }
         return HStack(spacing: t.sp12) {
             HStack(spacing: t.sp6) {
                 if !done, let left, (0...7).contains(left) { Circle().fill(t.caution).frame(width: t.sp6, height: t.sp6) }
-                Text(verbatim: [item.word, d.hours(item).map(Derived.hoursWords), due, away].compactMap { $0 }.joined(separator: ", ")).style(\.small, \.inkMuted)
+                Text(verbatim: [item.word, d.timing(item)].compactMap { $0 }.joined(separator: ", ")).style(\.small, \.inkMuted)
             }
             if !done, !isNow {
                 Button("Do this one now") { store.workOn(item) }.buttonStyle(.deskSecondary).fixedSize().help("It then stands first on Studying")

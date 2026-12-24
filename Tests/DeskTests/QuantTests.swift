@@ -278,10 +278,72 @@ final class QuantTests: XCTestCase {
         XCTAssertEqual(try week(.full), ["w02-a 4.0", "w02-b 3.0", "w02-c 1.5", "w02-d 4.0", "w02-e 2.0", "w02-f 1.5"], "42: everything, the extra last")
         XCTAssertEqual(try week(.core), ["w02-a 4.0", "w02-b 3.0", "w02-c 1.5", "w02-d 4.0", "w02-e 2.0"], "28: no extra")
         XCTAssertEqual(try week(.low), ["w02-a 3.0", "w02-b 2.0", "w02-d 3.0", "w02-e 2.0"], "15: only what has hours for a short week, with those hours")
-        XCTAssertEqual(derived(.full).quantSummary().map(\.text).joined(), "Quant this week: 2 of 6 done, 10 h 30 to go.")
-        XCTAssertEqual(derived(.core).quantSummary().map(\.text).joined(), "Quant this week: 2 of 5 done, 9 h to go.")
-        XCTAssertEqual(derived(.low).quantSummary(alone: true).map(\.text).joined(), "This week: 1 of 4 done, 7 h to go.")
+        XCTAssertEqual(derived(.full).quantSummary().map(\.text).joined(), "Quant this week: Expectation, and the first form. 2 of 6 done, 10 h 30 to go.")
+        XCTAssertEqual(derived(.core).quantSummary().map(\.text).joined(), "Quant this week: Expectation, and the first form. 2 of 5 done, 9 h to go.")
+        XCTAssertEqual(derived(.low).quantSummary(alone: true).map(\.text).joined(), "This week: Expectation, and the first form. 1 of 4 done, 7 h to go.")
         XCTAssertEqual(derived(note: try ticked(note, ["w02-b", "w02-d", "w02-e"])).quantSummary().map(\.text).joined(), "Quant: this week is done.")
+    }
+
+    /// The sentence under the title says what the week is about. A theme may end its own sentence, or be missing.
+    func testTheSentenceOfTheWeek() throws {
+        func said(_ theme: String) throws -> String {
+            var data = data
+            data.quant = try plan("""
+            {"weeks": [{"start": "2026-11-09", "end": "2026-11-15", \(theme) "items": [{"id": "a", "title": "One", "hours": 2}, {"id": "b", "title": "Two"}]}]}
+            """)
+            return Derived(data: data, now: Parse.day("2026-11-11", cal)!).quantSummary().map(\.text).joined()
+        }
+        XCTAssertEqual(try said("\"theme\": \"Trees\","), "Quant this week: Trees. 0 of 2 done, 2 h to go.")
+        XCTAssertEqual(try said("\"theme\": \"Does it hold?\","), "Quant this week: Does it hold? 0 of 2 done, 2 h to go.")
+        XCTAssertEqual(try said("\"theme\": \"Trees. Then rest.\","), "Quant this week: Trees. Then rest. 0 of 2 done, 2 h to go.")
+        XCTAssertEqual(try said(""), "Quant this week: 0 of 2 done, 2 h to go.")
+    }
+
+    /// What stands under the next step: what the goal is about, how long it takes and until when.
+    func testTheContextOfAGoal() throws {
+        let d = derived(on: afterTheExam), form = try XCTUnwrap(d.quantItem("w05-d")), chart = try XCTUnwrap(d.quantItem("w04-d")), theory = try XCTUnwrap(d.quantItem("w05-a"))
+        XCTAssertEqual(d.about(form), form.about)
+        XCTAssertNil(chart.about)
+        XCTAssertEqual(d.about(chart), d.quant?.projects.first?.pitch, "a project's goal is about its project")
+        XCTAssertNil(d.about(theory))
+        // A goal that no step names says itself which project it belongs to.
+        var data = data
+        data.quant = try plan("""
+        {"weeks": [{"start": "2026-11-09", "items": [{"id": "a", "title": "Project 2, step 1: read", "kind": "project"}, {"id": "b", "title": "Project 9: none", "kind": "project"},
+                                                     {"id": "c", "title": "Read about Project 2", "kind": "study"}, {"id": "e", "title": "Tidy up", "kind": "project"}]}],
+         "projects": [{"id": "p", "name": "One", "pitch": "The first."}, {"id": "q", "name": "Two", "pitch": "The second."}]}
+        """)
+        let other = Derived(data: data, now: Parse.day("2026-11-11", cal)!)
+        XCTAssertEqual(try ["a", "b", "c", "e"].map { other.about(try XCTUnwrap(other.quantItem($0))) }, ["The second.", nil, nil, nil])
+        XCTAssertNil(other.timing(try XCTUnwrap(other.quantItem("a"))))
+        func timing(_ day: String, _ note: String? = nil) -> String? { derived(on: day, note: note).timing(form) }
+        XCTAssertEqual(timing("2026-12-01"), "2 h 30, due 4 Dec, in 3 days")
+        XCTAssertEqual(timing("2026-12-03"), "2 h 30, due 4 Dec, in 1 day")
+        XCTAssertEqual(timing("2026-12-04"), "2 h 30, due 4 Dec, today")
+        XCTAssertEqual(timing("2026-12-05"), "2 h 30, was due 4 Dec")
+        XCTAssertEqual(timing("2026-12-01", try ticked(note, ["w05-d"])), "2 h 30, due 4 Dec")
+        XCTAssertEqual(d.timing(theory), "4 h")
+    }
+
+    /// The parts of the plan: behind him, now, next and later. A click opens the week he is in, or the first of another part.
+    func testTheParts() throws {
+        func road(_ day: String) -> [Derived.QuantLeg] { derived(on: day).quantRoad }
+        func places(_ day: String) -> [Derived.QuantLeg.Place] { road(day).map(\.place) }
+        XCTAssertEqual(road("2026-12-16").map(\.phase.name), ["The base", "Speed", "Ready", "Interviews, then a decision"])
+        XCTAssertEqual(road("2026-12-16").map { cal.isoDay($0.start) }, ["2026-10-26", "2026-11-30", "2026-12-28", "2027-02-01"], "the last begins when the weeks are over")
+        XCTAssertEqual(road("2026-12-16").map { $0.end.map(cal.isoDay) }, ["2026-11-29", "2026-12-27", "2027-01-31", nil])
+        XCTAssertEqual(road("2026-12-16").map(\.week), [0, 7, 9, 14])
+        XCTAssertEqual(places("2026-10-01"), [.next, .later, .later, .later])
+        XCTAssertEqual(places("2026-11-29"), [.now, .next, .later, .later], "its last day")
+        XCTAssertEqual(places("2026-11-30"), [.past, .now, .next, .later])
+        XCTAssertEqual(places("2027-01-31"), [.past, .past, .now, .next])
+        XCTAssertEqual(places("2027-02-10"), [.past, .past, .past, .now])
+        XCTAssertEqual(road("2027-02-10").last?.week, 14)
+        XCTAssertEqual(data.quant?.goal, "One summer internship, decided by the end of March")
+        // A plan without parts has no such block.
+        data.quant?.phases = []
+        XCTAssertEqual(road("2026-12-16").count, 0)
+        XCTAssertFalse(derived().shows("quant.road"))
     }
 
     /// The choice is an app preference, and turning to another size keeps it.
@@ -526,7 +588,7 @@ final class QuantTests: XCTestCase {
 
     // MARK: The page
 
-    /// An exam that is ahead has the page and its gauge. When it is over the plan leads, and the exam is a note at the end.
+    /// An exam that is ahead has the page and its gauge. When it is over the plan leads, and the exam is a line at the foot of the page.
     func testAnExamLeadsUntilItIsOver() throws {
         let before = derived(), after = derived(on: afterTheExam)
         XCTAssertTrue(before.examLeads)
@@ -534,12 +596,16 @@ final class QuantTests: XCTestCase {
         XCTAssertEqual(before.studyingSummary.map(\.text).joined(), "This week: 2 of 7 done. Exam mode starts Mon 16 Nov.")
         XCTAssertFalse(after.examLeads)
         XCTAssertEqual(after.reading(for: .studying)?.face.title, "to Test 1")
-        XCTAssertTrue(after.studyingSummary.map(\.text).joined().hasPrefix("Quant this week: 0 of 5 done, "))
+        XCTAssertTrue(after.studyingSummary.map(\.text).joined().hasPrefix("Quant this week: Limits and big numbers. 0 of 5 done, "))
         func ids(_ slot: DeskSection.Slot, _ d: Derived) -> [String] { TabLayout.shown(.studying, prefs: nil, d).filter { $0.slot == slot }.map(\.id) }
         XCTAssertEqual(ids(.lead, after), ["quant.week"])
-        XCTAssertEqual(ids(.side, after), ["quant.dates"])
-        XCTAssertEqual(ids(.main, after), [], "the rest of the plan is in the pop-up")
-        XCTAssertEqual(ids(.rail, after), ["study.done"])
+        XCTAssertEqual(ids(.side, after), ["quant.dates", "quant.road"])
+        XCTAssertEqual(ids(.main, after), ["study.done"], "the rest of the plan is in the pop-up")
+        XCTAssertEqual(ids(.rail, after), [])
+        func under(_ d: Derived, _ prefs: TabPrefs? = nil) -> [String] { TabLayout.shown(.studying, prefs: prefs, d).filter { TabLayout.isUnder($0, on: .studying, d) }.map(\.id) }
+        XCTAssertEqual(under(after), ["study.done"], "a part of its own, under all the rest")
+        XCTAssertEqual(under(before), ["quant.week", "quant.dates", "quant.road"])
+        XCTAssertEqual(under(after, TabPrefs(places: ["study.done": DeskSection.Slot.rail.key])), [], "where he put it, it stays")
         XCTAssertEqual(ids(.lead, before), ["study.parts", "quant.week"])
         XCTAssertFalse(ids(.rail, before).contains("study.done"), "an exam that is ahead leaves no empty column")
         // The cockpit names the dial by what it shows.
@@ -547,6 +613,18 @@ final class QuantTests: XCTestCase {
         XCTAssertEqual(TabLayout.gauges(after).first { $0.tab == .studying }?.title, "The quant weeks")
         // The cockpit's first dial stays with what has a deadline there.
         XCTAssertEqual(after.usualDials.first, .uni)
+    }
+
+    /// Opened, the exam is the study plan as it was: without the gauge and today's target, and without what he hid.
+    func testTheExamOpensAsItWas() {
+        XCTAssertEqual(TabLayout.exam(nil).map(\.id), ["study.parts", "study.plan", "study.lists", "study.review", "study.theory", "study.problems", "study.papers"])
+        XCTAssertEqual(TabLayout.exam(TabPrefs(hidden: ["study.review", "study.plan"])).map(\.id), ["study.parts", "study.lists", "study.theory", "study.problems", "study.papers"])
+        XCTAssertEqual(TabLayout.exam(TabPrefs(order: ["study.papers", "study.lists"])).map(\.id).suffix(5).prefix(2), ["study.papers", "study.lists"])
+        // A paper he ticked without a date was done by the exam, not today.
+        data.study?.papers[5].done = true
+        XCTAssertEqual(derived(on: "2026-11-27").planChart?.done.last, 4)
+        XCTAssertEqual(derived(on: afterTheExam).planChart?.done.last, 4)
+        XCTAssertEqual(derived(on: afterTheExam).planChart?.done.dropLast().last, 3)
     }
 
     /// Without a quant plan everything is as it was.
