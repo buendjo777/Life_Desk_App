@@ -25,6 +25,17 @@ struct RootView: View {
         }
         .selectionOpen(store.inspectorOpen)
         .environment(\.openRow, store.openRow)
+        // Under the pop-up the page is out of reach, for the keyboard and VoiceOver too.
+        .disabled(store.guide != nil)
+        .accessibilityHidden(store.guide != nil)
+        .overlay {
+            if let page = store.guide { QuantGuide(page: page).transition(.opacity) }
+        }
+        .deskAnimation(store.guide != nil)
+        .environment(\.openURL, OpenURLAction { url in
+            store.follow(url)
+            return .handled
+        })
         .overlay {
             if store.showSearch { SearchPanel().transition(.opacity) }
         }
@@ -85,6 +96,10 @@ struct RootView: View {
                 store.showSearch = false
                 return .handled
             }
+            if store.guide != nil {
+                store.guide = nil
+                return .handled
+            }
             if store.showCustomise {
                 store.showCustomise = false
                 return .handled
@@ -94,14 +109,14 @@ struct RootView: View {
             return .handled
         }
         // These two hear a key before the text field that has the keyboard does, so they leave it what is typed.
-        // Under the cockpit the chosen row is out of sight, so they leave it alone.
+        // Under the cockpit and the pop-up the chosen row is out of sight, so they leave it alone.
         .onKeyPress(.space) {
-            guard !typing, !store.showCockpit else { return .ignored }
+            guard !typing, !store.showCockpit, store.guide == nil else { return .ignored }
             store.tickSelection()
             return .handled
         }
         .onKeyPress(.return) {
-            guard !typing, !store.showCockpit, let item = store.selection else { return .ignored }
+            guard !typing, !store.showCockpit, store.guide == nil, let item = store.selection else { return .ignored }
             store.open(item)
             return .handled
         }
@@ -310,7 +325,7 @@ struct TabHost: View {
             slots.flatMap { slot in all.filter { $0.slot == slot && (under.isEmpty || !$0.id.hasPrefix(SectionID.quant)) } }
         }
         let gauge = store.prefs.gauge(on: store.tab), showsGauge = !sections(.gauge).isEmpty
-        let reading = showsGauge ? store.d.reading(for: gauge, day: store.selectedDay, week: store.quantShown) : nil
+        let reading = showsGauge ? store.d.reading(for: gauge, day: store.selectedDay) : nil
         let dial = reading != nil || showsGauge && gauge == .year
         let lead = sections(.lead), long = lead.contains(where: \.isLong)
         // Without a third column, what stood on the right of the gauge leads the rail, unless there is room under the gauge.

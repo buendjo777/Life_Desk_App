@@ -78,11 +78,11 @@ struct GaugeReading: Equatable {
 
 extension Derived {
     /// `nil` when the tab has nothing to measure: no data yet, or the Portfolio page.
-    /// `day`: the one chosen on Today. `week`: the one he turned to in the quant plan.
-    func reading(for tab: Tab, day: Date? = nil, week: Int? = nil) -> GaugeReading? {
+    /// `day`: the one chosen on Today.
+    func reading(for tab: Tab, day: Date? = nil) -> GaugeReading? {
         switch tab {
         case .today: dayReading(day ?? today)
-        case .studying: examLeads ? studyReading : quantReading(shown: week)
+        case .studying: examLeads ? studyReading : quantReading
         case .projects: seasonReading(tab, work: Self.progress(projects(.active).flatMap(\.items)), word: "steps done", empty: "No dates ahead")
         case .internships: seasonReading(tab, empty: "No open deadlines")
         case .uni: seasonReading(tab, work: Progress(done: uniCards.filter(\.isSubmitted).count, total: uniCards.count), word: "submitted", empty: "No deadlines ahead")

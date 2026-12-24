@@ -196,3 +196,16 @@ It also noted that Internship apps shows four count cards (Open, Applied, Interv
 - **Checked:** 287 tests green (1 opt-in skipped), no warnings. `testChoosingAChapterScrollsAndScrollingChoosesAChapter` (About Jose, not touched here) gives a scroll 1.2 seconds: it fails at times when the Mac is busy, and passes alone. Pictures by eye in light and dark, wide and narrow, with the exam ahead and over.
 - **Pictures:** `design/screenshots/quant-dark.png` and `quant-light.png`. The others in that folder stay as they are (row 206).
 - **Not built:** writing a test score. The log is read-only in this version.
+
+## 24 Dec — A pop-up for the plan, and less on the page
+
+- **Asked:** a pop-up with the whole plan and the notes for the goals of now, a clearer order, links to the PDFs and videos, and Chrome for links.
+- **The page** shows what to do now, the rest of the week, the daily minutes and three dates. The rest moved into the pop-up (rows 259, 263). Two rounds of sketches and one of real pictures came before this shape. In the first sketch the filled button was "Done, next step", before he had opened anything; now it opens what the step needs. The pop-up did not say at which step he was; now that step has the hot colour.
+- **The pop-up** is `Tabs/Studying/QuantGuide.swift` (frame, list, weeks, notes) and `QuantGoal.swift` (a goal with its steps). Its pages are `Model/GuidePage.swift`. A note is cut at its headings by `Model/Parsing/Parse+Note.swift` and drawn by `MarkdownView`, which has tables now.
+- **The plan** got `about`, `steps` and typed links (row 260). A link is a video, PDF, problem, page or a tab of Desk; one that is not `http` or `https` is left out.
+- **Links:** `Links.open` is the only way out, and prefers Chrome (row 265). Tests put `Store.hand` in its place, so no browser opens.
+- **Found on the way:** a tap on the page behind a panel went unheard (row 266). A table row of blanks and dashes was taken for the line under the header. A test store with saved preferences opened the vault on this Mac (row 267).
+- **Checked:** 305 tests green (1 opt-in skipped), no warnings. Every other tab draws as before, at 1440x900 and at 1100x600, in light and dark. The pop-up by eye on each of its pages, light and dark, wide and narrow.
+- **Snapshots:** `guide-*` draw the pop-up page by page. `SNAPSHOT_GUIDE=w05-b,Quant library#Coding` adds goals and notes, `SNAPSHOT_DENSITY` and `SNAPSHOT_DAY` do what they say.
+- **Pictures:** `design/screenshots/quant-*.png` and, new, `quant-goal-*.png`.
+- **Not checked:** clicks in the installed app. The click tests press the same buttons in a window of their own.

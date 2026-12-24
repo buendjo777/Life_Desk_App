@@ -243,6 +243,8 @@ public struct Theme {
     public var display: TextStyle { by(.init(size: 40, weight: .semibold, tracking: -1.1), .init(size: 42, weight: .semibold, tracking: -1, width: .expanded)) }
     public var title: TextStyle { by(.init(size: 28, weight: .semibold, tracking: -0.7), display) }
     public var section: TextStyle { by(.init(size: 20, weight: .semibold, tracking: -0.2), .init(size: 16, weight: .semibold, tracking: -0.1)) }
+    /// One line that leads a block or a pop-up: larger than a section's title, without the display's wide letters.
+    public var headline: TextStyle { .init(size: 21, weight: .semibold, tracking: -0.3) }
     public var brand: TextStyle { by(.init(size: 24, weight: .semibold, tracking: -0.6), .init(size: 24, weight: .semibold, tracking: -0.6, width: .expanded)) }
     public var cardTitle: TextStyle { by(.init(size: 17, weight: .semibold), .init(size: 14, weight: .semibold)) }
     public var figure: TextStyle { by(.init(size: 26, weight: .bold, tracking: -0.4, monoDigits: true), .init(size: 27, weight: .semibold, tracking: -0.8, width: .expanded)) }
@@ -364,6 +366,11 @@ public struct Theme {
     public let narrowPage: CGFloat = 1240
     public let inspectorWidth: CGFloat = 400
     public let searchPanel: CGFloat = 640
+    /// The pop-up with the quant plan: its list, the widest line of text on its pages, and the largest it gets.
+    public let guideList: CGFloat = 232
+    public let guideText: CGFloat = 680
+    public let guideMax = CGSize(width: 1020, height: 780)
+    public let stepBadge: CGFloat = 20
     /// The gauge takes this share of the window's height, within these sizes; its type is set for `gauge`.
     public let gaugeShare: CGFloat = 0.385
     public let gaugeMin: CGFloat = 256

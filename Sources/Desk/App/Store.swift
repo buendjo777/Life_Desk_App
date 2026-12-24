@@ -80,10 +80,12 @@ final class Store {
     /// The highlighted item. The inspector shows it while `inspectorOpen`.
     var selection: DeskItem?
     var inspectorOpen = false
-    /// The week of the quant plan he turned to. `nil`: the one today is in.
-    private(set) var quantShown: Int?
-    /// The rows he left open in a week of the quant plan, at one size.
-    private var quantOpen: (week: Int, size: QuantSize, rows: Set<String>)?
+    /// The page of the quant plan's pop-up, while it is open.
+    var guide: GuidePage? { didSet { if guide != nil { (showSearch, showCustomise, showCockpit, inspectorOpen) = (false, false, false, false) } } }
+    /// Demo's own ticks and opened links in the goals of the quant plan.
+    private var demoQuantMarks = QuantMarks()
+    /// Hands a link to the Mac. Tests put their own here, so that no browser opens.
+    @ObservationIgnored var hand: (URL) -> Void = { Links.open($0) }
     /// The row that was clicked, when two stand for the same thing.
     @ObservationIgnored let openRow = OpenRow()
     var banner: String? { didSet { bannerKind = .edit } }
@@ -114,7 +116,7 @@ final class Store {
     /// The needle has made its opening sweep.
     @ObservationIgnored var ignited = false
     /// ⌘D: the window as three dials. It covers everything, so whatever is opened on the page leaves it.
-    var showCockpit = false { didSet { if showCockpit { (showSearch, showCustomise, inspectorOpen) = (false, false, false) } } }
+    var showCockpit = false { didSet { if showCockpit { (showSearch, showCustomise, inspectorOpen, guide) = (false, false, false, nil) } } }
     /// Its dials, left to right.
     var dials: [Tab] { prefs.cockpit ?? d.usualDials }
     func setDial(_ index: Int, _ tab: Tab) {
@@ -125,7 +127,7 @@ final class Store {
     /// The year's dial: the year on it, and the day under the pointer. `nil` is this year and today.
     var yearShown: Int?
     var yearDay: Date?
-    var showCustomise = false { didSet { if showCustomise { (inspectorOpen, showCockpit) = (false, false) } } }
+    var showCustomise = false { didSet { if showCustomise { (inspectorOpen, showCockpit, guide) = (false, false, nil) } } }
     /// First launch on a Mac with no vault: the Welcome screen.
     var showWelcome = false
     /// Which of Welcome's three steps is on screen.
@@ -232,8 +234,7 @@ final class Store {
         selection = nil
         inspectorOpen = false
         selectedDay = nil
-        quantShown = nil
-        quantOpen = nil
+        guide = nil
         targetFilter = nil
         query = ""
         messageText = [:]
@@ -406,13 +407,10 @@ final class Store {
     }
 
     func open(_ item: DeskItem) {
-        if case .quantItem(let id) = item { return turnQuantRow(id) }
-        if case .quantWeek(let week) = item {
-            // The week is a block of a page, not something with details: go where it stands.
-            if !TabLayout.shown(tab, prefs: prefs.layouts[tab.rawValue], d).contains(where: { $0.id == SectionID.quantWeek }) { show(.studying) }
-            showCockpit = false
-            return turnQuant(to: week)
-        }
+        // The quant plan has a pop-up of its own, over whatever tab he is on.
+        if case .quantItem(let id) = item { return guide = .goal(id) }
+        if case .quantWeek(let week) = item { return guide = .weeks(week) }
+        guide = nil
         selection = item
         // A clicked row says so itself, right after this.
         openRow.id = nil
@@ -488,6 +486,7 @@ final class Store {
         self.tab = tab
         inspectorOpen = false
         showCockpit = false
+        guide = nil
         pointed = nil
     }
 
@@ -505,8 +504,6 @@ final class Store {
             if let task = data.tasks.first(where: { $0.line == line }) { toggle(task) }
         case .check(let path, let line):
             toggleCheck(path: path, line: line)
-        case .quantItem(let id):
-            if let item = d.quant?.items.first(where: { $0.id == id }) { setQuant(item, done: !d.isDone(item)) }
         default:
             break
         }
@@ -738,45 +735,66 @@ final class Store {
     /// The state is named, not flipped, so an edit that waited behind a sync cannot undo a tick made meanwhile.
     @discardableResult
     func setQuant(_ item: QuantPlan.Item, done: Bool) -> Bool {
-        let taken = edit(VaultData.quantProgressFile) { text in
+        edit(VaultData.quantProgressFile) { text in
             switch Parse.settingTick(in: text, code: item.id, done: done) {
             case .success(let changed): return changed
             case .failure(let problem): throw Refused(message: problem.message)
             }
         }
-        // The next one opens by itself, unless he opened others.
-        if taken, quantOpen?.rows == [item.id] { quantOpen = nil }
-        return taken
     }
 
     func setQuantSize(_ size: QuantSize) {
-        letGoOfQuantRow()
         prefs.quantSize = size
         d = derive(data, now: d.now)
     }
 
-    /// The quant week on the page: the one he turned to, or the one today is in.
-    var quantWeek: Int { min(quantShown ?? d.quantNow, d.quantLast) }
-
-    /// This week is `nil` and not a number, so that the page goes on by itself on Monday.
-    func turnQuant(to week: Int) {
-        letGoOfQuantRow()
-        quantShown = week == d.quantNow ? nil : week
+    /// What he ticked and opened inside the goals. Demo keeps its own: its goals have the same ids as his.
+    private(set) var quantMarks: QuantMarks {
+        get { mode == .live ? prefs.quantMarks ?? QuantMarks() : demoQuantMarks }
+        set { if mode == .live { prefs.quantMarks = newValue } else { demoQuantMarks = newValue } }
     }
 
-    /// The rows that stand open: the ones he left open in this week, or else the one to do next.
-    var quantStanding: Set<String> {
-        if let quantOpen, quantOpen.week == quantWeek, quantOpen.size == d.quantSize { return quantOpen.rows }
-        return Set([d.quantWeek(quantWeek).flatMap(d.quantNext)?.id].compactMap { $0 })
+    /// The goal he is on: the one he last worked on, until it is done, or else what the week asks for first.
+    var quantGoal: QuantPlan.Item? {
+        if let id = quantMarks.goal, let item = d.quantItem(id), !d.isDone(item) { return item }
+        return d.quantWeek(d.quantNow).flatMap(d.quantNext)
     }
 
-    func turnQuantRow(_ id: String) {
-        quantOpen = (quantWeek, d.quantSize, quantStanding.symmetricDifference([id]))
+    func workOn(_ item: QuantPlan.Item) { quantMarks.goal = item.id }
+
+    /// Work on a goal of a week to come is a look ahead, and does not take the place of what is due now.
+    private func touched(_ item: QuantPlan.Item) {
+        if let week = d.quantWeek(of: item.id), week.id <= d.quantNow { workOn(item) }
     }
 
-    /// Space must not tick a row that is no longer on the page.
-    private func letGoOfQuantRow() {
-        if case .quantItem = selection { selection = nil }
+    func setQuantStep(_ step: Int, of item: QuantPlan.Item, done: Bool) {
+        quantMarks.set(step, of: item, done: done)
+        touched(item)
+    }
+
+    /// A link of a goal: the page, PDF or video it names, or a tab of Desk's own.
+    func openQuant(_ link: QuantPlan.Link, of item: QuantPlan.Item) {
+        quantMarks.open(link, of: item)
+        touched(item)
+        follow(link)
+    }
+
+    func follow(_ link: QuantPlan.Link) {
+        switch link.place {
+        case .web(let url): hand(url)
+        case .tab(let tab):
+            if visibleTabs.contains(tab) { show(tab) } else { show("\(prefs.title(tab)) is not one of your tabs now. Customise can bring it back.", .edit) }
+        }
+    }
+
+    /// A link inside one of his notes: another note opens in the pop-up, or in Obsidian when it is not one of the plan's, and a web
+    /// page in the browser. Nothing else is opened.
+    func follow(_ url: URL) {
+        if let note = Parse.noteTarget(url) {
+            if let page = d.guidePage(named: note) { guide = page } else if let url = Links.obsidian(vault: vaultName, file: note) { hand(url) }
+        } else if Links.web(url.absoluteString) != nil {
+            hand(url)
+        }
     }
 
     @discardableResult

@@ -35,11 +35,7 @@ struct QuantTests: View {
         let d = store.d
         if let tests = d.quant?.tests, !tests.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                SectionHeader(title: "Tests", subtitle: d.data.quantScores.isEmpty ? "No scores yet" : nil) {
-                    if let log = Links.obsidian(vault: store.vaultName, file: VaultData.quantLogFile) {
-                        Button("Open the test log") { Links.open(log) }.buttonStyle(.deskSecondary)
-                    }
-                }
+                QuantHeader(title: "Tests", subtitle: d.data.quantScores.isEmpty ? "No scores yet" : nil, page: .tests)
                 ForEach(tests) { row($0, d.data.quantScores[$0.id]) }
             }
         }
@@ -58,7 +54,7 @@ struct QuantTests: View {
                     .fixedSize()
                     .help(score.date.map { "On \(store.d.cal.weekdayDay($0))" } ?? "")
                 }
-                if let link = test.link { LinkButton(title: link.label, url: link.url) }
+                if let link = test.link { QuantLinkButton(link: link) { store.follow(link) } }
             }
             .frame(minHeight: t.sp32)
             if let how = test.how { QuantText(text: how, muted: true) }
@@ -84,6 +80,7 @@ struct QuantTests: View {
 struct QuantProjects: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
+    @Environment(\.isGuide) private var isGuide
 
     var body: some View {
         let d = store.d
@@ -91,7 +88,7 @@ struct QuantProjects: View {
             // The one he is on stands open.
             let current = projects.first { d.progress($0).done < $0.steps.count }?.id
             VStack(alignment: .leading, spacing: 0) {
-                SectionHeader(title: "Quant projects")
+                QuantHeader(title: isGuide ? "Projects" : "Quant projects", page: .projects)
                 ForEach(projects) { project in
                     QuantFold(id: "project \(project.id)", title: project.name, under: project.dates, note: "\(d.progress(project).done) of \(Derived.plural(project.steps.count, "step"))", standing: project.id == current) {
                         about(project, d)
@@ -135,6 +132,7 @@ struct QuantProjects: View {
 struct QuantFirms: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
+    @Environment(\.isGuide) private var isGuide
     @State private var chosen = Derived.FirmFilter()
 
     var body: some View {
@@ -142,7 +140,7 @@ struct QuantFirms: View {
         if let all = d.quant?.firms, !all.isEmpty {
             let filter = d.valid(chosen), shown = d.quantFirms(filter), waves = Set(all.map(\.wave)).sorted { ($0 ?? .max) < ($1 ?? .max) }
             VStack(alignment: .leading, spacing: 0) {
-                SectionHeader(title: "Firms", subtitle: shown.count == all.count ? String(all.count) : "\(shown.count) of \(all.count)") { menus(all, filter) }
+                QuantHeader(title: "Firms", subtitle: shown.count == all.count ? (isGuide ? Derived.plural(all.count, "firm") : String(all.count)) : "\(shown.count) of \(all.count)", page: .firms) { menus(all, filter) }
                 ForEach(waves, id: \.self) { wave in
                     let firms = shown.filter { $0.wave == wave }
                     QuantFold(id: "wave \(wave ?? 0)", title: wave.map { "Wave \($0)" } ?? "No wave yet", count: firms.count, standing: wave == waves.first) {
@@ -210,7 +208,7 @@ private struct QuantFirm: View {
             }
             .frame(width: 128, alignment: .leading)
             Text(verbatim: firm.fit.map { "Fit \($0)" } ?? "").style(\.small, \.inkMuted).frame(width: 34, alignment: .leading)
-            LinkButton(title: "Open", url: firm.link).accessibilityLabel(Text(verbatim: "Open \(firm.name)")).frame(width: 58, alignment: .trailing)
+            LinkButton(title: "Open", url: firm.link).accessibilityLabel(Text(verbatim: "Open \(firm.name)")).fixedSize().frame(minWidth: 58, alignment: .trailing)
         }
     }
 }
@@ -232,7 +230,7 @@ struct QuantOffers: View {
     }
 }
 
-/// The notes of the plan's folder, each a button that opens it in Obsidian.
+/// The notes of the plan's folder, each a button that opens it in the pop-up.
 struct QuantNotes: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -241,9 +239,9 @@ struct QuantNotes: View {
         let notes = store.d.quantNotes
         if !notes.isEmpty {
             VStack(alignment: .leading, spacing: t.sp12) {
-                SectionHeader(title: "Notes", subtitle: "open in Obsidian")
+                SectionHeader(title: "Notes")
                 WrappingRow(spacing: t.sp6) {
-                    ForEach(notes, id: \.path) { LinkButton(title: $0.title, url: Links.obsidian(vault: store.vaultName, file: $0.path)) }
+                    ForEach(notes, id: \.path) { note in Button(note.title) { store.guide = .note(note.path) }.buttonStyle(.deskSecondary) }
                 }
             }
         }

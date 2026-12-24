@@ -23,21 +23,25 @@ struct DeskSection: Identifiable {
     var isLong = false
     /// It stands in another place than the one it was made for.
     private(set) var isMoved = false
+    /// Off until he asks for it in Customise: what it shows stands somewhere else already.
+    private(set) var isSpare = false
     let view: AnyView
 
-    init<V: View>(_ id: String, _ title: String, slot: Slot = .main, width: CGFloat = TabLayout.rowWidth, isLong: Bool = false, @ViewBuilder view: () -> V) {
+    init<V: View>(_ id: String, _ title: String, slot: Slot = .main, width: CGFloat = TabLayout.rowWidth, isLong: Bool = false, isSpare: Bool = false, @ViewBuilder view: () -> V) {
         self.id = id
         self.isLong = isLong
+        self.isSpare = isSpare
         self.title = title
         self.slot = slot
         self.width = width
         self.view = AnyView(view())
     }
 
-    /// The same block in another place. One that was not made for the full width takes half of it.
+    /// The same block in the place he gave it, which need not be another one. One that was not made for the full width takes half of it.
     func moved(to slot: Slot) -> DeskSection {
-        guard slot != self.slot else { return self }
         var copy = self
+        copy.isSpare = false
+        guard slot != self.slot else { return copy }
         if slot == .main { copy.width = TabLayout.rowWidth / 2 }
         copy.slot = slot
         copy.isMoved = true
@@ -103,13 +107,14 @@ enum TabLayout {
             DeskSection("study.papers", "Past papers", width: 394) { WhileStudying { PaperList() } },
             DeskSection(SectionID.quantWeek, "Quant: the week", slot: .lead, isLong: true) { QuantWeek() },
             DeskSection("quant.dates", "Quant: next dates", slot: .side) { QuantDates() },
-            DeskSection("quant.progress", "Quant: progress") { QuantProgress() },
-            DeskSection("quant.projects", "Quant: projects") { QuantProjects() },
-            DeskSection("quant.firms", "Quant: firms") { QuantFirms() },
-            DeskSection("quant.know", "Quant: what to know", slot: .rail) { QuantKnow() },
-            DeskSection("quant.tests", "Quant: tests", slot: .rail) { QuantTests() },
-            DeskSection("quant.offers", "Quant: offers", slot: .rail) { QuantOffers() },
-            DeskSection("quant.notes", "Quant: notes", slot: .rail) { QuantNotes() },
+            // The pop-up holds these. Who wants one on the page as well switches it on in Customise.
+            DeskSection("quant.progress", "Quant: progress", isSpare: true) { QuantProgress() },
+            DeskSection("quant.projects", "Quant: projects", isSpare: true) { QuantProjects() },
+            DeskSection("quant.firms", "Quant: firms", isSpare: true) { QuantFirms() },
+            DeskSection("quant.know", "Quant: what to know", slot: .rail, isSpare: true) { QuantKnow() },
+            DeskSection("quant.tests", "Quant: tests", slot: .rail, isSpare: true) { QuantTests() },
+            DeskSection("quant.offers", "Quant: offers", slot: .rail, isSpare: true) { QuantOffers() },
+            DeskSection("quant.notes", "Quant: notes", slot: .rail, isSpare: true) { QuantNotes() },
             DeskSection(SectionID.finishedExam, "Finished exam", slot: .rail) { FinishedExam() },
         ]
         case .projects: [
@@ -200,12 +205,15 @@ enum TabLayout {
 
     /// The tab's sections for one slot, in the saved order, without the hidden ones.
     @MainActor static func arranged(_ tab: Tab, _ slot: DeskSection.Slot, prefs: TabPrefs?) -> [DeskSection] {
-        ordered(tab, prefs: prefs).filter { $0.slot == slot && prefs?.hidden.contains($0.id) != true }
+        ordered(tab, prefs: prefs).filter { $0.slot == slot && !isOff($0, prefs) }
     }
+
+    /// He hid it, or it is a spare one he never asked for.
+    static func isOff(_ section: DeskSection, _ prefs: TabPrefs?) -> Bool { section.isSpare || prefs?.hidden.contains(section.id) == true }
 
     /// The blocks a tab shows now, in the saved order: without the hidden ones and those with nothing to show.
     @MainActor static func shown(_ tab: Tab, prefs: TabPrefs?, _ d: Derived) -> [DeskSection] {
-        ordered(tab, prefs: prefs).filter { prefs?.hidden.contains($0.id) != true && d.shows($0.id) }.map { block in
+        ordered(tab, prefs: prefs).filter { !isOff($0, prefs) && d.shows($0.id) }.map { block in
             // Beside a quant plan an exam that is over is a note at the end of the page. Without one it is all there is, so it stands in the middle.
             block.id == SectionID.finishedExam && tab == .studying && d.quant == nil && prefs?.places?[block.id] == nil ? block.moved(to: .main) : block
         }

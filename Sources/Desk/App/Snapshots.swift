@@ -60,13 +60,28 @@ enum Snapshots {
                 store.show(.own1)
                 try render(RootView().environment(store), scheme: scheme, to: folder.appendingPathComponent("own-\(name).png"))
             }
-            // Studying when the exam is over and the quant plan leads it, with most of the weeks before ticked.
+            // Studying when the exam is over and the quant plan leads it, with most of the weeks before ticked. Then the pop-up, page by page.
             for scheme in [ColorScheme.light, .dark] {
-                let store = desk(on: "2026-12-01T08:12:00+01:00")
+                let name = scheme == .dark ? "dark" : "light", store = desk(on: "2026-12-01T08:12:00+01:00")
                 store.tab = .studying
-                let skipped = ["w01-b", "w02-d", "w04-d", "w05-b", "w05-c", "w05-d", "w05-e"]
-                for item in store.d.quant?.weeks.prefix(store.d.quantNow + 1).flatMap(\.items) ?? [] where item.kind != .extra && !skipped.contains(item.id) { store.setQuant(item, done: true) }
-                try render(RootView().environment(store), scheme: scheme, to: folder.appendingPathComponent("quant-\(scheme == .dark ? "dark" : "light").png"))
+                if otherVault == nil {
+                    let skipped = ["w01-b", "w02-d", "w04-d", "w05-b", "w05-c", "w05-d", "w05-e"]
+                    for item in store.d.quant?.weeks.prefix(store.d.quantNow + 1).flatMap(\.items) ?? [] where item.kind != .extra && !skipped.contains(item.id) { store.setQuant(item, done: true) }
+                    if let goal = store.quantGoal, goal.steps.count > 1 {
+                        store.setQuantStep(0, of: goal, done: true)
+                        store.hand = { _ in }
+                        goal.steps[1].links.first.map { store.openQuant($0, of: goal) }
+                    }
+                }
+                try render(RootView().environment(store), scheme: scheme, to: folder.appendingPathComponent("quant-\(name).png"))
+                // `SNAPSHOT_GUIDE=w02-a,Quant library#Coding` draws those goals and notes besides.
+                let more = ProcessInfo.processInfo.environment["SNAPSHOT_GUIDE"]?.split(separator: ",").map(String.init) ?? []
+                let pages = [store.quantGoal].compactMap { $0 }.map { (title: "goal", page: GuidePage.goal($0.id)) } + store.d.guidePages
+                    + more.map { (title: "x \($0)", page: store.d.quantItem($0) == nil ? store.d.guidePage(named: $0) ?? .progress : .goal($0)) }
+                for (title, page) in pages {
+                    store.guide = page == .weeks(nil) ? .weeks(store.d.quantNow) : page
+                    try render(RootView().environment(store), scheme: scheme, to: folder.appendingPathComponent("guide-\(title.lowercased().replacingOccurrences(of: " ", with: "-"))-\(name).png"))
+                }
             }
             // The Welcome screen a new person sees on first launch.
             for scheme in [ColorScheme.light, .dark] {
@@ -78,7 +93,7 @@ enum Snapshots {
                                to: folder.appendingPathComponent("welcome-\(step + 1)-\(scheme == .dark ? "dark" : "light").png"))
                 }
             }
-            print("Rendered \(Tab.allCases.filter { !$0.isOwn }.count * 2 + 16 + WelcomeView.steps * 2) snapshots to \(folder.path)")
+            print("Rendered \(drawn) snapshots to \(folder.path)")
         } catch {
             FileHandle.standardError.write(Data("Snapshot failed: \(error.localizedDescription)\n".utf8))
             exit(1)
@@ -86,14 +101,18 @@ enum Snapshots {
     }
 
     /// The demo desk. `SNAPSHOT_PALETTE=oxblood` draws it in another colourway, `SNAPSHOT_LOOK=glass` in the earlier look,
-    /// `SNAPSHOT_VAULT=<folder>` from other notes than the demo's.
+    /// `SNAPSHOT_DENSITY=comfortable` with more room, `SNAPSHOT_VAULT=<folder>` from other notes than the demo's and
+    /// `SNAPSHOT_DAY=<time>` on another day.
     private static func desk(on day: String? = nil) -> Store {
-        let other = ProcessInfo.processInfo.environment["SNAPSHOT_VAULT"].map { URL(fileURLWithPath: $0, isDirectory: true) }
-        let store = Store(isSnapshot: true, demoVault: other ?? DemoVault.url, demoDay: day)
+        let store = Store(isSnapshot: true, demoVault: otherVault ?? DemoVault.url, demoDay: ProcessInfo.processInfo.environment["SNAPSHOT_DAY"] ?? day)
         if let palette = ProcessInfo.processInfo.environment["SNAPSHOT_PALETTE"].flatMap(Palette.init(rawValue:)) { store.prefs.palette = palette }
+        if let density = ProcessInfo.processInfo.environment["SNAPSHOT_DENSITY"].flatMap(Density.init(rawValue:)) { store.prefs.density = density }
         if let look = ProcessInfo.processInfo.environment["SNAPSHOT_LOOK"].flatMap(Look.init(rawValue:)) { store.prefs.look = look }
         return store
     }
+
+    private static let otherVault = ProcessInfo.processInfo.environment["SNAPSHOT_VAULT"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+    private static var drawn = 0
 
     /// `SNAPSHOT_ONLY=year,ask-dark` draws just the pictures whose names begin so.
     private static let only = ProcessInfo.processInfo.environment["SNAPSHOT_ONLY"]?.split(separator: ",").map(String.init)
@@ -101,5 +120,6 @@ enum Snapshots {
     static func render(_ view: some View, scheme: ColorScheme, size: CGSize = Theme().designSize, to url: URL) throws {
         if let only, !only.contains(where: url.lastPathComponent.hasPrefix) { return }
         try Snapshot.render(view, scheme: scheme, size: size, to: url)
+        drawn += 1
     }
 }

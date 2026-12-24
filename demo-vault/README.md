@@ -8,4 +8,5 @@ Demo "today" is pinned by `desk/settings.json` → `demo_today` (Wednesday 11 No
 in the live vault it is gitignored.
 
 `Career/Quant/` is an invented study plan of 14 weeks with invented firms, projects and scores. On the pinned day
-the exam is still ahead, so it stands under the exam on Studying. The snapshots `quant-*` draw it on 1 December, after the exam.
+the exam is still ahead, so it stands under the exam on Studying. The snapshots `quant-*` and `guide-*` (the pop-up, page by page)
+draw it on 1 December, after the exam. Its links lead to example.com.

@@ -66,8 +66,8 @@ struct VaultData {
     var quant: QuantPlan?
     var quantTicks = QuantTicks()
     var quantScores: [String: QuantScore] = [:]
-    /// The notes of its folder, as paths.
-    var quantNotes: [String] = []
+    /// The notes of its folder.
+    var quantNotes: [QuantNote] = []
     var projects: [Project] = []
     var unis: [UniProgramme] = []
     /// The rounds in `Masters/Deadlines 2027.md`, in its order.
@@ -251,7 +251,7 @@ extension VaultData {
 
     /// The quant plan with its ticks and scores. A vault with none of the three files has no such plan, and nothing is said about it.
     private mutating func loadQuant(_ reader: VaultReader) {
-        quantNotes = reader.list(Self.quantFolder, ext: "md")
+        quantNotes = reader.list(Self.quantFolder, ext: "md").map { QuantNote(path: $0, text: reader.text($0)) }
         let paths = [Self.quantPlanFile, Self.quantProgressFile, Self.quantLogFile]
         let texts = paths.map(reader.text)
         guard texts.contains(where: { $0 != nil }) else { return }

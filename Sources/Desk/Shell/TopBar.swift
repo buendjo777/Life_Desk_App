@@ -53,6 +53,7 @@ private struct BarLayout: Layout {
 private struct BarTools: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
+    @Environment(\.isEnabled) private var isEnabled
     @State private var synced = false
 
     var body: some View {
@@ -73,7 +74,7 @@ private struct BarTools: View {
     private func tools(short: Bool) -> some View {
         HStack(spacing: 0) {
             if store.mode == .demo {
-                Text(verbatim: "Demo").style(\.smallStrong, \.inkMuted).padding(.trailing, t.sp10).help("Invented data. Nothing is written to disk.")
+                Text(verbatim: "Demo").style(\.smallStrong, \.inkMuted).opacity(isEnabled ? 1 : t.pastOpacity).padding(.trailing, t.sp10).help("Invented data. Nothing is written to disk.")
             }
             RunLamp(short: short).padding(.trailing, t.sp6)
             IconButton(symbol: "magnifyingglass", label: "Search (⌘F)") { store.search() }
@@ -181,8 +182,7 @@ struct SearchPanel: View {
         @Bindable var store = store
         let all = store.hits, hits = Array(all.prefix(t.listRows + 2))
         ZStack(alignment: .top) {
-            // The page steps back while the panel is open; a click on it closes the panel.
-            t.canvas.opacity(t.captionOpacity).contentShape(Rectangle()).onTapGesture(perform: close).accessibilityHidden(true)
+            SteppedBack(close: close)
             VStack(alignment: .leading, spacing: t.sp12) {
                 HStack(spacing: t.sp12) {
                     Image(systemName: "magnifyingglass").font(.system(size: t.symbol + t.sp2, weight: .medium)).foregroundStyle(t.inkMuted).accessibilityHidden(true)

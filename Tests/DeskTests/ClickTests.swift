@@ -349,103 +349,184 @@ final class ClickTests: XCTestCase {
         XCTAssertTrue(heard(window).contains { $0.words.hasPrefix("Today's target") })
     }
 
-    /// The quant week: the row to do next stands open, a tick closes it and opens the next, and the page moves with what opens.
-    func testTickingAndOpeningInTheQuantWeek() throws {
+    /// The quant week: one next step with what it needs, then the next one, until the goal is done and another takes its place.
+    func testTheNextStepOfTheQuantWeek() throws {
         let store = Store(demoDay: "2026-12-01T08:12:00+01:00")
+        var opened: [URL] = []
+        store.hand = { opened.append($0) }
         store.tab = .studying
         let window = makeWindow(store)
         defer { window.close() }
         func says(_ words: String) -> Bool { heard(window).contains { $0.words.contains(words) } }
-        func top(_ words: String) throws -> CGFloat { try XCTUnwrap(heard(window).first { $0.words == words }, words).frame.minY }
-        let items = try XCTUnwrap(store.d.quantWeek(store.d.quantNow)).items
-        let form = try XCTUnwrap(items.first { $0.title == "Send the form to Gannet & Thistle" }), theory = try XCTUnwrap(items.first { $0.kind == .study })
-        XCTAssertTrue(says(try XCTUnwrap(form.doneWhen)), "the nearest deadline stands open")
-        XCTAssertFalse(says(try XCTUnwrap(theory.doneWhen)))
-        press(window, "Tick \(form.title)")
+        let form = try XCTUnwrap(store.d.quantItem("w05-d")), theory = try XCTUnwrap(store.d.quantItem("w05-a"))
+        XCTAssertTrue(says("Now: \(form.title)"), "the nearest deadline first")
+        XCTAssertTrue(says("Read what they ask for"))
+        XCTAssertTrue(says("Step 1 of 3"))
+        XCTAssertFalse(says("Tick \(form.title)"), "it does not stand in the list a second time")
+        press(window, "Open Gannet & Thistle, interns")
+        XCTAssertEqual(opened.map(\.absoluteString), ["https://example.com/demo/quant/gannet"])
+        press(window, "Step done")
+        XCTAssertTrue(says("Write the letter, 200 words"))
+        XCTAssertFalse(says("Goal done"), "there is a step after this one")
+        press(window, "Step done")
+        XCTAssertTrue(says("Send the form"))
+        XCTAssertFalse(says("Step done"), "the last step is the goal")
+        XCTAssertTrue(says(try XCTUnwrap(form.doneWhen)))
+        XCTAssertFalse(store.d.isDone(form))
+        press(window, "Goal done")
         XCTAssertTrue(store.d.isDone(form))
-        XCTAssertEqual(store.selection, .quantItem(form.id), "it is the chosen row now, for the Space key")
-        XCTAssertFalse(says(try XCTUnwrap(form.doneWhen)), "what is done closes")
-        XCTAssertTrue(says(try XCTUnwrap(theory.doneWhen)), "and the next one opens")
-        // A click on the row closes it, and what stands below comes up. Another opens it again.
-        let below = try top("Test"), row = try XCTUnwrap(heard(window).first { $0.words == "Tick \(theory.title)" }).frame
-        click(window, x: row.maxX + 120, y: row.midY)
-        XCTAssertFalse(says(try XCTUnwrap(theory.doneWhen)))
-        XCTAssertLessThan(try top("Test"), below - 20)
-        click(window, x: row.maxX + 120, y: row.midY)
-        XCTAssertEqual(try top("Test"), below, accuracy: 1)
+        settle()
+        XCTAssertTrue(says("Now: \(theory.title)"), "and the next one takes its place")
+        XCTAssertTrue(says("Untick \(form.title)"), "the one that is done stands in the list")
+        // A tick in the list, and another size of week.
         press(window, "Untick \(form.title)")
         XCTAssertFalse(store.d.isDone(form))
+        store.setQuantSize(.full)
+        settle()
+        XCTAssertTrue(says("Read how another team forecasts trains"))
+        // What was left behind is one line, and the pop-up has it.
+        press(window, "\(store.d.quantLeft.count) goals left from earlier weeks")
+        XCTAssertEqual(store.guide, .progress)
+        let left = try XCTUnwrap(store.d.quantLeft.first).item
+        press(window, "Tick \(left.title)")
+        XCTAssertTrue(store.d.isDone(left))
         XCTAssertNil(store.banner)
     }
 
-    /// The project he is on and the first wave stand open. What he closed or opened stays so when he comes back to the tab.
-    func testAFoldStaysAsHeLeftIt() throws {
+    /// A goal opens in the pop-up: its steps, what to open for each, the goal's own tick and the next goal. Then the pages beside it.
+    func testThePopUpOfAGoal() throws {
         let store = Store(demoDay: "2026-12-01T08:12:00+01:00")
+        var opened: [URL] = []
+        store.hand = { opened.append($0) }
         store.tab = .studying
         let window = makeWindow(store)
         defer { window.close() }
-        window.setContentSize(NSSize(width: 1440, height: 2600))
         func says(_ words: String) -> Bool { heard(window).contains { $0.words.contains(words) } }
-        func fold(_ title: String) throws {
-            let button = try XCTUnwrap(heard(window).first { $0.role == "AXButton" && $0.words.hasPrefix(title) }, title).frame
-            click(window, x: button.midX, y: button.midY)
+        let theory = try XCTUnwrap(store.d.quantItem("w05-a"))
+        press(window, "Open \(theory.title)")
+        XCTAssertEqual(store.guide, .goal(theory.id))
+        XCTAssertFalse(says("Then this week"), "the page under it is out of reach")
+        for step in theory.steps { XCTAssertTrue(says(step.text), step.text) }
+        press(window, "Open Lecture 12: why averages settle, 46 min")
+        XCTAssertEqual(opened.map(\.absoluteString), ["https://example.com/demo/quant/lecture-12"])
+        XCTAssertTrue(says("Open Lecture 12: why averages settle, Opened"))
+        press(window, "Tick step 1")
+        XCTAssertEqual(store.quantMarks.step(of: theory), 1)
+        XCTAssertEqual(store.quantGoal?.id, theory.id, "he is on this one now")
+        press(window, "Untick step 1")
+        XCTAssertEqual(store.quantMarks.step(of: theory), 0)
+        // Space is for the page under it, and nothing there is in sight.
+        let ticks = store.data.quantTicks
+        store.selection = .quantItem("w05-b")
+        type(window, " ")
+        XCTAssertEqual(store.data.quantTicks, ticks)
+        press(window, "Goal done")
+        XCTAssertTrue(store.d.isDone(theory))
+        press(window, "Next: Send the form to Gannet & Thistle")
+        XCTAssertEqual(store.guide, .goal("w05-d"))
+        // His notes, from the goal and from the list. A link in one leads to another.
+        press(window, "Firms")
+        XCTAssertEqual(store.guide, .firms)
+        press(window, "Library")
+        XCTAssertTrue(says("Look here when a goal is not enough"))
+        XCTAssertFalse(says("Sheets 1 to 4 before the first test"), "a long note starts as a list of its parts")
+        press(window, "Open all")
+        XCTAssertTrue(says("Sheets 1 to 4 before the first test"))
+        type(window, "\u{1B}")
+        XCTAssertNil(store.guide, "Esc leaves it")
+        XCTAssertTrue(says("Then this week"))
+        // So does a click beside it, and one inside it does not.
+        store.guide = .weeks(nil)
+        settle()
+        click(window, x: window.frame.width / 2, y: 120)
+        XCTAssertNotNil(store.guide)
+        click(window, x: 20, y: window.frame.height / 2)
+        XCTAssertNil(store.guide)
+        store.showSearch = true
+        settle()
+        click(window, x: 20, y: window.frame.height / 2)
+        XCTAssertFalse(store.showSearch, "nor does the search stay")
+    }
+
+    /// The project he is on and the first wave stand open. What he closed or opened stays so when he comes back.
+    func testAFoldStaysAsHeLeftIt() throws {
+        let store = Store(demoDay: "2026-12-01T08:12:00+01:00")
+        let window = makeWindow(store)
+        defer { window.close() }
+        func says(_ words: String) -> Bool { heard(window).contains { $0.words.contains(words) } }
+        func turn(_ page: GuidePage, _ folds: String...) throws {
+            store.guide = page
+            settle()
+            for title in folds {
+                let button = try XCTUnwrap(heard(window).first { $0.role == "AXButton" && $0.words.hasPrefix(title) }, title).frame
+                click(window, x: button.midX, y: button.midY)
+            }
         }
         // A step of the first project, and a firm of the first wave and of the second.
         let step = "Two more columns", first = "Reads projects first, marks later.", second = "Two rounds of coding."
-        XCTAssertEqual([says(step), says(first), says(second)], [true, true, false])
-        for title in ["Bus delays", "Wave 1", "Wave 2"] { try fold(title) }
-        XCTAssertEqual([says(step), says(first), says(second)], [false, false, true])
+        try turn(.projects)
+        XCTAssertTrue(says(step))
+        try turn(.projects, "Bus delays")
+        XCTAssertFalse(says(step))
+        try turn(.firms)
+        XCTAssertEqual([says(first), says(second)], [true, false])
+        try turn(.firms, "Wave 1", "Wave 2")
+        XCTAssertEqual([says(first), says(second)], [false, true])
         store.show(.today)
         settle()
-        store.show(.studying)
-        XCTAssertEqual([says(step), says(first), says(second)], [false, false, true], "as he left them")
-        try fold("Wave 1")
-        XCTAssertTrue(says(first))
+        try turn(.firms)
+        XCTAssertEqual([says(first), says(second)], [false, true], "as he left them")
+        try turn(.projects)
+        XCTAssertFalse(says(step))
     }
 
-    /// Another week by the arrows or by the gauge, another size, and what was left behind.
-    func testTurningTheQuantWeeks() throws {
+    /// A week of the gauge opens in the pop-up, among all the others and with its goals.
+    func testAWeekOfTheGaugeAndAllTheOthers() throws {
         let store = Store(demoDay: "2026-12-01T08:12:00+01:00")
         store.tab = .studying
         let window = makeWindow(store)
         defer { window.close() }
         func says(_ words: String) -> Bool { heard(window).contains { $0.words.contains(words) } }
-        let now = store.d.quantNow
-        press(window, "The week after")
-        XCTAssertEqual(store.quantShown, now + 1)
-        XCTAssertTrue(says(try XCTUnwrap(store.d.quantWeek(now + 1)?.theme)))
-        press(window, "This week")
-        XCTAssertNil(store.quantShown)
-        press(window, "The week before")
-        XCTAssertEqual(store.quantShown, now - 1)
-        press(window, "The week after")
-        XCTAssertNil(store.quantShown, "back in this week it is not pinned")
         let last = try XCTUnwrap(store.d.reading(for: .studying)?.arcs.last)
-        click(window, x: spot(last).x, y: spot(last).y)
         XCTAssertEqual(last.opens, .quantWeek(13))
-        XCTAssertEqual(store.quantShown, 13)
-        press(window, "The week after")
-        XCTAssertTrue(says("Interviews, then a decision"))
-        press(window, "This week")
-        press(window, "9")
-        XCTAssertEqual(store.d.quantSize, .low)
-        press(window, "18")
-        XCTAssertEqual(store.d.quantSize, .full)
-        XCTAssertTrue(says("Extra"))
-        // What was left behind is closed until he opens it. It can still be ticked there, and then it is gone from the list.
-        let left = try XCTUnwrap(store.d.quantLeft.first).item, count = store.d.quantLeft.count
-        XCTAssertFalse(says("Tick \(left.title)"))
-        let page = try XCTUnwrap(scrollViews(in: window.contentView).max { $0.frame.width < $1.frame.width })
-        let fold = try XCTUnwrap(heard(window).first { $0.role == "AXButton" && $0.words.hasPrefix("Left behind") }).frame
-        page.contentView.scroll(to: NSPoint(x: 0, y: max(0, fold.midY - 300)))
-        page.reflectScrolledClipView(page.contentView)
+        click(window, x: spot(last).x, y: spot(last).y)
+        XCTAssertEqual(store.guide, .weeks(13))
+        for words in ["The base", "Counting and first loops", "The second full test", "Test 2: all four, in one morning", "Interviews, then a decision"] { XCTAssertTrue(says(words), words) }
+        XCTAssertFalse(says("Tick Two mock rounds, 45 minutes each"), "one week stands open")
+        press(window, "Open Test 2: all four, in one morning")
+        XCTAssertEqual(store.guide, .goal("w13-c"))
+        XCTAssertTrue(says("Week 13"), "the list beside it is that week's")
+        press(window, "Do this one now")
+        XCTAssertEqual(store.quantGoal?.id, "w13-c")
+    }
+
+    /// In the smallest window a week far down the list, or a part of a long note, comes into view by itself.
+    func testThePopUpOpensWhereItIsAskedTo() throws {
+        let store = Store(demoDay: "2026-12-01T08:12:00+01:00")
+        store.tab = .studying
+        let window = makeWindow(store)
+        defer { window.close() }
+        window.setContentSize(NSSize(width: 1100, height: 600))
         settle()
-        let button = try XCTUnwrap(heard(window).first { $0.role == "AXButton" && $0.words.hasPrefix("Left behind") }).frame
-        click(window, x: button.midX, y: button.midY)
-        press(window, "Tick \(left.title)")
-        XCTAssertTrue(store.d.isDone(left))
-        XCTAssertEqual(store.d.quantLeft.count, count - 1)
-        XCTAssertFalse(says("Tick \(left.title)"))
+        func top(_ words: String) throws -> CGFloat { try XCTUnwrap(heard(window).first { $0.role == "AXButton" && $0.words.hasPrefix(words) }, words).frame.minY }
+        store.guide = .weeks(nil)
+        settle()
+        XCTAssertGreaterThan(try top("Week 13"), 600, "out of sight")
+        store.guide = .weeks(13)
+        settle()
+        XCTAssertLessThan(try top("Week 13"), 450)
+        XCTAssertLessThan(try top("Open Test 2: all four, in one morning"), 600)
+        // The link in another note, to a part of this one.
+        let note = "Career/Quant/Quant plan.md"
+        store.guide = .note(note)
+        settle()
+        press(window, "Open all")
+        XCTAssertGreaterThan(try top("What can go wrong"), 600)
+        store.guide = .firms
+        settle()
+        store.follow(URL(string: "\(Parse.noteScheme):Quant%20plan%23What%20can%20go%20wrong")!)
+        settle()
+        XCTAssertLessThan(try top("What can go wrong"), 450)
     }
 
     /// The cockpit covers the page: nothing under it answers, and what is asked for on the page comes into view.

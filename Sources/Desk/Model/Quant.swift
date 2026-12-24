@@ -31,26 +31,78 @@ struct QuantPlan: Equatable {
         }
     }
 
-    /// Only `http` and `https`: anything else is not a link Desk opens.
+    /// What to open for a step: a video, a PDF, a problem or a page on the web, or one of Desk's own tabs. On the web only `http` and
+    /// `https`: anything else is not a link Desk opens.
     struct Link: Hashable {
+        enum Kind: String { case video, pdf, problem, page }
+        enum Place: Hashable { case web(URL), tab(Tab) }
         let label: String
-        let url: URL
+        let place: Place
+        var kind = Kind.page
+        var minutes: Int?
+
+        var url: URL? { if case .web(let url) = place { url } else { nil } }
+        /// What an opened link is remembered by.
+        var key: String {
+            switch place {
+            case .web(let url): url.absoluteString
+            case .tab(let tab): "tab:\(tab.rawValue)"
+            }
+        }
+
+        /// What an address is, where the plan does not say.
+        static func kind(of url: URL) -> Kind {
+            let address = url.absoluteString.lowercased()
+            if address.contains("youtube.com/") || address.contains("youtu.be/") { return .video }
+            return address.contains(".pdf") || address.contains("arxiv.org/pdf/") ? .pdf : .page
+        }
     }
 
+    /// A goal of a week.
     struct Item: Identifiable, Equatable {
+        /// One thing to do for it, with what to open.
+        struct Step: Equatable {
+            let text: String
+            var links: [Link] = []
+        }
+
         let id: String
         let title: String
         var kind = Kind.study
         var subject: String?
-        var detail: String?
+        /// What the goal is about, when its steps do not say it.
+        var about: String?
+        /// In the order he does them, and never empty: a plan without steps has its description as the only one.
+        var steps: [Step]
         var hours: Double?
         /// Its hours in a short week. 0, or none: it is skipped then.
         var lowHours: Double?
-        var links: [Link] = []
         var doneWhen: String?
         var deadline: Date?
         var algorithm: String?
         var algorithmTest: String?
+        var links: [Link] { steps.flatMap(\.links) }
+
+        /// What it is, in a word: the subject of what he studies, else its kind.
+        var word: String {
+            switch kind {
+            case .study, .coding: subject ?? kind.group.rawValue
+            case .algorithm: "Algorithm"
+            case .project: "Project"
+            case .apply: "Application"
+            case .test: "Test"
+            case .extra: ["Extra", subject].compactMap { $0 }.joined(separator: ", ")
+            }
+        }
+    }
+
+    /// A part of the plan: a few weeks with one aim. The last ones may lie after the last week.
+    struct Phase: Equatable {
+        let name: String
+        var line: String?
+        /// The numbers of its first and last week.
+        var from: Int
+        var to: Int
     }
 
     struct Day: Equatable {
@@ -150,6 +202,7 @@ struct QuantPlan: Equatable {
         let text: String
         /// Its last day. `nil`: it always holds.
         var until: Date?
+        var links: [Link] = []
     }
 
     var title: String?
@@ -158,9 +211,8 @@ struct QuantPlan: Equatable {
     var daily: [Daily] = []
     var dailyMinutes: Int?
     var weeks: [Week] = []
+    var phases: [Phase] = []
     var autumn: [Line] = []
-    /// The plan's own name for the time after its last week.
-    var later: String?
     var projects: [Project] = []
     var tests: [Test] = []
     var algorithms: [Algorithm] = []
@@ -171,6 +223,32 @@ struct QuantPlan: Equatable {
     var skipped = 0
 
     var items: [Item] { weeks.flatMap(\.items) }
+    /// What the plan calls the time after its last week.
+    var later: Phase? { phases.first { $0.from > (weeks.last?.number ?? 0) } }
+}
+
+/// What he ticked and opened inside the goals: bookmarks of this Mac, kept with the app's preferences and never in the vault.
+/// Only the goal itself has a tick in the progress note.
+struct QuantMarks: Codable, Equatable {
+    private var steps: Set<String> = []
+    private var opened: Set<String> = []
+    /// The goal he is on: the last one he worked on, or the one he chose.
+    var goal: String?
+
+    private static func key(_ step: Int, _ item: QuantPlan.Item) -> String { "\(item.id)/\(step + 1)" }
+    private static func key(_ link: QuantPlan.Link, _ item: QuantPlan.Item) -> String { "\(item.id) \(link.key)" }
+
+    func isDone(_ step: Int, of item: QuantPlan.Item) -> Bool { steps.contains(Self.key(step, item)) }
+    func isOpened(_ link: QuantPlan.Link, of item: QuantPlan.Item) -> Bool { opened.contains(Self.key(link, item)) }
+    /// The step he is at: the first without a tick. `nil`: all have one.
+    func step(of item: QuantPlan.Item) -> Int? { item.steps.indices.first { !isDone($0, of: item) } }
+    /// The first link of a step he has not opened yet.
+    func next(_ step: Int, of item: QuantPlan.Item) -> QuantPlan.Link? { item.steps[step].links.first { !isOpened($0, of: item) } }
+
+    mutating func set(_ step: Int, of item: QuantPlan.Item, done: Bool) {
+        if done { steps.insert(Self.key(step, item)) } else { steps.remove(Self.key(step, item)) }
+    }
+    mutating func open(_ link: QuantPlan.Link, of item: QuantPlan.Item) { opened.insert(Self.key(link, item)) }
 }
 
 /// The ticks in `Quant progress.md`: one line per item, `- [ ] text ^id`. The only place they live.
@@ -200,6 +278,18 @@ struct QuantScore: Equatable {
     var date: Date?
 }
 
+/// A note of the plan's folder as it stands in the vault. `text` is `nil` when it could not be read.
+struct QuantNote: Equatable {
+    let path: String
+    var text: String?
+
+    /// Its name, without the "Quant" most of them start with.
+    var title: String {
+        let name = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
+        return name.hasPrefix("Quant ") && name.count > 6 ? name.dropFirst(6).prefix(1).uppercased() + name.dropFirst(7) : name
+    }
+}
+
 /// JSON of which any part may be missing or of another kind: every look into it gives something or nothing, never an error.
 private struct Loose {
     let value: Any?
@@ -214,9 +304,13 @@ private struct Loose {
     var whole: Int? { number.flatMap { Int(exactly: $0.rounded()) } }
     var flag: Bool { (value as? NSNumber)?.boolValue ?? false }
     var link: QuantPlan.Link? {
+        if let tab = self["tab"].text.flatMap(Tab.init) { return .init(label: self["label"].text ?? tab.title, place: .tab(tab)) }
         guard let url = Links.web(self["url"].text) else { return nil }
-        return .init(label: self["label"].text ?? url.host() ?? "Open", url: url)
+        return .init(
+            label: self["label"].text ?? url.host() ?? "Open", place: .web(url), kind: self["kind"].text.flatMap(QuantPlan.Link.Kind.init) ?? QuantPlan.Link.kind(of: url),
+            minutes: self["minutes"].whole.flatMap { $0 > 0 ? $0 : nil })
     }
+    var links: [QuantPlan.Link] { self["links"].list.compactMap(\.link) }
 }
 
 extension Parse {
@@ -248,10 +342,16 @@ extension Parse {
         func item(_ raw: Loose, _: Int) -> QuantPlan.Item? {
             // One tick cannot stand for two items, so of two with one id the first stays.
             guard let id = raw["id"].text, let title = raw["title"].text, ids.insert(id).inserted else { return nil }
+            var steps = raw["steps"].list.compactMap { step -> QuantPlan.Item.Step? in
+                let links = step.links
+                return (step["do"].text ?? (links.isEmpty ? nil : "Open")).map { .init(text: $0, links: links) }
+            }
+            if steps.isEmpty { steps = [.init(text: raw["detail"].text ?? title)] }
+            // Links of the goal as a whole are needed from its first step on.
+            steps[0].links.insert(contentsOf: raw.links, at: 0)
             return .init(
                 id: id, title: title, kind: raw["kind"].text.flatMap(QuantPlan.Kind.init) ?? .study, subject: raw["subject"].text,
-                detail: raw["detail"].text, hours: raw["hours"].number, lowHours: raw["low_hours"].number, links: raw["links"].list.compactMap(\.link),
-                doneWhen: raw["done_when"].text, deadline: day(raw["deadline"]), algorithm: raw["algorithm_id"].text, algorithmTest: raw["algorithm_test"].text)
+                about: raw["about"].text, steps: steps, hours: raw["hours"].number, lowHours: raw["low_hours"].number, doneWhen: raw["done_when"].text, deadline: day(raw["deadline"]), algorithm: raw["algorithm_id"].text, algorithmTest: raw["algorithm_test"].text)
         }
         func line(_ raw: Loose, _ index: Int, _ title: String, _ text: String) -> QuantPlan.Line? {
             guard let title = raw[title].text, let text = raw[text].text else { return nil }
@@ -262,7 +362,7 @@ extension Parse {
             if let hours = root["hours"][key].whole { plan.hours[size] = hours }
         }
         plan.dailyMinutes = root["hours"]["daily_minutes"].whole
-        plan.daily = root["daily"].list.compactMap { raw in raw["text"].text.map { .init(text: $0, until: day(raw["until"])) } }
+        plan.daily = root["daily"].list.compactMap { raw in raw["text"].text.map { .init(text: $0, until: day(raw["until"]), links: raw.links) } }
         let weeks: [(Loose, Date)] = kept(root["weeks"].list) { raw, _ in day(raw["start"]).map { (raw, $0) } }
         plan.weeks = weeks.sorted { $0.1 < $1.1 }.enumerated().map { index, week in
             let (raw, start) = week
@@ -272,8 +372,10 @@ extension Parse {
                 items: kept(raw["items"].list, item))
         }
         plan.autumn = kept(root["autumn"].list) { line($0, $1, "month", "text") }
-        let last = plan.weeks.last?.number ?? 0
-        plan.later = root["phases"].list.first { ($0["weeks"].list.first?.whole ?? 0) > last }?["name"].text
+        plan.phases = root["phases"].list.compactMap { raw in
+            guard let name = raw["name"].text, let from = raw["weeks"].list.first?.whole else { return nil }
+            return .init(name: name, line: raw["line"].text, from: from, to: raw["weeks"].list.last?.whole ?? from)
+        }
         plan.offers = kept(root["offers"].list) { line($0, $1, "when", "do") }
         plan.projects = kept(root["projects"].list) { raw, _ in
             guard let id = raw["id"].text, let name = raw["name"].text ?? raw["title"].text else { return nil }
@@ -283,7 +385,7 @@ extension Parse {
                     guard let id = step["id"].text, let title = step["title"].text else { return nil }
                     return .init(id: id, title: title, doneWhen: step["done_when"].text, items: step["items"].list.compactMap(\.text))
                 },
-                links: raw["links"].list.compactMap(\.link))
+                links: raw.links)
         }
         plan.tests = kept(root["tests"].list) { raw, _ in
             guard let id = raw["id"].text, let name = raw["name"].text else { return nil }

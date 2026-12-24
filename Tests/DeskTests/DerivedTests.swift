@@ -354,7 +354,7 @@ final class DerivedTests: XCTestCase {
         XCTAssertEqual(PersonStatus.allCases.map { d.people(status: $0).count }.reduce(0, +), d.data.people?.count)
     }
 
-    /// Markdown is parsed in exactly one file, used only for trusted `nini/` docs.
+    /// Markdown is parsed in exactly one file, used only for trusted text: his master's and project docs and the notes of the quant plan.
     func testMarkdownIsParsedInOneFileOnly() throws {
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Sources/Desk")

@@ -333,7 +333,9 @@ final class LayoutTests: XCTestCase {
         let name = "desk.tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        let store = Store(prefs: Preferences(defaults: defaults)), prefs = store.prefs
+        let prefs = Preferences(defaults: defaults)
+        prefs.wantsLive = false
+        let store = Store(prefs: prefs)
         prefs.saveSetup("  ")
         XCTAssertTrue(prefs.setups.isEmpty, "no name, no setup")
         prefs.saveSetup("Normal")

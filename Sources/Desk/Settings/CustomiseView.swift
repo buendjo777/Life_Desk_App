@@ -188,7 +188,7 @@ struct CustomiseView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: slot.rawValue).style(\.small, \.inkMuted).padding(.bottom, t.sp6)
                         ForEach(Array(group.enumerated()), id: \.element.id) { index, section in
-                            row(section, tab: tab, hidden: saved?.hidden.contains(section.id) == true, index: index, of: group.count)
+                            row(section, tab: tab, hidden: TabLayout.isOff(section, saved), index: index, of: group.count)
                         }
                     }
                 }
@@ -224,7 +224,7 @@ struct CustomiseView: View {
     private func row(_ section: DeskSection, tab: Tab, hidden: Bool, index: Int, of count: Int) -> some View {
         HStack(spacing: t.sp10) {
             Button {
-                store.prefs.setHidden(!hidden, section: section.id, tab: tab)
+                if section.isSpare { store.prefs.place(section.id, at: section.slot, tab: tab) } else { store.prefs.setHidden(!hidden, section: section.id, tab: tab) }
             } label: {
                 Image(systemName: hidden ? "eye.slash" : "eye")
                     .font(.system(size: t.symbol, weight: .medium))

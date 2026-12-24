@@ -482,6 +482,24 @@ public extension View {
     }
 }
 
+/// The page under an open panel, stepped back. A click on it closes the panel; for the keyboard and VoiceOver there are Escape and the cross.
+/// A button and not a tap: the desk takes the keyboard as a whole, and inside a view that does, a tap on a plain colour goes unheard.
+public struct SteppedBack: View {
+    private struct Still: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View { configuration.label }
+    }
+
+    @Environment(\.theme) private var t
+    private let close: () -> Void
+
+    public init(close: @escaping () -> Void) { self.close = close }
+
+    public var body: some View {
+        Button(action: close) { t.canvas.opacity(t.captionOpacity).contentShape(Rectangle()) }
+            .buttonStyle(Still()).focusable(false).accessibilityHidden(true)
+    }
+}
+
 /// The chosen tab's drop of Liquid Glass, shared by every tab so it moves between them.
 private struct TabDrop: ViewModifier {
     let active: Bool

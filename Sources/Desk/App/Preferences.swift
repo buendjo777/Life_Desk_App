@@ -86,6 +86,8 @@ final class Preferences {
     var quantSize: QuantSize { didSet { defaults?.set(quantSize.rawValue, forKey: "quantSize") } }
     /// The lines of the quant plan he opened or closed: they stay as he left them. The others stand as the page has them.
     var quantFolds: [String: Bool] { didSet { defaults?.set(quantFolds, forKey: "quantFolds") } }
+    /// The steps he ticked and the links he opened in it, and the goal he is on.
+    var quantMarks: QuantMarks? { didSet { defaults?.set(try? JSONEncoder().encode(quantMarks), forKey: "quantMarks") } }
     var layouts: [String: TabPrefs] {
         didSet { defaults?.set(try? JSONEncoder().encode(layouts), forKey: "layouts") }
     }
@@ -114,6 +116,7 @@ final class Preferences {
         dayMoves = defaults?.data(forKey: "dayMoves").flatMap { try? JSONDecoder().decode(DayMoves.self, from: $0) }
         quantSize = defaults?.string(forKey: "quantSize").flatMap(QuantSize.init) ?? .core
         quantFolds = defaults?.dictionary(forKey: "quantFolds") as? [String: Bool] ?? [:]
+        quantMarks = defaults?.data(forKey: "quantMarks").flatMap { try? JSONDecoder().decode(QuantMarks.self, from: $0) }
         cockpit = Self.dials(defaults?.stringArray(forKey: "cockpit") ?? [])
         joinedNotes = defaults?.stringArray(forKey: "joinedNotes") ?? []
         dayStart = defaults?.data(forKey: "dayStart").flatMap { try? JSONDecoder().decode(DayStart.self, from: $0) }

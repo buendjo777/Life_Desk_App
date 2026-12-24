@@ -20,6 +20,7 @@ struct TabBar: View {
 private struct TabRow: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
+    @Environment(\.isEnabled) private var isEnabled
     @Namespace private var plate
     let tabs: [Tab]
     let more: [Tab]
@@ -54,7 +55,7 @@ private struct TabRow: View {
         .background { if chosen != nil { RoundedRectangle(cornerRadius: t.radiusNav).fill(t.raised) } }
         .contentShape(Rectangle())
         if store.isSnapshot {
-            face
+            face.opacity(isEnabled ? 1 : t.pastOpacity)
         } else {
             Menu { ForEach(more) { tab in Button(store.prefs.title(tab)) { store.show(tab) } } } label: { face }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()

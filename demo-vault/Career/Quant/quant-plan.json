@@ -13,11 +13,23 @@
  "daily": [
   {
    "until": "2026-12-19",
-   "text": "Ten flash cards, then redo one mistake from yesterday"
+   "text": "Ten flash cards, then redo one mistake from yesterday",
+   "links": [
+    {
+     "label": "Flash cards",
+     "url": "https://example.com/demo/quant/cards"
+    }
+   ]
   },
   {
    "until": "2027-01-31",
-   "text": "Read one page aloud, then ten flash cards"
+   "text": "Read one page aloud, then ten flash cards",
+   "links": [
+    {
+     "label": "Flash cards",
+     "url": "https://example.com/demo/quant/cards"
+    }
+   ]
   }
  ],
  "phases": [
@@ -78,14 +90,33 @@
      "detail": "Chapter 1 of the course book, then ten problems from the sheet.",
      "hours": 4,
      "low_hours": 3,
-     "links": [
+     "steps": [
       {
-       "label": "Course book",
-       "url": "https://example.com/demo/quant/book"
+       "do": "Read chapter 1 of the course book",
+       "links": [
+        {
+         "label": "Course book, chapter 1",
+         "url": "https://example.com/demo/quant/book-1.pdf"
+        }
+       ]
       },
       {
-       "label": "Sheet 1",
-       "url": "https://example.com/demo/quant/sheet-1"
+       "do": "Do ten problems of sheet 1",
+       "links": [
+        {
+         "label": "Sheet 1",
+         "url": "https://example.com/demo/quant/sheet-1.pdf"
+        }
+       ]
+      },
+      {
+       "do": "Check them",
+       "links": [
+        {
+         "label": "Sheet 1, solutions",
+         "url": "https://example.com/demo/quant/sheet-1-solutions.pdf"
+        }
+       ]
       }
      ],
      "done_when": "Eight of the ten are right without help."
@@ -163,14 +194,44 @@
      "detail": "The two-envelope problem is the one to understand.",
      "hours": 4.5,
      "low_hours": 3,
-     "links": [
+     "steps": [
       {
-       "label": "Course book",
-       "url": "https://example.com/demo/quant/book"
+       "do": "Watch the lecture on Bayes",
+       "links": [
+        {
+         "label": "Lecture 4: Bayes with a tree",
+         "url": "https://example.com/demo/quant/lecture-4",
+         "kind": "video",
+         "minutes": 38
+        }
+       ]
       },
       {
-       "label": "Sheet 2",
-       "url": "https://example.com/demo/quant/sheet-2"
+       "do": "Read chapter 2, the two envelopes with a pencil",
+       "links": [
+        {
+         "label": "Course book, chapter 2",
+         "url": "https://example.com/demo/quant/book-2.pdf"
+        }
+       ]
+      },
+      {
+       "do": "Do sheet 2",
+       "links": [
+        {
+         "label": "Sheet 2",
+         "url": "https://example.com/demo/quant/sheet-2.pdf"
+        }
+       ]
+      },
+      {
+       "do": "Check it",
+       "links": [
+        {
+         "label": "Sheet 2, solutions",
+         "url": "https://example.com/demo/quant/sheet-2-solutions.pdf"
+        }
+       ]
       }
      ],
      "done_when": "You can explain Bayes with a tree, without the formula."
@@ -198,10 +259,57 @@
      "detail": "Six problems, two of them medium.",
      "hours": 3.5,
      "low_hours": 2,
-     "links": [
+     "steps": [
       {
-       "label": "Problem list",
-       "url": "https://example.com/demo/quant/list"
+       "do": "Watch how the window slides",
+       "links": [
+        {
+         "label": "Two pointers in ten minutes",
+         "url": "https://example.com/demo/quant/two-pointers",
+         "kind": "video",
+         "minutes": 11
+        }
+       ]
+      },
+      {
+       "do": "Solve four easy ones",
+       "links": [
+        {
+         "label": "Pairs that add up",
+         "url": "https://example.com/demo/quant/problems/pairs",
+         "kind": "problem"
+        },
+        {
+         "label": "Longest run",
+         "url": "https://example.com/demo/quant/problems/run",
+         "kind": "problem"
+        },
+        {
+         "label": "Merge two lists",
+         "url": "https://example.com/demo/quant/problems/merge",
+         "kind": "problem"
+        },
+        {
+         "label": "Remove the double ones",
+         "url": "https://example.com/demo/quant/problems/double",
+         "kind": "problem"
+        }
+       ]
+      },
+      {
+       "do": "Solve two medium ones",
+       "links": [
+        {
+         "label": "Shortest window",
+         "url": "https://example.com/demo/quant/problems/window",
+         "kind": "problem"
+        },
+        {
+         "label": "Water between walls",
+         "url": "https://example.com/demo/quant/problems/water",
+         "kind": "problem"
+        }
+       ]
       }
      ],
      "done_when": "The medium ones without looking."
@@ -317,10 +425,27 @@
      "detail": "CV, one page, and the two short questions.",
      "hours": 2,
      "low_hours": 2,
-     "links": [
+     "steps": [
       {
-       "label": "The form",
-       "url": "https://example.com/demo/quant/form-1"
+       "do": "Read what they ask for",
+       "links": [
+        {
+         "label": "Hollow Oak, interns",
+         "url": "https://example.com/demo/quant/hollow-oak"
+        }
+       ]
+      },
+      {
+       "do": "Write one page and the two short answers"
+      },
+      {
+       "do": "Send the form",
+       "links": [
+        {
+         "label": "The form",
+         "url": "https://example.com/demo/quant/form-1"
+        }
+       ]
       }
      ],
      "done_when": "The confirmation is in your inbox.",
@@ -514,10 +639,48 @@
      "detail": "Then the central limit theorem, on paper.",
      "hours": 4,
      "low_hours": 3,
-     "links": [
+     "steps": [
       {
-       "label": "Sheet 6",
-       "url": "https://example.com/demo/quant/sheet-6"
+       "do": "Watch the lecture on averages",
+       "links": [
+        {
+         "label": "Lecture 12: why averages settle",
+         "url": "https://example.com/demo/quant/lecture-12",
+         "kind": "video",
+         "minutes": 46
+        }
+       ]
+      },
+      {
+       "do": "Flip a coin ten thousand times, in code, and draw it",
+       "links": [
+        {
+         "label": "Empty notebook",
+         "url": "https://example.com/demo/quant/notebook"
+        }
+       ]
+      },
+      {
+       "do": "Write the central limit theorem on one page",
+       "links": [
+        {
+         "label": "Course book, chapter 6",
+         "url": "https://example.com/demo/quant/book-6.pdf"
+        }
+       ]
+      },
+      {
+       "do": "Do sheet 6 and check it",
+       "links": [
+        {
+         "label": "Sheet 6",
+         "url": "https://example.com/demo/quant/sheet-6.pdf"
+        },
+        {
+         "label": "Sheet 6, solutions",
+         "url": "https://example.com/demo/quant/sheet-6-solutions.pdf"
+        }
+       ]
       }
      ],
      "done_when": "Both in your own words, one page each."
@@ -530,10 +693,18 @@
      "detail": "What the 95 per cent is about.",
      "hours": 2.5,
      "low_hours": 2,
-     "links": [
+     "steps": [
       {
-       "label": "Notes",
-       "url": "https://example.com/demo/quant/stats-3"
+       "do": "Read the notes on intervals",
+       "links": [
+        {
+         "label": "Notes, part 3",
+         "url": "https://example.com/demo/quant/stats-3.pdf"
+        }
+       ]
+      },
+      {
+       "do": "Do the six exercises at the end"
       }
      ],
      "done_when": "Six exercises, all checked."
@@ -546,10 +717,47 @@
      "detail": "Write the recursion first, the table after.",
      "hours": 4,
      "low_hours": 2,
-     "links": [
+     "steps": [
       {
-       "label": "Problem list",
-       "url": "https://example.com/demo/quant/list"
+       "do": "Watch the lecture on dynamic programming",
+       "links": [
+        {
+         "label": "Lecture 19: say the state first",
+         "url": "https://example.com/demo/quant/lecture-19",
+         "kind": "video",
+         "minutes": 52
+        }
+       ]
+      },
+      {
+       "do": "Solve the five, recursion first",
+       "links": [
+        {
+         "label": "Steps of a staircase",
+         "url": "https://example.com/demo/quant/problems/staircase",
+         "kind": "problem"
+        },
+        {
+         "label": "Paint the houses",
+         "url": "https://example.com/demo/quant/problems/houses",
+         "kind": "problem"
+        },
+        {
+         "label": "Change with few coins",
+         "url": "https://example.com/demo/quant/problems/coins",
+         "kind": "problem"
+        },
+        {
+         "label": "Longest common part",
+         "url": "https://example.com/demo/quant/problems/common",
+         "kind": "problem"
+        },
+        {
+         "label": "Cut the sentence into words",
+         "url": "https://example.com/demo/quant/problems/words",
+         "kind": "problem"
+        }
+       ]
       }
      ],
      "done_when": "You can say the state in one sentence."
@@ -562,10 +770,28 @@
      "detail": "They ask for a letter of 200 words.",
      "hours": 2.5,
      "low_hours": 2.5,
-     "links": [
+     "about": "Forty people work there and they read every letter themselves. They answer within three weeks.",
+     "steps": [
       {
-       "label": "The form",
-       "url": "https://example.com/demo/quant/form-3"
+       "do": "Read what they ask for",
+       "links": [
+        {
+         "label": "Gannet & Thistle, interns",
+         "url": "https://example.com/demo/quant/gannet"
+        }
+       ]
+      },
+      {
+       "do": "Write the letter, 200 words"
+      },
+      {
+       "do": "Send the form",
+       "links": [
+        {
+         "label": "The form",
+         "url": "https://example.com/demo/quant/form-3"
+        }
+       ]
       }
      ],
      "done_when": "The confirmation is in your inbox.",
@@ -579,10 +805,19 @@
      "detail": "Two minutes, no notes.",
      "hours": 0.5,
      "low_hours": 0.5,
-     "links": [
+     "about": "The first of three. It only says where you start, so no training the day before.",
+     "steps": [
       {
-       "label": "The game",
-       "url": "https://example.com/demo/quant/game"
+       "do": "Play the game five times, two minutes each",
+       "links": [
+        {
+         "label": "The game",
+         "url": "https://example.com/demo/quant/game"
+        }
+       ]
+      },
+      {
+       "do": "Write the middle score in the test log"
       }
      ],
      "done_when": "The score is in the test log."
@@ -594,6 +829,17 @@
      "title": "Read how another team forecasts trains",
      "hours": 1.5,
      "low_hours": 0,
+     "steps": [
+      {
+       "do": "Read the paper on trains, skip the proofs",
+       "links": [
+        {
+         "label": "Trains and how late they are",
+         "url": "https://example.com/demo/quant/trains.pdf"
+        }
+       ]
+      }
+     ],
      "done_when": "Three ideas to try."
     }
    ]
@@ -803,10 +1049,68 @@
      "detail": "What bagging does to the variance.",
      "hours": 3,
      "low_hours": 2,
-     "links": [
+     "steps": [
       {
-       "label": "Lecture",
-       "url": "https://example.com/demo/quant/ml-1"
+       "do": "Watch the lectures on trees",
+       "links": [
+        {
+         "label": "Trees 1: one split",
+         "url": "https://example.com/demo/quant/trees-1",
+         "kind": "video",
+         "minutes": 9
+        },
+        {
+         "label": "Trees 2: where to cut",
+         "url": "https://example.com/demo/quant/trees-2",
+         "kind": "video",
+         "minutes": 12
+        },
+        {
+         "label": "Trees 3: when to stop",
+         "url": "https://example.com/demo/quant/trees-3",
+         "kind": "video",
+         "minutes": 8
+        },
+        {
+         "label": "Trees 4: pruning",
+         "url": "https://example.com/demo/quant/trees-4",
+         "kind": "video",
+         "minutes": 11
+        },
+        {
+         "label": "Trees 5: many trees",
+         "url": "https://example.com/demo/quant/trees-5",
+         "kind": "video",
+         "minutes": 14
+        },
+        {
+         "label": "Trees 6: bagging",
+         "url": "https://example.com/demo/quant/trees-6",
+         "kind": "video",
+         "minutes": 10
+        },
+        {
+         "label": "Trees 7: random forests",
+         "url": "https://example.com/demo/quant/trees-7",
+         "kind": "video",
+         "minutes": 13
+        },
+        {
+         "label": "Trees 8: what matters most",
+         "url": "https://example.com/demo/quant/trees-8",
+         "kind": "video",
+         "minutes": 7
+        },
+        {
+         "label": "Trees 9: boosting",
+         "url": "https://example.com/demo/quant/trees-9",
+         "kind": "video",
+         "minutes": 16
+        }
+       ]
+      },
+      {
+       "do": "Draw one split by hand"
       }
      ],
      "done_when": "You can draw one split by hand."

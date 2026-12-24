@@ -33,14 +33,16 @@ final class QuantTests: XCTestCase {
         XCTAssertEqual(plan.skipped, 0)
         XCTAssertEqual(plan.hours, [.low: 9, .core: 14, .full: 18])
         XCTAssertEqual(plan.dailyMinutes, 15)
-        XCTAssertEqual(plan.later, "Interviews, then a decision", "the phase after the last week")
+        XCTAssertEqual(plan.later?.name, "Interviews, then a decision", "the phase after the last week")
         XCTAssertEqual([plan.projects.count, plan.tests.count, plan.algorithms.count, plan.subjects.count, plan.firms.count, plan.offers.count, plan.autumn.count, plan.daily.count], [2, 4, 6, 4, 8, 3, 2, 2])
         XCTAssertNil(data.issues[VaultData.quantPlanFile])
         XCTAssertEqual(derived().quantProblems, [])
         let item = try XCTUnwrap(plan.items.first { $0.id == "w02-e" })
         XCTAssertEqual(item.kind, .apply)
         XCTAssertEqual(item.deadline.map(cal.isoDay), "2026-11-13")
-        XCTAssertEqual(item.links.map(\.label), ["The form"])
+        XCTAssertEqual(item.steps.map(\.text), ["Read what they ask for", "Write one page and the two short answers", "Send the form"])
+        XCTAssertEqual(item.links.map(\.label), ["Hollow Oak, interns", "The form"])
+        XCTAssertEqual(item.steps.map(\.links.count), [1, 0, 1])
         XCTAssertEqual(plan.items.first { $0.id == "w00-c" }?.algorithmTest, "Finds the first and the last place of a value that repeats.")
     }
 
@@ -65,7 +67,7 @@ final class QuantTests: XCTestCase {
         XCTAssertNil(plan.later)
         XCTAssertNil(plan.dailyMinutes)
         XCTAssertEqual(plan.items.map(\.id), ["a", "b", "c"])
-        XCTAssertEqual(plan.items[1], .init(id: "b", title: "Odd types"))
+        XCTAssertEqual(plan.items[1], .init(id: "b", title: "Odd types", steps: [.init(text: "Odd types")]), "without steps and without a text, the name is what there is to do")
         XCTAssertEqual(plan.items[2].links.map(\.label), ["Safe", "example.com"], "only web links, and one without a name says where it goes")
         XCTAssertEqual(plan.skipped, 8, "four items, a week, a test, a firm and a month")
         XCTAssertEqual(plan.daily, [], "a number of hours is no text")
@@ -91,6 +93,53 @@ final class QuantTests: XCTestCase {
                 _ = (d.quantSummary(), d.quantBars.count, d.quantDates.count, d.quantLeft.count, d.reading(for: .studying)?.arcs.count, d.quantProblems.count, d.quantFirms(.init()).count)
             }
         }
+    }
+
+    /// The steps of a goal with what to open for each: a page, a PDF, a video, a problem, or a tab of Desk.
+    func testTheStepsOfAGoal() throws {
+        let plan = try plan("""
+        {"weeks": [{"start": "2026-11-09", "items": [
+          {"id": "a", "title": "Steps", "detail": "Not said when there are steps", "about": "Why", "steps": [
+            {"do": "Watch", "links": [{"label": "One", "url": "https://www.youtube.com/watch?v=x", "minutes": 46}, {"label": "Two", "url": "https://youtu.be/y", "minutes": 0}, {"label": "Bad", "url": "file:///x"}]},
+            {"do": "Read", "links": [{"label": "Paper", "url": "https://example.com/a.PDF?x=1"}, {"label": "Arxiv", "url": "https://arxiv.org/pdf/1706.03762"}, {"label": "Drive", "url": "https://example.com/file", "kind": "pdf"}, {"label": "Odd", "url": "https://example.com/b", "kind": "dance"}]},
+            {"do": "Solve", "links": [{"label": "Sum", "url": "https://example.com/c", "kind": "problem"}]},
+            {"do": "Apply", "links": [{"label": "Where", "tab": "internships"}, {"tab": "uni"}, {"label": "Nowhere", "tab": "nowhere"}]},
+            {"links": [{"label": "Only a link", "url": "https://example.com/d"}]}, {"do": ""}, "text", null]},
+          {"id": "b", "title": "A text", "detail": "What to do", "links": [{"label": "L", "url": "https://example.com/e"}]},
+          {"id": "c", "title": "Both", "links": [{"label": "First", "url": "https://example.com/f"}], "steps": [{"do": "Go", "links": [{"label": "Second", "url": "https://example.com/g"}]}]}
+        ]}], "phases": [{"name": "One", "weeks": [0, 0], "line": "Slowly"}, {"name": "Odd"}, {"weeks": [1, 2]}, {"name": "After", "weeks": [1]}],
+         "daily": [{"text": "Sums", "links": [{"label": "Game", "url": "https://example.com/h"}]}]}
+        """)
+        let (a, b, c) = (plan.items[0], plan.items[1], plan.items[2])
+        XCTAssertEqual(a.about, "Why")
+        XCTAssertEqual(a.steps.map(\.text), ["Watch", "Read", "Solve", "Apply", "Open"])
+        XCTAssertEqual(a.steps[0].links.map(\.kind), [.video, .video], "a file is no link Desk opens")
+        XCTAssertEqual(a.steps[0].links.map(\.minutes), [46, nil])
+        XCTAssertEqual(a.steps[1].links.map(\.kind), [.pdf, .pdf, .pdf, .page], "by the address where the plan does not say it, or says a word that is none")
+        XCTAssertEqual(a.steps[2].links.map(\.kind), [.problem])
+        XCTAssertEqual(a.steps[3].links.map(\.place), [.tab(.internships), .tab(.uni)])
+        XCTAssertEqual(a.steps[3].links.map(\.label), ["Where", Tab.uni.title])
+        XCTAssertEqual(a.steps[3].links.map(\.url), [nil, nil])
+        XCTAssertEqual(b.steps, [.init(text: "What to do", links: b.links)], "an older plan has its text as the only step")
+        XCTAssertEqual(b.links.map(\.label), ["L"])
+        XCTAssertEqual(c.steps.map { $0.links.map(\.label) }, [["First", "Second"]], "links of the whole goal are there from its first step on")
+        XCTAssertEqual(plan.phases, [.init(name: "One", line: "Slowly", from: 0, to: 0), .init(name: "After", from: 1, to: 1)])
+        XCTAssertEqual(plan.later?.name, "After")
+        XCTAssertEqual(plan.daily.first?.links.map(\.label), ["Game"])
+        XCTAssertEqual(plan.skipped, 0)
+        // What a link says beside its name.
+        XCTAssertEqual(a.links.map(\.fact), ["46 min", "video", "PDF", "PDF", "PDF", "example.com", "example.com", "in Desk", "in Desk", "example.com"])
+    }
+
+    /// The weeks stand under the parts of the plan. A week that none of them names has no title.
+    func testTheWeeksByTheirParts() throws {
+        XCTAssertEqual(derived().quantParts.map { "\($0.phase?.name ?? "—") \($0.weeks.map(\.number))" }, ["The base [0, 1, 2, 3, 4]", "Speed [5, 6, 7, 8]", "Ready [9, 10, 11, 12, 13]"])
+        var data = data
+        data.quant?.phases = [.init(name: "Late", from: 12, to: 40), .init(name: "Turned round", from: 3, to: 1)]
+        let parts = Derived(data: data, now: Date()).quantParts
+        XCTAssertEqual(parts.map(\.phase?.name), [nil, "Turned round", nil, "Late"])
+        XCTAssertEqual(parts.flatMap(\.weeks).count, 14, "none is lost")
+        XCTAssertEqual(Derived(data: VaultData(), now: Date()).quantParts.count, 0)
     }
 
     /// A file that is missing or broken says which one and why. A vault without the plan says nothing.
@@ -124,7 +173,7 @@ final class QuantTests: XCTestCase {
             "1 item without a line in Career/Quant/Quant progress.md, so Desk cannot tick it.",
             "1 item with two lines or more in Career/Quant/Quant progress.md, so Desk cannot tick it.",
         ])
-        XCTAssertFalse(load().isDone(.init(id: "a", title: "One")), "of two lines for one item neither counts")
+        XCTAssertFalse(load().isDone(.init(id: "a", title: "One", steps: [])), "of two lines for one item neither counts")
     }
 
     // MARK: The ticks
@@ -206,7 +255,7 @@ final class QuantTests: XCTestCase {
         XCTAssertTrue(store.setQuant(item, done: false))
         XCTAssertFalse(store.d.isDone(item))
         XCTAssertNil(store.banner)
-        XCTAssertFalse(store.setQuant(.init(id: "w99-z", title: "Unknown"), done: true))
+        XCTAssertFalse(store.setQuant(.init(id: "w99-z", title: "Unknown", steps: []), done: true))
         XCTAssertEqual(store.banner, "Career/Quant/Quant progress.md has no line that ends in ^w99-z, so nothing was written.")
         XCTAssertEqual(try files.map { try Data(contentsOf: $0) }, before)
     }
@@ -239,7 +288,9 @@ final class QuantTests: XCTestCase {
     func testTheSizeIsRemembered() throws {
         let name = "desk-quant-\(UUID().uuidString)", defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        let store = Store(prefs: Preferences(defaults: defaults))
+        let prefs = Preferences(defaults: defaults)
+        prefs.wantsLive = false
+        let store = Store(prefs: prefs)
         XCTAssertEqual(store.d.quantSize, .core)
         store.setQuantSize(.low)
         XCTAssertEqual(store.d.quantSize, .low)
@@ -256,7 +307,6 @@ final class QuantTests: XCTestCase {
 
     func testWhichWeekIsNowAndWhatStandsOpen() throws {
         XCTAssertEqual(["2026-01-01", "2026-10-26", "2026-11-01", "2026-11-02", "2027-01-31", "2027-02-01", "2028-01-01"].map { derived(on: $0).quantNow }, [0, 0, 0, 1, 13, 14, 14])
-        XCTAssertEqual(derived().quantLast, 14, "the autumn comes after the last week")
         XCTAssertNil(derived().quantWeek(14))
         XCTAssertNil(derived().quantWeek(-1))
         XCTAssertEqual(derived(on: "2027-02-01").quantSummary().map(\.text).joined(), "Quant: the 14 weeks are over.")
@@ -266,48 +316,91 @@ final class QuantTests: XCTestCase {
         XCTAssertEqual(derived(note: try ticked(note, ["w02-e"])).quantNext(week)?.id, "w02-b")
         XCTAssertNil(derived(note: try ticked(note, ["w02-b", "w02-d", "w02-e"])).quantNext(week))
         // The daily minutes are those of the day, and in another week those of its first day.
-        XCTAssertEqual(d.quantDaily(week), "Ten flash cards, then redo one mistake from yesterday")
-        XCTAssertEqual(d.quantDaily(try XCTUnwrap(d.quantWeek(9))), "Read one page aloud, then ten flash cards")
-        XCTAssertNil(derived(on: "2027-02-01").quantDaily(week).flatMap { $0.isEmpty ? $0 : nil })
+        XCTAssertEqual(d.quantDaily(week)?.text, "Ten flash cards, then redo one mistake from yesterday")
+        XCTAssertEqual(d.quantDaily(try XCTUnwrap(d.quantWeek(9)))?.text, "Read one page aloud, then ten flash cards")
+        XCTAssertEqual(d.quantDaily(week)?.links.map(\.label), ["Flash cards"])
         XCTAssertEqual(Derived.hoursWords(2.5), "2 h 30")
         XCTAssertEqual(Derived.hoursWords(4), "4 h")
         XCTAssertEqual(Derived.hoursWords(0.75), "45 min")
         XCTAssertEqual(Derived.hoursWords(0), "0 h")
     }
 
-    /// The row he clicked is the chosen one: Space ticks it and Return opens it in place. A row that left the page is let go.
-    func testTheChosenRowAndTheKeys() throws {
+    /// The goal he is on: the one he last worked on until it is done, in whatever week, or else what the week asks for first.
+    func testTheGoalOfNow() throws {
         let store = Store(demoDay: afterTheExam)
+        var opened: [String] = []
+        store.hand = { opened.append($0.absoluteString) }
+        func item(_ id: String) throws -> QuantPlan.Item { try XCTUnwrap(store.d.quantItem(id)) }
+        XCTAssertEqual(store.quantGoal?.id, "w05-d", "the nearest deadline")
+        // A step or a link of another goal of this week, and he is on that one.
+        store.setQuantStep(0, of: try item("w05-a"), done: true)
+        XCTAssertEqual(store.quantGoal?.id, "w05-a")
+        XCTAssertEqual(store.quantMarks.step(of: try item("w05-a")), 1)
+        store.openQuant(try XCTUnwrap(item("w05-c").steps[0].links.first), of: try item("w05-c"))
+        XCTAssertEqual(store.quantGoal?.id, "w05-c")
+        XCTAssertEqual(opened, ["https://example.com/demo/quant/lecture-19"])
+        // Something left behind counts too. A look into a week to come does not move him.
+        store.setQuantStep(0, of: try item("w01-b"), done: true)
+        XCTAssertEqual(store.quantGoal?.id, "w01-b")
+        store.setQuant(try item("w01-b"), done: true)
+        store.setQuantStep(0, of: try item("w09-b"), done: true)
+        XCTAssertEqual(store.quantGoal?.id, "w05-d")
+        // Unless he says so.
+        store.workOn(try item("w09-b"))
+        XCTAssertEqual(store.quantGoal?.id, "w09-b")
+        XCTAssertTrue(store.setQuant(try item("w09-b"), done: true))
+        XCTAssertEqual(store.quantGoal?.id, "w05-d", "done: back to what the week asks for")
+        for id in ["w05-a", "w05-b", "w05-c", "w05-d", "w05-e"] { store.setQuant(try item(id), done: true) }
+        XCTAssertNil(store.quantGoal, "the week is done")
+        XCTAssertNil(store.banner)
+    }
+
+    /// The steps he ticked and the links he opened. In Demo they stay in memory; in his own Desk they are bookmarks of the app.
+    func testTheMarksInsideAGoal() throws {
+        let name = "desk-quant-\(UUID().uuidString)", defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let prefs = Preferences(defaults: defaults)
+        prefs.wantsLive = false
+        let store = Store(prefs: prefs)
+        store.hand = { _ in }
+        let item = try XCTUnwrap(store.d.quantItem("w01-c")), other = try XCTUnwrap(store.d.quantItem("w05-c"))
+        XCTAssertEqual(store.quantMarks.next(1, of: item)?.label, "Pairs that add up")
+        store.openQuant(item.steps[1].links[0], of: item)
+        store.openQuant(item.steps[1].links[2], of: item)
+        XCTAssertEqual(store.quantMarks.next(1, of: item)?.label, "Longest run", "the first he has not opened")
+        XCTAssertTrue(store.quantMarks.isOpened(item.steps[1].links[2], of: item))
+        XCTAssertFalse(store.quantMarks.isOpened(item.steps[1].links[2], of: other), "the same page can be asked for by two goals")
+        XCTAssertEqual(store.quantMarks.step(of: item), 0)
+        for step in item.steps.indices { store.setQuantStep(step, of: item, done: true) }
+        XCTAssertNil(store.quantMarks.step(of: item))
+        store.setQuantStep(1, of: item, done: false)
+        XCTAssertEqual(store.quantMarks.step(of: item), 1)
+        XCTAssertTrue(store.d.isDone(item) == data.quantTicks.done.contains("w01-c"), "the steps do not touch the goal's own tick")
+        XCTAssertNil(defaults.data(forKey: "quantMarks"), "nothing of the demo is kept")
+        // The same marks, written and read as his own Desk does.
+        let kept = Preferences(defaults: defaults)
+        XCTAssertNil(kept.quantMarks)
+        kept.quantMarks = store.quantMarks
+        XCTAssertEqual(Preferences(defaults: defaults).quantMarks, store.quantMarks)
+        XCTAssertEqual(Preferences(defaults: defaults).quantMarks?.goal, "w01-c")
+        defaults.set(Data("broken".utf8), forKey: "quantMarks")
+        XCTAssertNil(Preferences(defaults: defaults).quantMarks)
+    }
+
+    /// A link to one of Desk's own tabs goes there. Where that tab is off, it says so instead of doing nothing.
+    func testALinkToATabOfDesk() throws {
+        let store = Store(demoDay: afterTheExam), item = try XCTUnwrap(store.d.quantItem("w05-d"))
+        store.hand = { XCTFail("no browser for \($0)") }
         store.tab = .studying
-        func done(_ id: String) -> Bool { store.data.quantTicks.done.contains(id) }
-        XCTAssertEqual(store.quantStanding, ["w05-d"], "the nearest deadline")
-        store.selection = .quantItem("w05-a")
-        store.open(.quantItem("w05-a"))
-        XCTAssertEqual(store.quantStanding, ["w05-a", "w05-d"])
-        XCTAssertFalse(store.inspectorOpen)
-        store.tickSelection()
-        XCTAssertTrue(done("w05-a"))
-        store.tickSelection()
-        XCTAssertFalse(done("w05-a"))
-        store.open(.quantItem("w05-a"))
-        // Ticking the only one that is open opens the next.
-        store.selection = .quantItem("w05-d")
-        store.tickSelection()
-        XCTAssertTrue(done("w05-d"))
-        XCTAssertEqual(store.quantStanding, ["w05-a"])
-        // In another week, or at another size, nothing is chosen and its own next one stands open.
-        store.selection = .quantItem("w05-a")
-        store.turnQuant(to: 6)
-        XCTAssertNil(store.selection)
-        store.tickSelection()
-        XCTAssertFalse(done("w05-a"))
-        XCTAssertEqual(store.quantStanding, Set([store.d.quantWeek(6).flatMap(store.d.quantNext)?.id].compactMap { $0 }))
-        // Back with the arrow, this week is this week and not a number, so on Monday the page goes on by itself.
-        store.turnQuant(to: 5)
-        XCTAssertNil(store.quantShown)
-        store.selection = .quantItem("w05-a")
-        store.setQuantSize(.low)
-        XCTAssertNil(store.selection)
+        store.guide = .goal("w05-d")
+        store.openQuant(.init(label: "Internship apps", place: .tab(.internships)), of: item)
+        XCTAssertEqual(store.tab, .internships)
+        XCTAssertNil(store.guide)
+        store.prefs.setShown(false, tab: .internships)
+        store.show(.studying)
+        store.openQuant(.init(label: "Internship apps", place: .tab(.internships)), of: item)
+        XCTAssertEqual(store.tab, .studying)
+        XCTAssertEqual(store.banner, "Internship apps is not one of your tabs now. Customise can bring it back.")
     }
 
     // MARK: What follows from the ticks
@@ -349,10 +442,10 @@ final class QuantTests: XCTestCase {
         XCTAssertEqual(derived(on: "2026-10-01").quantLeft.count, 0)
     }
 
-    func testTheNextFiveDates() {
-        XCTAssertEqual(derived().quantDates.map { "\($0.title) \($0.days)" }, ["Hollow Oak Trading closes 2", "Paperlight Research closes 9", "Gannet & Thistle closes 23", "Test 1 38", "Sable Fjord Capital closes 56"])
+    func testTheNextThreeDates() {
+        XCTAssertEqual(derived().quantDates.map { "\($0.title) \($0.days)" }, ["Hollow Oak Trading closes 2", "Paperlight Research closes 9", "Gannet & Thistle closes 23"])
         XCTAssertEqual(derived(on: "2026-11-13").quantDates.first?.days, 0, "today counts")
-        XCTAssertEqual(derived(on: "2026-11-14").quantDates.count, 5)
+        XCTAssertEqual(derived(on: "2026-11-14").quantDates.count, 3)
         XCTAssertEqual(derived(on: "2027-01-31").quantDates.count, 0)
         XCTAssertFalse(derived(on: "2027-01-31").shows("quant.dates"))
     }
@@ -395,9 +488,9 @@ final class QuantTests: XCTestCase {
     }
 
     func testTheNotesByTheirNames() {
-        XCTAssertEqual(derived().quantNotes.map(\.title), ["Plan", "Test log", "Progress"])
+        XCTAssertEqual(derived().quantNotes.map(\.title), ["Plan", "Library", "Test log", "Progress"])
         var data = data
-        data.quantNotes = ["Career/Quant/Quant progress.md", "Career/Quant/Desk prompt - Quant tab.md", "Career/Quant/Interview questions.md", "Career/Quant/Quant zebra.md", "Career/Quant/Quant week by week.md", "Career/Quant/Quant plan.md"]
+        data.quantNotes = ["Career/Quant/Quant progress.md", "Career/Quant/Desk prompt - Quant tab.md", "Career/Quant/Interview questions.md", "Career/Quant/Quant zebra.md", "Career/Quant/Quant week by week.md", "Career/Quant/Quant plan.md"].map { QuantNote(path: $0) }
         XCTAssertEqual(Derived(data: data, now: Date()).quantNotes.map(\.title), ["Plan", "Week by week", "Progress", "Interview questions", "Zebra"])
     }
 
@@ -415,8 +508,8 @@ final class QuantTests: XCTestCase {
         func ids(_ slot: DeskSection.Slot, _ d: Derived) -> [String] { TabLayout.shown(.studying, prefs: nil, d).filter { $0.slot == slot }.map(\.id) }
         XCTAssertEqual(ids(.lead, after), ["quant.week"])
         XCTAssertEqual(ids(.side, after), ["quant.dates"])
-        XCTAssertEqual(ids(.main, after), ["quant.progress", "quant.projects", "quant.firms"])
-        XCTAssertEqual(ids(.rail, after), ["quant.know", "quant.tests", "quant.offers", "quant.notes", "study.done"])
+        XCTAssertEqual(ids(.main, after), [], "the rest of the plan is in the pop-up")
+        XCTAssertEqual(ids(.rail, after), ["study.done"])
         XCTAssertEqual(ids(.lead, before), ["study.parts", "quant.week"])
         XCTAssertFalse(ids(.rail, before).contains("study.done"), "an exam that is ahead leaves no empty column")
         // The cockpit names the dial by what it shows.
@@ -456,7 +549,6 @@ final class QuantTests: XCTestCase {
         XCTAssertEqual(reading.arcs.filter { $0.opens == .quantWeek(1) }.map(\.tone), [.bright, .faint])
         XCTAssertEqual(reading.ticks.filter(\.long).count, 2, "the two days of the tests")
         XCTAssertEqual(reading.ticks.compactMap(\.text), ["Nov", "Dec", "Jan"])
-        XCTAssertEqual(d.reading(for: .studying, week: 8)?.arcs.filter { $0.opens == .quantWeek(8) }.map(\.tone), [.dim], "the week he turned to")
         // On the day itself, after the last test, and after the last week.
         XCTAssertEqual(derived(on: "2026-12-19").reading(for: .studying)?.face.value, [.init(text: "Today")])
         XCTAssertEqual(derived(on: "2027-01-31").reading(for: .studying)?.face.title, "The second full test")
@@ -466,23 +558,15 @@ final class QuantTests: XCTestCase {
         XCTAssertNil(over.steps)
     }
 
-    /// A click on a week opens it on Studying, from wherever the gauge stands.
-    func testAWeekOfTheGaugeOpensOnItsPage() {
+    /// A click on a week of the gauge opens it in the pop-up, wherever the gauge stands. He stays on the tab he is on.
+    func testAWeekOfTheGaugeOpensInThePopUp() {
         let store = Store(demoDay: afterTheExam)
         store.show(.today)
         store.showCockpit = true
         store.open(.quantWeek(8))
-        XCTAssertEqual(store.tab, .studying)
+        XCTAssertEqual(store.guide, .weeks(8))
+        XCTAssertEqual(store.tab, .today)
         XCTAssertFalse(store.showCockpit)
         XCTAssertFalse(store.inspectorOpen)
-        XCTAssertEqual(store.quantShown, 8)
-        store.open(.quantWeek(store.d.quantNow))
-        XCTAssertNil(store.quantShown, "this week is no other week")
-        // A page of his own that has the block keeps him there.
-        store.prefs.ownTabs = [Tab.own1.rawValue: "Quant"]
-        store.prefs.place(SectionID.quantWeek, at: .lead, tab: .own1)
-        store.show(.own1)
-        store.open(.quantWeek(3))
-        XCTAssertEqual(store.tab, .own1)
     }
 }

@@ -64,9 +64,20 @@ enum Links {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
+    /// Web pages open in Chrome, whatever the Mac's own browser is; without Chrome, there. Other links go to the app they name.
     @MainActor
     static func open(_ url: URL?) {
         guard let url else { return }
-        NSWorkspace.shared.open(url)
+        guard let browser = browser(for: url, chrome: NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome")) else {
+            NSWorkspace.shared.open(url)
+            return
+        }
+        NSWorkspace.shared.open([url], withApplicationAt: browser, configuration: NSWorkspace.OpenConfiguration()) { _, problem in
+            // Chrome was found and still did not take it: better in the other browser than nowhere.
+            if problem != nil { DispatchQueue.main.async { NSWorkspace.shared.open(url) } }
+        }
     }
+
+    /// The app for a web page: Chrome, where it is installed. `nil`: the Mac decides.
+    static func browser(for url: URL, chrome: URL?) -> URL? { web(url.absoluteString) == nil ? nil : chrome }
 }

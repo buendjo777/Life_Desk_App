@@ -27,16 +27,68 @@ extension Derived {
     /// The subjects with something to know.
     var quantSubjects: [QuantPlan.Subject] { quant?.subjects.filter { !$0.know.isEmpty } ?? [] }
 
-    /// The notes of the plan's folder, without the "Quant" most of them start with: the plan first, then its parts, then the
-    /// rest as he named them. A brief for Desk itself is no study note.
-    var quantNotes: [(title: String, path: String)] {
+    /// The notes of the plan's folder: the plan first, then its parts, then the rest by name. A brief for Desk itself is no study note.
+    var quantNotes: [QuantNote] {
         let order = ["Plan", "Week by week", "Projects", "Library", "Tests", "Test log", "Firms and dates", "Who gets in", "Progress"]
-        let notes = data.quantNotes.compactMap { path -> (title: String, path: String)? in
-            let name = (path as NSString).lastPathComponent.replacingOccurrences(of: ".md", with: "")
-            guard !name.hasPrefix("Desk prompt") else { return nil }
-            return (name.hasPrefix("Quant ") && name.count > 6 ? name.dropFirst(6).prefix(1).uppercased() + name.dropFirst(7) : name, path)
+        func place(_ note: QuantNote) -> (Int, String) { (order.firstIndex(of: note.title) ?? order.count, note.title) }
+        return data.quantNotes.filter { !$0.title.hasPrefix("Desk prompt") }.sorted { place($0) < place($1) }
+    }
+
+    // MARK: The pop-up
+
+    /// The pages beside the goals: what Desk draws from the plan, then the notes it has no page of its own for. A part that is not
+    /// there takes no line, and where the plan itself is missing the note stands in for it.
+    var guidePages: [(title: String, page: GuidePage)] {
+        let notes = quantNotes
+        func entry(_ title: String, _ page: GuidePage, _ exists: Bool = true) -> (title: String, page: GuidePage)? {
+            exists ? (title, page) : notes.first { page.notes.contains($0.title) }.map { (title, .note($0.path)) }
         }
-        return notes.enumerated().sorted { (order.firstIndex(of: $0.element.title) ?? order.count, $0.offset) < (order.firstIndex(of: $1.element.title) ?? order.count, $1.offset) }.map(\.element)
+        let drawn = [
+            notes.first { $0.title == "Plan" }.map { (title: "Overview", page: GuidePage.note($0.path)) },
+            entry("All weeks", .weeks(nil), quant?.weeks.isEmpty == false), entry("Progress", .progress, !quantBars.isEmpty),
+            entry("Projects", .projects, quant?.projects.isEmpty == false), entry("Tests", .tests, quant?.tests.isEmpty == false),
+            entry("Firms", .firms, quant?.firms.isEmpty == false),
+        ].compactMap { $0 }
+        let told = Set(["Plan"] + [GuidePage.weeks(nil), .progress, .projects, .tests, .firms].flatMap(\.notes))
+        return drawn + notes.filter { !told.contains($0.title) }.map { ($0.title, .note($0.path)) }
+    }
+
+    /// The notes a page of Desk's own is drawn from, to read them whole.
+    func quantNotes(behind page: GuidePage) -> [QuantNote] { quantNotes.filter { page.notes.contains($0.title) } }
+
+    /// The entry of the list that stands for a page: its own, or the one that is drawn from that note.
+    func guideEntry(_ page: GuidePage) -> GuidePage? {
+        let pages = guidePages.map(\.page)
+        if case .note(let path, _) = page {
+            return pages.first { $0 == .note(path) } ?? pages.first { quantNotes(behind: $0).contains { $0.path == path } }
+        }
+        return pages.first { $0.isSame(as: page) }
+    }
+
+    /// Where his notes say more about a goal: the note with a heading of its subject's name, and the page of its kind. The list of
+    /// ticks says no more than the goal does.
+    func quantNotes(about item: QuantPlan.Item) -> [(title: String, page: GuidePage)] {
+        let about = item.subject.flatMap { subject in
+            quantNotes.lazy.filter { $0.path != VaultData.quantProgressFile && Parse.headings($0.text ?? "", level: 2).contains(subject) }.first.map { (title: "\($0.title): \(subject)", page: GuidePage.note($0.path, at: subject)) }
+        }
+        let kind: GuidePage? = switch item.kind {
+        case .project: .projects
+        case .test: .tests
+        case .apply: .firms
+        default: nil
+        }
+        return [about, kind.flatMap { kind in guidePages.first { $0.page == kind } }].compactMap { $0 }
+    }
+
+    /// The page for a link of a note to another: "Quant library#Probability". `nil`: that note is not in the plan's folder.
+    func guidePage(named target: String) -> GuidePage? {
+        let parts = target.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+        var name = ((parts[0] as NSString).lastPathComponent).lowercased()
+        if name.hasSuffix(".md") { name.removeLast(3) }
+        guard let note = quantNotes.first(where: { (($0.path as NSString).lastPathComponent as NSString).deletingPathExtension.lowercased() == name }) else { return nil }
+        if parts.count > 1, !parts[1].isEmpty, !parts[1].hasPrefix("^") { return .note(note.path, at: parts[1]) }
+        // Where Desk has a page of its own for it, that one: it is the same and can be ticked and filtered.
+        return guidePages.map(\.page).first { $0.notes.first == note.title } ?? .note(note.path)
     }
 
     // MARK: The week
@@ -49,12 +101,14 @@ extension Derived {
         return quant.weeks.last { $0.start <= today }?.id ?? 0
     }
 
-    /// The last page the arrows reach: the autumn, or the last week when the plan says nothing about it.
-    var quantLast: Int { quant.map { $0.autumn.isEmpty ? max(0, $0.weeks.count - 1) : $0.weeks.count } ?? 0 }
-
     func quantWeek(_ index: Int) -> QuantPlan.Week? {
         quant.flatMap { $0.weeks.indices.contains(index) ? $0.weeks[index] : nil }
     }
+
+    func quantItem(_ id: String) -> QuantPlan.Item? { quant?.items.first { $0.id == id } }
+
+    /// The week a goal belongs to.
+    func quantWeek(of id: String) -> QuantPlan.Week? { quant?.weeks.first { $0.items.contains { $0.id == id } } }
 
     func isDone(_ item: QuantPlan.Item) -> Bool { data.quantTicks.done.contains(item.id) }
 
@@ -74,7 +128,20 @@ extension Derived {
         QuantPlan.Group.allCases.flatMap { group in week.items.filter { $0.kind.group == group && shows($0) } }
     }
 
-    /// The one that stands open: the nearest deadline among what is not ticked, or else the first.
+    func progress(_ week: QuantPlan.Week) -> Progress {
+        let items = quantItems(week)
+        return Progress(done: items.filter(isDone).count, total: items.count)
+    }
+
+    /// The weeks by the parts of the plan. Weeks that no part names stand without a title.
+    var quantParts: [(phase: QuantPlan.Phase?, weeks: [QuantPlan.Week])] {
+        (quant?.weeks ?? []).reduce(into: []) { parts, week in
+            let phase = quant?.phases.first { ($0.from...max($0.from, $0.to)).contains(week.number) }
+            if let last = parts.last, last.phase == phase { parts[parts.count - 1].weeks.append(week) } else { parts.append((phase, [week])) }
+        }
+    }
+
+    /// The one to do first: the nearest deadline among what is not ticked, or else the first.
     func quantNext(_ week: QuantPlan.Week) -> QuantPlan.Item? {
         let open = quantItems(week).filter { !isDone($0) }
         let dated = open.compactMap { item in item.deadline.map { (item, $0) } }
@@ -82,9 +149,9 @@ extension Derived {
     }
 
     /// The daily 15 minutes that hold on a day. In another week than this one: on its first day.
-    func quantDaily(_ week: QuantPlan.Week) -> String? {
+    func quantDaily(_ week: QuantPlan.Week) -> QuantPlan.Daily? {
         let day = week.id == quantNow ? today : week.start
-        return quant?.daily.first { ($0.until ?? .distantFuture) >= day }?.text
+        return quant?.daily.first { ($0.until ?? .distantFuture) >= day }
     }
 
     /// What he skipped in the weeks behind him, oldest first.
@@ -123,10 +190,10 @@ extension Derived {
         let days: Int
     }
 
-    /// The next five days the plan names.
+    /// The next three days the plan names.
     var quantDates: [QuantDate] {
         let days = quant?.weeks.flatMap(\.dates).compactMap { day in day.date.map { (day.text, $0) } } ?? []
-        return days.filter { $0.1 >= today }.sorted { $0.1 < $1.1 }.prefix(5).enumerated().map { index, day in
+        return days.filter { $0.1 >= today }.sorted { $0.1 < $1.1 }.prefix(3).enumerated().map { index, day in
             QuantDate(id: index, title: day.0, date: day.1, days: cal.days(from: today, to: day.1))
         }
     }
@@ -193,8 +260,8 @@ extension Derived {
     }
 
     /// The plan's weeks as pieces of the scale, each lit by the share of it that is ticked, with the needle on today. The rim is this
-    /// week's items, the long ticks are the days of the tests. `shown`: the week he turned to, a shade brighter than the others.
-    func quantReading(shown: Int? = nil) -> GaugeReading? {
+    /// week's items, the long ticks are the days of the tests.
+    var quantReading: GaugeReading? {
         guard let quant, let first = quant.weeks.first?.start, let last = quant.weeks.last else { return nil }
         let span = Double(max(1, cal.days(from: first, to: last.end) + 1)), gap = 0.0022
         func at(_ day: Date) -> Double { min(1, max(0, Double(cal.days(from: first, to: day)) / span)) }
@@ -205,7 +272,7 @@ extension Derived {
             let lit = counted.isEmpty ? start : start + (end - start) * Double(done) / Double(counted.count)
             let days = "\(cal.shortDay(week.start)) to \(cal.shortDay(week.end))"
             let face = GaugeReading.Face(value: [.init(text: "Week", unit: true), .init(text: String(week.number))], title: week.theme ?? days, note: week.theme == nil ? nil : days)
-            let pieces: [(name: String, from: Double, to: Double, tone: GaugeReading.Tone)] = [("done", start, lit, .bright), ("open", lit, end, week.id == shown && week.id != quantNow ? .dim : .faint)]
+            let pieces: [(name: String, from: Double, to: Double, tone: GaugeReading.Tone)] = [("done", start, lit, .bright), ("open", lit, end, .faint)]
             return pieces.filter { $0.from < $0.to }.map { .init(id: "quant.\(week.id).\($0.name)", start: $0.from, end: $0.to, tone: $0.tone, face: face, opens: .quantWeek(week.id)) }
         }
         // The name of a month stands at the week that starts nearest to its middle.
