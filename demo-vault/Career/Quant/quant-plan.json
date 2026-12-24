@@ -817,7 +817,13 @@
        ]
       },
       {
-       "do": "Write the middle score in the test log"
+       "do": "Write the middle score in the test log",
+       "links": [
+        {
+         "label": "Test log",
+         "note": "Quant test log"
+        }
+       ]
       }
      ],
      "done_when": "The score is in the test log."

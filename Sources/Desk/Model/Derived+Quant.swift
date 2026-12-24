@@ -86,7 +86,7 @@ extension Derived {
         var name = ((parts[0] as NSString).lastPathComponent).lowercased()
         if name.hasSuffix(".md") { name.removeLast(3) }
         guard let note = quantNotes.first(where: { (($0.path as NSString).lastPathComponent as NSString).deletingPathExtension.lowercased() == name }) else { return nil }
-        if parts.count > 1, !parts[1].isEmpty, !parts[1].hasPrefix("^") { return .note(note.path, at: parts[1]) }
+        if parts.count > 1, !parts[1].isEmpty, !parts[1].hasPrefix("^") { return .note(note.path, at: Parse.part(parts[1], of: note.text ?? "")) }
         // Where Desk has a page of its own for it, that one: it is the same and can be ticked and filtered.
         return guidePages.map(\.page).first { $0.notes.first == note.title } ?? .note(note.path)
     }

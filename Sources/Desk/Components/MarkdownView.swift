@@ -103,7 +103,7 @@ struct NoteBlocks: View {
         case .code(let text):
             Text(verbatim: text).style(\.mono, \.ink).fixedSize(horizontal: false, vertical: true).padding(t.sp12)
                 .frame(maxWidth: .infinity, alignment: .leading).background(t.raised, in: RoundedRectangle(cornerRadius: t.radiusNav))
-        case .text(let text): words(text)
+        case .text(let text): if let aside = Parse.aside(text) { words(aside, \.small, color: \.inkMuted) } else { words(text) }
         }
     }
 

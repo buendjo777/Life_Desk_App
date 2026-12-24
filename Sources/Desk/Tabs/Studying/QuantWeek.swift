@@ -33,7 +33,7 @@ struct QuantWeek: View {
         let begun = week.start <= d.today
         SectionHeader(title: begun ? "Then this week" : "Then, from \(d.cal.shortDay(week.start))") {
             if let hours = d.quant?.hours {
-                CountedMenu(items: QuantSize.allCases.map { .init(id: $0, title: "\(hours[$0] ?? 0) hours a week") }, selection: Binding(get: { store.d.quantSize }, set: { store.setQuantSize($0) }))
+                CountedMenu(items: QuantSize.allCases.map { .init(id: $0, title: "\(hours[$0] ?? 0) hours a week") }, quiet: true, selection: Binding(get: { store.d.quantSize }, set: { store.setQuantSize($0) }))
             }
         }
         .padding(.top, t.sp16)
@@ -264,7 +264,11 @@ struct QuantFacts: View {
 /// What a link of the plan opens, at a glance: a video, a PDF, a problem, a page, or a tab of Desk.
 extension QuantPlan.Link {
     var symbol: String {
-        if case .tab = place { return "macwindow" }
+        switch place {
+        case .tab: return "macwindow"
+        case .note: return "note.text"
+        case .web: break
+        }
         return switch kind {
         case .video: "play.rectangle"
         case .pdf: "doc.text"
@@ -273,9 +277,10 @@ extension QuantPlan.Link {
         }
     }
 
-    /// Its length, or what and where it is: "46 min", "PDF", "leetcode.com".
+    /// Its length, or what and where it is: "46 min", "PDF", "leetcode.com", "note".
     var fact: String {
         if let minutes { return Derived.hoursWords(Double(minutes) / 60) }
+        if case .note = place { return "note" }
         guard case .web(let url) = place else { return "in Desk" }
         let host = url.host() ?? ""
         return switch kind {
@@ -434,9 +439,9 @@ struct QuantFold<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        let open = store.prefs.quantFolds[id] ?? standing
+        let open = store.quantFolds[id] ?? standing
         VStack(alignment: .leading, spacing: 0) {
-            Button { store.prefs.quantFolds[id] = !open } label: {
+            Button { store.quantFolds[id] = !open } label: {
                 HStack(spacing: t.sp12) {
                     VStack(alignment: .leading, spacing: t.sp2) {
                         Text(verbatim: title).style(\.rowTitle, \.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)

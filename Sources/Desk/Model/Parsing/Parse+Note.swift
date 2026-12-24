@@ -18,6 +18,17 @@ struct NoteSection: Hashable {
     /// `nil`: the start of the note.
     var title: String?
     var blocks: [NoteBlock] = []
+
+    /// It only names other notes, one a line.
+    var isIndex: Bool {
+        !blocks.isEmpty && blocks.allSatisfy { block in
+            switch block {
+            case .table(_, let rows): !rows.isEmpty && rows.allSatisfy { $0.first?.contains("[[") == true }
+            case .line(_, _, let text): text.contains("[[")
+            default: false
+            }
+        }
+    }
 }
 
 extension Parse {
@@ -27,8 +38,28 @@ extension Parse {
         return splitLines(text).compactMap { heading($0, level: level).map(bare) }
     }
 
-    /// Without the marks of bold, for a title that is drawn as it is.
-    private static func bare(_ title: String) -> String { title.replacingOccurrences(of: "**", with: "") }
+    /// A title as plain words, since it is drawn as it is: without the marks of bold and code, and with the words of a link alone.
+    private static func bare(_ title: String) -> String {
+        plainWikilinks(title).replacing(/\[([^\[\]\n]*)\]\([^()\n]*\)/) { String($0.1) }
+            .replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: "")
+    }
+
+    /// The part a link to a heading leads to: the `##` of that name, or the one that heading stands in. `nil`: the note has no such heading.
+    static func part(_ heading: String, of text: String) -> String? {
+        func key(_ title: String) -> String { nameKey(bare(title)).filter { $0.isLetter || $0.isNumber } }
+        // `[[Note#Books#Free ones]]` names the way there. The last is where it ends.
+        let name = key(heading.components(separatedBy: "#").last ?? heading), sections = note(text)
+        return (sections.first { $0.title.map(key) == name } ?? sections.first { section in
+            section.blocks.contains { if case .heading(_, let title) = $0 { key(title) == name } else { false } }
+        })?.title
+    }
+
+    /// The words of a paragraph that stands wholly in italics: a remark on the note, such as who wrote it. `nil`: it is not one.
+    static func aside(_ text: String) -> String? {
+        guard text.count > 2, let mark = text.first, mark == "*" || mark == "_", text.last == mark else { return nil }
+        let words = text.dropFirst().dropLast()
+        return words.contains(mark) ? nil : String(words)
+    }
 
     /// One of his notes, cut into sections. Its own title goes: the page has it already. So do the codes at the end of the ticks.
     static func note(_ text: String) -> [NoteSection] {

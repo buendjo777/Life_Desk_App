@@ -301,6 +301,9 @@ final class QuantTests: XCTestCase {
         XCTAssertEqual(Preferences(defaults: defaults).quantFolds, [:])
         store.prefs.quantFolds["wave 1"] = false
         XCTAssertEqual(Preferences(defaults: defaults).quantFolds, ["wave 1": false])
+        store.quantFolds["wave 2"] = true
+        XCTAssertEqual(store.quantFolds, ["wave 2": true])
+        XCTAssertEqual(Preferences(defaults: defaults).quantFolds, ["wave 1": false], "what he opens in Demo is not kept")
         defaults.set("huge", forKey: "quantSize")
         XCTAssertEqual(Preferences(defaults: defaults).quantSize, .core)
     }
@@ -339,6 +342,15 @@ final class QuantTests: XCTestCase {
         store.openQuant(try XCTUnwrap(item("w05-c").steps[0].links.first), of: try item("w05-c"))
         XCTAssertEqual(store.quantGoal?.id, "w05-c")
         XCTAssertEqual(opened, ["https://example.com/demo/quant/lecture-19"])
+        // One that is done is only looked up again, also when its tick is taken back later.
+        let done = try item("w01-c")
+        XCTAssertTrue(store.d.isDone(done))
+        store.openQuant(try XCTUnwrap(done.steps.flatMap(\.links).first), of: done)
+        store.setQuantStep(0, of: done, done: true)
+        store.setQuant(done, done: false)
+        XCTAssertEqual(store.quantGoal?.id, "w05-c")
+        store.setQuant(done, done: true)
+        opened = Array(opened.prefix(1))
         // Something left behind counts too. A look into a week to come does not move him.
         store.setQuantStep(0, of: try item("w01-b"), done: true)
         XCTAssertEqual(store.quantGoal?.id, "w01-b")
@@ -382,9 +394,27 @@ final class QuantTests: XCTestCase {
         XCTAssertNil(kept.quantMarks)
         kept.quantMarks = store.quantMarks
         XCTAssertEqual(Preferences(defaults: defaults).quantMarks, store.quantMarks)
-        XCTAssertEqual(Preferences(defaults: defaults).quantMarks?.goal, "w01-c")
+        XCTAssertNil(store.quantMarks.goal, "that goal is done already")
+        let now = try XCTUnwrap(store.quantGoal)
+        store.setQuantStep(0, of: now, done: true)
+        kept.quantMarks = store.quantMarks
+        XCTAssertEqual(Preferences(defaults: defaults).quantMarks?.goal, now.id)
         defaults.set(Data("broken".utf8), forKey: "quantMarks")
         XCTAssertNil(Preferences(defaults: defaults).quantMarks)
+    }
+
+    /// The plan is revised under him. A step put in before the one he ticked, or taken out, leaves the tick where he made it.
+    func testAStepIsKnownByItsWords() throws {
+        var item = try XCTUnwrap(derived().quantItem("w01-c")), marks = QuantMarks()
+        let first = item.steps[0]
+        marks.set(0, of: item, done: true)
+        item.steps.insert(.init(text: "Something new"), at: 0)
+        XCTAssertEqual(item.steps.indices.map { marks.isDone($0, of: item) }.prefix(3), [false, true, false])
+        item.steps.append(first)
+        XCTAssertFalse(marks.isDone(item.steps.count - 1, of: item), "the same words twice are two steps")
+        marks.set(item.steps.count - 1, of: item, done: true)
+        marks.set(1, of: item, done: false)
+        XCTAssertEqual(item.steps.indices.filter { marks.isDone($0, of: item) }, [item.steps.count - 1])
     }
 
     /// A link to one of Desk's own tabs goes there. Where that tab is off, it says so instead of doing nothing.

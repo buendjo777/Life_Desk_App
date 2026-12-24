@@ -113,7 +113,7 @@ private struct GuideList: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let week {
                     title(week.id == d.quantNow ? "This week" : "Week \(week.number)")
-                    ForEach(d.guideGoals(week, page)) { item in
+                    ForEach(d.guideGoals(week, page, now: goal?.id)) { item in
                         GuideLine(title: item.title, mark: d.isDone(item) ? .done : item.id == goal?.id ? .now : nil, isOn: page == .goal(item.id)) { store.guide = .goal(item.id) }
                     }
                 }
@@ -164,11 +164,12 @@ private struct GuideLine: View {
 }
 
 extension Derived {
-    /// The goals the list names: those of the week at its size, and the open one even when it is an extra.
-    func guideGoals(_ week: QuantPlan.Week, _ page: GuidePage) -> [QuantPlan.Item] {
-        let items = quantItems(week)
-        guard case .goal(let id) = page, !items.contains(where: { $0.id == id }), let open = quantItem(id) else { return items }
-        return items + [open]
+    /// The goals the list names: the one he is on first, as on the page behind, then the others of the week at its size, and the open
+    /// one even when it is an extra.
+    func guideGoals(_ week: QuantPlan.Week, _ page: GuidePage, now: String?) -> [QuantPlan.Item] {
+        var items = quantItems(week)
+        if case .goal(let id) = page, !items.contains(where: { $0.id == id }), let open = quantItem(id) { items.append(open) }
+        return items.filter { $0.id == now } + items.filter { $0.id != now }
     }
 }
 
@@ -328,14 +329,17 @@ private struct QuantNotePage: View {
     let heading: String?
 
     var body: some View {
-        let sections = Parse.note(note.text ?? ""), titles = sections.compactMap(\.title), folded = titles.count > 3
+        // The overview is there to be read: its first parts stand open, and the list of notes is the one beside it already.
+        let isOverview = note.title == "Plan"
+        let sections = Parse.note(note.text ?? "").filter { !(isOverview && $0.isIndex) }
+        let titles = sections.compactMap(\.title), folded = titles.count > 3, standing = isOverview ? Set(titles.prefix(2)) : []
         // The name it has in the list, so that the two agree.
         let name = store.d.guidePages.first { $0.page == .note(note.path) }?.title ?? note.title
         VStack(alignment: .leading, spacing: 0) {
             GuideTitle(title: name) {
                 if folded {
-                    let isOpen = titles.allSatisfy { store.prefs.quantFolds[fold($0)] == true }
-                    Button(isOpen ? "Close all" : "Open all") { store.prefs.quantFolds.merge(titles.map { (fold($0), !isOpen) }) { $1 } }.buttonStyle(.deskSecondary)
+                    let isOpen = titles.allSatisfy { store.quantFolds[fold($0)] ?? standing.contains($0) }
+                    Button(isOpen ? "Close all" : "Open all") { store.quantFolds.merge(titles.map { (fold($0), !isOpen) }) { $1 } }.buttonStyle(.deskSecondary)
                 }
                 LinkButton(title: "Open in Obsidian", url: Links.obsidian(vault: store.vaultName, file: note.path))
             }
@@ -344,7 +348,7 @@ private struct QuantNotePage: View {
             ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
                 if let title = section.title {
                     if folded {
-                        QuantFold(id: fold(title), title: title) { NoteBlocks(blocks: section.blocks).padding(.top, t.sp4).padding(.bottom, t.sp20) }.id("heading \(title)")
+                        QuantFold(id: fold(title), title: title, standing: standing.contains(title)) { NoteBlocks(blocks: section.blocks).padding(.top, t.sp4).padding(.bottom, t.sp20) }.id("heading \(title)")
                     } else {
                         VStack(alignment: .leading, spacing: t.sp8) {
                             Text(verbatim: title).style(\.section, \.ink)
@@ -359,7 +363,7 @@ private struct QuantNotePage: View {
             }
         }
         // He came for this part, so it opens even if he had closed it.
-        .onChange(of: heading, initial: true) { if let heading { store.prefs.quantFolds[fold(heading)] = true } }
+        .onChange(of: heading, initial: true) { if let heading { store.quantFolds[fold(heading)] = true } }
     }
 
     private func fold(_ title: String) -> String { "\(note.path)#\(title)" }

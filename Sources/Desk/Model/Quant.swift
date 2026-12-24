@@ -35,7 +35,8 @@ struct QuantPlan: Equatable {
     /// `https`: anything else is not a link Desk opens.
     struct Link: Hashable {
         enum Kind: String { case video, pdf, problem, page }
-        enum Place: Hashable { case web(URL), tab(Tab) }
+        /// `note`: one of the plan's notes, by its name.
+        enum Place: Hashable { case web(URL), tab(Tab), note(String) }
         let label: String
         let place: Place
         var kind = Kind.page
@@ -47,6 +48,7 @@ struct QuantPlan: Equatable {
             switch place {
             case .web(let url): url.absoluteString
             case .tab(let tab): "tab:\(tab.rawValue)"
+            case .note(let name): "note:\(name)"
             }
         }
 
@@ -235,7 +237,12 @@ struct QuantMarks: Codable, Equatable {
     /// The goal he is on: the last one he worked on, or the one he chose.
     var goal: String?
 
-    private static func key(_ step: Int, _ item: QuantPlan.Item) -> String { "\(item.id)/\(step + 1)" }
+    /// A step is known by its words and not by its place: the plan is revised under him, and a step put in or taken out before it
+    /// must not hand its tick to another one.
+    private static func key(_ step: Int, _ item: QuantPlan.Item) -> String {
+        let text = item.steps[step].text, twins = item.steps[..<step].filter { $0.text == text }.count
+        return "\(item.id)/\(text)" + (twins == 0 ? "" : "/\(twins + 1)")
+    }
     private static func key(_ link: QuantPlan.Link, _ item: QuantPlan.Item) -> String { "\(item.id) \(link.key)" }
 
     func isDone(_ step: Int, of item: QuantPlan.Item) -> Bool { steps.contains(Self.key(step, item)) }
@@ -305,6 +312,7 @@ private struct Loose {
     var flag: Bool { (value as? NSNumber)?.boolValue ?? false }
     var link: QuantPlan.Link? {
         if let tab = self["tab"].text.flatMap(Tab.init) { return .init(label: self["label"].text ?? tab.title, place: .tab(tab)) }
+        if let note = self["note"].text { return .init(label: self["label"].text ?? note, place: .note(note)) }
         guard let url = Links.web(self["url"].text) else { return nil }
         return .init(
             label: self["label"].text ?? url.host() ?? "Open", place: .web(url), kind: self["kind"].text.flatMap(QuantPlan.Link.Kind.init) ?? QuantPlan.Link.kind(of: url),

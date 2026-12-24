@@ -222,10 +222,13 @@ public struct CountedMenu<ID: Hashable>: View {
     @Environment(\.theme) private var t
     @Environment(\.offscreen) private var offscreen
     let items: [CountedTabs<ID>.Item]
+    let quiet: Bool
     @Binding var selection: ID
 
-    public init(items: [CountedTabs<ID>.Item], selection: Binding<ID>) {
+    /// `quiet`: a setting beside something that matters more.
+    public init(items: [CountedTabs<ID>.Item], quiet: Bool = false, selection: Binding<ID>) {
         self.items = items
+        self.quiet = quiet
         _selection = selection
     }
 
@@ -236,7 +239,7 @@ public struct CountedMenu<ID: Hashable>: View {
             if let count = chosen?.count { Text(verbatim: String(count)).opacity(t.captionOpacity) }
             Image(systemName: "chevron.down").font(.system(size: t.symbolSmall, weight: .bold)).foregroundStyle(t.inkMuted)
         }
-        .style(\.chip, \.ink)
+        .style(\.chip, quiet ? \.inkMuted : \.ink)
         .contentShape(Rectangle())
         if offscreen {
             face

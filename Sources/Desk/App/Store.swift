@@ -84,6 +84,7 @@ final class Store {
     var guide: GuidePage? { didSet { if guide != nil { (showSearch, showCustomise, showCockpit, inspectorOpen) = (false, false, false, false) } } }
     /// Demo's own ticks and opened links in the goals of the quant plan.
     private var demoQuantMarks = QuantMarks()
+    private var demoQuantFolds: [String: Bool] = [:]
     /// Hands a link to the Mac. Tests put their own here, so that no browser opens.
     @ObservationIgnored var hand: (URL) -> Void = { Links.open($0) }
     /// The row that was clicked, when two stand for the same thing.
@@ -754,6 +755,12 @@ final class Store {
         set { if mode == .live { prefs.quantMarks = newValue } else { demoQuantMarks = newValue } }
     }
 
+    /// What he opened and closed on the quant pages. The demo's are forgotten with it.
+    var quantFolds: [String: Bool] {
+        get { mode == .live ? prefs.quantFolds : demoQuantFolds }
+        set { if mode == .live { prefs.quantFolds = newValue } else { demoQuantFolds = newValue } }
+    }
+
     /// The goal he is on: the one he last worked on, until it is done, or else what the week asks for first.
     var quantGoal: QuantPlan.Item? {
         if let id = quantMarks.goal, let item = d.quantItem(id), !d.isDone(item) { return item }
@@ -762,9 +769,10 @@ final class Store {
 
     func workOn(_ item: QuantPlan.Item) { quantMarks.goal = item.id }
 
-    /// Work on a goal of a week to come is a look ahead, and does not take the place of what is due now.
+    /// Work on a goal of a week to come is a look ahead, and one that is done is only looked up again: neither takes the place of what
+    /// is due now.
     private func touched(_ item: QuantPlan.Item) {
-        if let week = d.quantWeek(of: item.id), week.id <= d.quantNow { workOn(item) }
+        if !d.isDone(item), let week = d.quantWeek(of: item.id), week.id <= d.quantNow { workOn(item) }
     }
 
     func setQuantStep(_ step: Int, of item: QuantPlan.Item, done: Bool) {
@@ -784,14 +792,27 @@ final class Store {
         case .web(let url): hand(url)
         case .tab(let tab):
             if visibleTabs.contains(tab) { show(tab) } else { show("\(prefs.title(tab)) is not one of your tabs now. Customise can bring it back.", .edit) }
+        case .note(let name):
+            // One that Desk has a page for opens there. Any other opens where he can write in it.
+            let page = d.guidePage(named: name)
+            if case .note(let path, _) = page { openNote(path) } else if let page { guide = page } else { openNote(name) }
         }
+    }
+
+    private func openNote(_ file: String) {
+        if let url = Links.obsidian(vault: vaultName, file: file) { hand(url) }
     }
 
     /// A link inside one of his notes: another note opens in the pop-up, or in Obsidian when it is not one of the plan's, and a web
     /// page in the browser. Nothing else is opened.
     func follow(_ url: URL) {
-        if let note = Parse.noteTarget(url) {
-            if let page = d.guidePage(named: note) { guide = page } else if let url = Links.obsidian(vault: vaultName, file: note) { hand(url) }
+        if var note = Parse.noteTarget(url) {
+            if note.hasPrefix("#") {
+                // `[[#Books]]`: a part of the note it stands in.
+                guard case .note(let path, _) = guide else { return }
+                note = path + note
+            }
+            if let page = d.guidePage(named: note) { guide = page } else { openNote(note) }
         } else if Links.web(url.absoluteString) != nil {
             hand(url)
         }

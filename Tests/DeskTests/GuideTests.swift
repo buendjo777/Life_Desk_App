@@ -127,9 +127,11 @@ final class GuideTests: XCTestCase {
         XCTAssertEqual(d.guidePage(named: "Quant library"), .note(library))
         XCTAssertEqual(d.guidePage(named: "Career/Quant/Quant library.md"), .note(library))
         XCTAssertEqual(d.guidePage(named: "quant LIBRARY#Coding"), .note(library, at: "Coding"))
+        XCTAssertEqual(d.guidePage(named: "Quant library#coding"), .note(library, at: "Coding"), "by its own name, however the link writes it")
+        XCTAssertEqual(d.guidePage(named: "Quant library#Gone"), .note(library), "a heading that is not there")
         XCTAssertEqual(d.guidePage(named: "Quant library#^block"), .note(library))
         XCTAssertEqual(d.guidePage(named: "Quant progress"), .progress, "Desk's own page: there it can be ticked")
-        XCTAssertEqual(d.guidePage(named: "Quant progress#Week 1"), .note("Career/Quant/Quant progress.md", at: "Week 1"))
+        XCTAssertEqual(d.guidePage(named: "Quant progress#Week 1 Conditional probability, 2 Nov to 8 Nov"), .note("Career/Quant/Quant progress.md", at: "Week 1: Conditional probability, 2 Nov to 8 Nov"), "as Obsidian writes such a link, without the colon")
         XCTAssertNil(d.guidePage(named: "Groceries"))
         XCTAssertNil(d.guidePage(named: ""))
 
@@ -139,12 +141,68 @@ final class GuideTests: XCTestCase {
         store.guide = .note(plan)
         store.follow(URL(string: "\(Parse.noteScheme):Quant%20library%23Coding")!)
         XCTAssertEqual(store.guide, .note(library, at: "Coding"))
+        // A part of the note it stands in, and nothing where no note is open.
+        store.follow(URL(string: "\(Parse.noteScheme):%23Statistics")!)
+        XCTAssertEqual(store.guide, .note(library, at: "Statistics"))
+        store.guide = .projects
+        store.follow(URL(string: "\(Parse.noteScheme):%23Statistics")!)
+        XCTAssertEqual(store.guide, .projects)
         store.follow(URL(string: "https://example.com/a")!)
         store.follow(URL(string: "\(Parse.noteScheme):Groceries")!)
         XCTAssertEqual(opened.map(\.scheme), ["https", "obsidian"], "a note from elsewhere opens in Obsidian")
         XCTAssertTrue(opened[1].absoluteString.contains("Groceries"))
         for bad in ["file:///etc/hosts", "javascript:alert(1)", "mailto:a@example.com", "x-apple.systempreferences:a", "obsidian://open?vault=x"] { store.follow(URL(string: bad)!) }
         XCTAssertEqual(opened.count, 2, "nothing else is opened")
+    }
+
+    func testThePartALinkLeadsTo() {
+        let note = "# Library\n## [Books](https://example.com/b)\n### The **free** ones\nOne\n## `numpy`, and [[Quant tests|the tests]]\nTwo\n## Books, again\nThree"
+        let titles = Parse.note(note).compactMap(\.title)
+        XCTAssertEqual(titles, ["Books", "numpy, and the tests", "Books, again"], "a title is drawn as it is, so it holds words alone")
+        XCTAssertEqual(Parse.headings(note, level: 2), titles)
+        XCTAssertEqual(Parse.part("books", of: note), "Books")
+        XCTAssertEqual(Parse.part("The free ones", of: note), "Books", "the part that heading stands in")
+        XCTAssertEqual(Parse.part("Books#The free ones", of: note), "Books")
+        XCTAssertEqual(Parse.part("Books again", of: note), "Books, again")
+        XCTAssertNil(Parse.part("Films", of: note))
+    }
+
+    func testRemarksAndListsOfNotes() {
+        XCTAssertEqual(Parse.aside("*Written by hand, so \"I\" is me.*"), "Written by hand, so \"I\" is me.")
+        XCTAssertEqual(Parse.aside("_Old._"), "Old.")
+        for text in ["**Goal:** read", "*One* and *two*", "**All of it**", "Plain", "*", "**"] { XCTAssertNil(Parse.aside(text), text) }
+        func index(_ text: String) -> Bool? { Parse.note("## Notes\n" + text).first?.isIndex }
+        XCTAssertEqual(index("| Note | When |\n|---|---|\n| [[Tests]] | On the day |\n| [[A]] and [[B]] | Later |"), true)
+        XCTAssertEqual(index("- What is done: [[Quant progress]].\n- Scores: [[Quant test log]]."), true)
+        XCTAssertEqual(index("Read them all.\n\n- [[Quant progress]]"), false, "words of his own are always shown")
+        XCTAssertEqual(index("| Test | How |\n|---|---|\n| Coding | [[Tests]] |"), false)
+        XCTAssertEqual(index(""), false)
+    }
+
+    /// The goal he is on stands first in the list, as it does on the page behind it.
+    func testTheOrderOfTheList() throws {
+        let week = try XCTUnwrap(d.quantWeek(5)), ids = d.quantItems(week).map(\.id), last = try XCTUnwrap(ids.last)
+        XCTAssertEqual(d.guideGoals(week, .projects, now: nil).map(\.id), ids)
+        XCTAssertEqual(d.guideGoals(week, .projects, now: last).map(\.id), [last] + ids.dropLast())
+        let other = try XCTUnwrap(d.quantWeek(4)?.items.first)
+        XCTAssertEqual(d.guideGoals(week, .goal(other.id), now: nil).map(\.id), ids + [other.id], "the open one is in the list even when the week has no room for it")
+    }
+
+    /// A step can lead to one of his notes: to Desk's own page for it, or to Obsidian, where he can write in it.
+    func testAStepThatLeadsToANote() throws {
+        let item = try XCTUnwrap(d.quantItem("w05-e")), log = try XCTUnwrap(item.steps.flatMap(\.links).first { $0.label == "Test log" })
+        XCTAssertEqual(log.place, .note("Quant test log"))
+        XCTAssertEqual(log.fact, "note")
+        let store = Store(demoDay: "2026-12-01T08:12:00+01:00")
+        var opened: [URL] = []
+        store.hand = { opened.append($0) }
+        store.openQuant(log, of: item)
+        XCTAssertEqual(opened.map(\.scheme), ["obsidian"])
+        XCTAssertTrue(try XCTUnwrap(opened.first?.absoluteString.removingPercentEncoding).contains("Career/Quant/Quant test log"))
+        XCTAssertNil(store.guide)
+        store.follow(QuantPlan.Link(label: "Progress", place: .note("Quant progress")))
+        XCTAssertEqual(store.guide, .progress)
+        XCTAssertEqual(opened.count, 1)
     }
 
     /// What a goal's page names from his notes: the part of the library about its subject, and the page of its kind.
