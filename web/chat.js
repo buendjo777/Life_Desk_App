@@ -6,7 +6,7 @@
   const { story, el, shape, icon, still, signal, chapters, go, live } = AJ;
   const trying = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("chat"), at = trying ? location.origin : live ? CHAT : "";
   if (!at) return;
-  const OFF = "I can't answer right now. My email is in the last chapter.", MOST = 500;
+  const OFF = "I can’t answer right now. My email is in the last chapter.", MOST = 500;
   const LINK = /(https?:\/\/[^\s)]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b(?:[\w-]+\.)+(?:com|org|io)\/[^\s)]+)/;
   // The conversation lasts as long as the tab does, also over a reload.
   const kept = (() => { try { return JSON.parse(sessionStorage.getItem("chat")) || {}; } catch { return {}; } })();

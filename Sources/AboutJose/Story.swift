@@ -305,8 +305,8 @@ struct Story: Decodable {
     func rail(_ chapter: Chapter) -> String {
         switch chapter {
         case .opening: opening.rail
-        case .thesis: thesis.rail
         case .icai: icai.rail
+        case .thesis: thesis.rail
         case .desk: desk.rail
         case .tutoring: tutoring.rail
         case .next: next.rail
@@ -316,7 +316,7 @@ struct Story: Decodable {
 
 /// The scenes, in reading order.
 enum Chapter: Int, CaseIterable, Identifiable {
-    case opening, thesis, icai, desk, tutoring, next
+    case opening, icai, thesis, desk, tutoring, next
 
     var id: Int { rawValue }
     var number: String { String(format: "%02d", rawValue + 1) }

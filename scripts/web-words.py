@@ -4,17 +4,19 @@
     web-words.py about/story.json docs/index.html https://address/ ["what the shared picture shows beside his name"]
 
 In <head>: the title and what a shared link shows. In <noscript>: the whole story as plain headings, text and links.
-Both come from about/story.json, so they cannot drift from the page.
+Both come from about/story.json and from the 3D rooms (web/rooms.js), so they cannot drift from the page.
 """
 import html
 import json
+import pathlib
 import re
 import sys
 
 story_file, page_file, site = sys.argv[1:4]
 shows = sys.argv[4] if len(sys.argv) > 4 else "above the trace of a heartbeat"
 story = json.load(open(story_file, encoding="utf-8"))
-opening, thesis, icai, desk, tutoring, after = (story[key] for key in ("opening", "thesis", "icai", "desk", "tutoring", "next"))
+opening, thesis, icai, desk, after = (story[key] for key in ("opening", "thesis", "icai", "desk", "next"))
+ROOMS, PHOTOS = (json.loads((pathlib.Path(__file__).resolve().parent.parent / "web" / name).read_text(encoding="utf-8").split("=", 1)[1].rstrip().rstrip(";")) for name in ("rooms.js", "photos.js"))
 
 
 def safe(text):
@@ -50,26 +52,35 @@ def head():
     return "\n".join(parts)
 
 
+def room(name):
+    parts = [tag("h2", ROOMS[name]["title"])]
+    for s in ROOMS[name]["stops"] + [f for f in ROOMS[name]["finds"] if f]:
+        parts += [tag("h3", s["title"])] + [tag("p", text) for text in s["text"]]
+        if s.get("use"):
+            parts.append(tag("p", "Where it’s used: " + s["use"]))
+    return parts
+
+
 def plain():
     parts = [tag("h1", story["name"]), tag("p", opening["line"]), tag("p", opening["degree"]),
              tag("h2", opening["livedTitle"]), many(f"{p['place']}, {p['caption']}: {p['value']} {p.get('unit', '')}" for p in opening["lived"]),
              tag("h2", opening["languagesTitle"]), many(f"{l['name']}: {l['level']}" for l in opening["languages"])]
 
-    parts += [tag("h2", thesis["headline"]), tag("p", thesis["context"]), many(map(figure, thesis["figures"])), tag("p", thesis["finding"])]
+    parts += room("lab") + [tag("p", icai["note"]), many(book["title"] for book in PHOTOS["subjects"])]
+
+    parts += [tag("h2", thesis["headline"]), tag("p", thesis["context"])]
+    for _, title, text, note in ROOMS["zoom"]:
+        parts += [tag("h3", title), tag("p", text)] + ([tag("p", note)] if note else [])
+    parts += [many(map(figure, thesis["figures"])), tag("p", thesis["finding"])]
     parts.append(many(f"{s['title']}: {s['detail']}" for s in thesis["stations"]))
     parts += [tag("p", thesis["transform"]["caption"]), tag("p", thesis["generator"]["finding"])]
     trial = thesis["classifier"]
     parts += [tag("p", trial["caption"]), many(f"{m['name']}: {m['real']:.3f} ({trial['real'].lower()}), {m['synthetic']:.3f} ({trial['synthetic'].lower()})" for m in trial["metrics"])]
     parts += [tag("h3", trial["baselineTitle"]), tag("p", trial["baseline"]), link(thesis["repoUrl"], thesis["repoUrl"])]
 
-    parts += [tag("h2", icai["headline"]), tag("p", icai["note"])]
-    for p in icai["projects"]:
-        parts += [tag("h3", p["title"]), tag("p", p["course"]), tag("p", p["summary"]), many(f"{f['title']}: {f['detail']}" for f in p["facts"]), tag("p", ", ".join(p["tools"]))]
+    parts += room("study") + [many(f"{l['title']}: {l['detail']}" for l in desk["learned"]), many(step["text"] for step in desk["demo"]["steps"]), link(desk["repoUrl"], desk["repoUrl"])]
 
-    parts += [tag("h2", desk["headline"]), tag("p", desk["summary"]), many(f"{l['title']}: {l['detail']}" for l in desk["learned"]), many(step["text"] for step in desk["demo"]["steps"]), link(desk["repoUrl"], desk["repoUrl"])]
-
-    parts += [tag("h2", tutoring["headline"]), many(s["name"] + (f": {s['detail']}" if s.get("detail") else "") for s in tutoring["subjects"]),
-              many(f"{f['title']}: {f['detail']}" for f in tutoring["facts"])]
+    parts += room("room")
 
     parts += [tag("h2", after["headline"]), many(f"{g['title']}, {g['value'][0].lower() + g['value'][1:]}: {g['detail']}" for g in after["goals"]), tag("h2", after["contactTitle"])]
     parts += [link(c["value"], c["url"]) for c in after["contact"] if c.get("url")]

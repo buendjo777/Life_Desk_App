@@ -17,6 +17,9 @@ mkdir -p "$OUT/screens"
 # The real figures from the thesis.
 cp -R about/thesis "$OUT/thesis"
 cp web/index.html web/*.css web/*.js "$OUT/"
+# The photographs taken inside the 3D rooms (scripts/photos.mjs, scripts/photos.py), and the code both versions share.
+cp -R web/photos "$OUT/photos"
+cp web/world/{agents,dives,bench,vehicle,flights}.js "$OUT/"
 # The title, the link preview and the story as plain text go into the page itself. SITE is where GitHub Pages serves it.
 SITE="https://buendjo777.github.io/Life_Desk_App/"
 python3 scripts/web-words.py about/story.json "$OUT/index.html" "${SITE}page/"

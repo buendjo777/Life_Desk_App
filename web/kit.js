@@ -73,7 +73,7 @@ window.AJ = (() => {
     const c = look.colors, root = document.documentElement.style;
     for (const [name, key] of Object.entries({ canvas: "canvas", line: "line", edge: "edge", ink: "ink", muted: "muted", focus: "focus", "on-focus": "onFocus", primary: "primary", "on-primary": "onPrimary", floating: "floating", deep: "deep", good: "good", tint: "tint" })) root.setProperty("--" + name, css(c[key]));
     root.setProperty("--line-soft", css(c.line, c.line[3] * 0.6));
-    root.colorScheme = look.scheme;
+    root.colorScheme = look.scheme; document.documentElement.dataset.look = look.scheme;
   }
   apply();
   system.addEventListener("change", () => { if (!look.chosen) look.set({}); });

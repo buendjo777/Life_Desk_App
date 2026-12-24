@@ -1,37 +1,66 @@
 "use strict";
-/* The page: six chapters, the bar on top, and the look. Every word comes from about/story.json. */
+/* The page: six chapters, the bar on top, and the look. The words come from about/story.json and from the 3D rooms (rooms.js); the pictures are taken inside those rooms. */
 (() => {
-  const { story, theme, el, icon, web, link, figure, fact, tabs, clamp, css, look, signal, desk } = AJ, words = story.page;
-  const chapters = ["opening", "thesis", "icai", "desk", "tutoring", "next"];
+  const { story, theme, el, icon, web, link, figure, tabs, clamp, smooth, still, loop, fit, css, look, signal, desk, photo, dive, icai } = AJ, words = story.page, ROOMS = window.ROOMS, { chip, state, write } = icai;
+  const chapters = ["opening", "icai", "thesis", "desk", "tutoring", "next"];
   if (window.IN_APP) document.documentElement.classList.add("in-app");
   const head = (text, long) => el("h2", { class: long ? "long" : null, text });
   const lead = (text) => el("p", { class: "lead muted", text });
+  const two = (n, size) => String(n).padStart(size, "0"), through = (hold, held) => { const r = hold.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - held.offsetHeight)); };
+  const say = (s, ...controls) => el("div", { class: "say" }, el("h3", { text: s.title }), s.text.map((t) => el("p", { class: "muted", text: t })), s.use ? el("p", { class: "muted small" }, el("b", { text: "Where it’s used: " }), s.use) : null, controls);
+
+  // The health sensor from the opening of the 3D version. It comes apart with the scroll, and each part leads to a chapter.
+  const PARTS = [["icai", "The sensor: electronics and control"], ["thesis", "The chip: machine learning"], ["desk", "The screen: software"], ["tutoring", "The case: who I am"]];
+  function device() {
+    const D = photo.LIST.device, canvas = el("canvas", { role: "img", "aria-label": "A health sensor the size of a watch comes apart into its layers: sensor, chip, screen and case" }), kind = () => (innerWidth > innerHeight * 1.12 ? "wide" : "tall"); let shape = kind();
+    const labels = PARTS.map(([name, part]) => el("button", { type: "button", onclick: () => AJ.go(chapters.indexOf(name)) }, el("b", { text: story[name].rail }), el("span", { text: part }))), held = el("div", { class: "held" }, canvas, labels), hold = el("div", { class: "hold device" }, held), fold = () => hold.classList.toggle("tall", shape === "tall"); fold();
+    const film = photo.reel(D.wide.n, (i) => `photos/device/${shape}-${two(i, 2)}-${look.scheme}.avif`, () => wake());
+    const wake = loop(canvas, () => {
+      const f = fit(canvas); if (!f) return; const now = kind(); if (now !== shape) { shape = now; fold(); film.load(); } const p = still.matches ? 1 : clamp(through(hold, held) / 0.78); hold.classList.toggle("open", p > 0.93);
+      if (shape === "tall") { film.draw(f, p * (D.wide.n - 1)); labels.forEach((b) => { b.style.transform = b.style.maxWidth = ""; }); return; }
+      // The picture fills the window. It moves aside as far as it can when the words would not fit, and the words keep clear of the bar and the chat.
+      const low = f.height < 560, lead = low ? 44 : 84, gap = low ? 40 : 64, k = Math.max(f.width / 1600, f.height / 1000), spare = 1600 * k - f.width, right = Math.max(...D.wide.at.map((a) => a[0])) * 1600 * k + lead + 250, fx = spare > 1 ? clamp((right - f.width) / spare, 0.5, 1) : 0.5, n = labels.length; film.draw(f, p * (D.wide.n - 1), fx); let last = -1e9;
+      labels.forEach((b, i) => { const [x, y] = D.wide.at[i], X = x * 1600 * k - spare * fx + 8, Y = Math.max(last + gap, Math.min(Math.max(y * 1000 * k + (f.height - 1000 * k) / 2, low ? 84 : 0), f.height - (low ? 96 : 60) - gap * (n - 1 - i))); last = Y; b.style.transform = `translate(${X}px,${Y}px)`; b.style.maxWidth = f.width - X - 14 + "px"; });
+    });
+    photo.near(hold, () => look.onChange(() => film.load())); addEventListener("scroll", () => { if (still.matches) wake(); }, { passive: true }); return hold;
+  }
+
+  // The thesis as one long dive, turned by the scroll. It rests a little on each scene.
+  function zoom() {
+    const Z = ROOMS.zoom, count = photo.LIST.film, canvas = el("canvas", { "aria-hidden": "true" }), caps = Z.map(([, title, text, note]) => el("div", { class: "cap" }, el("h3", { text: title }), el("p", { text }), note ? el("p", { class: "small", text: note }) : null)), held = el("div", { class: "held" }, canvas, el("div", { class: "caps" }, caps)), hold = el("div", { class: "hold zoom" }, held);
+    const film = photo.reel(count, (i) => `photos/film/${two(i, 3)}.avif`, () => wake()); let at = 0, first = true;
+    const wake = loop(canvas, (t, dt) => {
+      const f = fit(canvas); if (!f) return; const u = through(hold, held) * (Z.length - 0.62), i = Math.floor(u), part = u - i, goal = still.matches ? Math.round(u) : i + part * 0.45 + smooth(part, 0.12, 0.88) * 0.55; at = first || still.matches ? goal : at + (goal - at) * (1 - Math.exp(-dt * 12)); first = false;
+      film.draw(f, clamp(at * 12, 0, count - 1)); caps.forEach((c, n) => c.classList.toggle("on", Math.abs(at - n) < 0.46));
+    });
+    photo.near(hold, film.load); addEventListener("scroll", () => { if (still.matches) wake(); }, { passive: true }); return hold;
+  }
 
   const build = {
     opening() {
       const o = story.opening, cut = story.name.lastIndexOf(" "), pairs = (list) => list.flatMap(([a, b]) => [el("dt", { text: a }), el("dd", { text: b })]);
-      return [
+      return [el("div", { class: "cover" },
         el("h1", null, el("span", { text: story.name.slice(0, cut) + " " }), el("span", { text: story.name.slice(cut + 1) })),
         signal.filter(words.filter),
         el("div", { class: "first" },
           el("p", { class: "lead", text: o.line }),
           el("dl", null, el("dt", { class: "title", text: o.livedTitle }), pairs(o.lived.map((p) => [p.place, p.unit ? p.value + " " + p.unit : p.caption + ", " + p.value]))),
-          el("dl", null, el("dt", { class: "title", text: o.languagesTitle }), pairs(o.languages.map((l) => [l.name, l.level])))),
-      ];
+          el("dl", null, el("dt", { class: "title", text: o.languagesTitle }), pairs(o.languages.map((l) => [l.name, l.level]))))),
+        device()];
     },
 
     thesis() {
       const t = story.thesis, [ecg, wavelet, gan] = t.stations, state = { rhythm: "af", progress: 0 };
-      // Held while the trace unfolds.
+      // The trace unfolds as it comes into view.
       const stage = signal.unfolding(state), note = el("p", { class: "small muted" }), beat = el("p", { class: "muted" });
       const tell = () => { beat.textContent = state.rhythm === "af" ? t.strip.afNote : t.strip.normalNote; };
       const flat = el("div", null, el("h3", { text: ecg.title }), el("p", { class: "muted", text: ecg.detail }), beat), deep = el("div", { class: "off" }, el("h3", { text: wavelet.title }), el("p", { class: "muted", text: wavelet.detail }), el("p", { class: "muted", text: t.transform.figures.map((f) => f.value + " " + f.caption.replace(/\n/g, " ").toLowerCase()).join(", ") + "." }));
       const held = el("div", { class: "held" }, stage.nodes, el("div", { class: "say" }, flat, deep),
         el("div", { class: "foot" }, tabs([{ id: "normal", title: t.strip.normal }, { id: "af", title: t.strip.af }], state.rhythm, (id) => { state.rhythm = id; tell(); stage.wake(); }), note));
-      const hold = el("div", { class: "hold" }, held);
+      const hold = el("div", { class: "unfold" }, held);
       let open = null;
       const unfold = () => {
-        const r = hold.getBoundingClientRect(); state.progress = clamp(-r.top / Math.max(1, r.height - held.offsetHeight)); stage.wake();
+        const r = hold.getBoundingClientRect(); state.progress = clamp((innerHeight * 0.62 - r.top) / (innerHeight * 0.75)); stage.wake();
         const now = state.progress > 0.4;
         if (now !== open) { open = now; flat.classList.toggle("off", now); deep.classList.toggle("off", !now); note.textContent = now ? words.terrain : t.strip.disclaimer + " " + words.unfold; }
       };
@@ -53,51 +82,51 @@
         el("span", { class: "axis", "aria-hidden": "true" }, el("i", { class: "bridge", style: "left:" + x(Math.min(m.real, m.synthetic)) + ";right:calc(100% - " + x(Math.max(m.real, m.synthetic)) + ")" }), m.name === "AUC" && best ? el("i", { class: "best", style: "left:" + x(best) }) : null, el("i", { class: "fake", style: "left:" + x(m.synthetic) }), el("i", { class: "real", style: "left:" + x(m.real) })),
         el("b", { text: m.real.toFixed(3) }), el("b", { text: m.synthetic.toFixed(3) })));
       return [
-        head(t.headline, true), lead(t.context), hold,
+        head(t.headline, true), lead(t.context), zoom(),
+        el("div", { class: "verdict" }, t.figures.map((f) => figure(f, "")), link(t.repoLabel, t.repoUrl)), hold,
         el("div", { class: "pair" }, el("div", null, el("h3", { text: words.fakes }), el("p", { class: "muted", text: gan.detail }), el("p", { class: "muted", text: g.finding })),
           el("div", null, el("div", { class: "epoch" }, shots), el("div", { class: "scrub" }, play, slider, at), el("p", { class: "small muted", text: g.caption }))),
         el("div", { class: "pair" }, el("div", null, el("h3", { text: words.trial }), el("p", { class: "muted", text: t.finding }), el("p", { class: "strong", text: c.baselineTitle }), el("p", { class: "muted", text: c.baseline })),
           el("div", null, el("div", { class: "scores" }, rows), el("div", { class: "legend small" }, [["real", c.real], ["fake", c.synthetic], ["best", words.difference]].map(([k, name]) => el("span", null, el("i", { class: k }), name))), el("p", { class: "small muted", style: "margin-top:12px", text: c.caption }))),
-        el("div", { class: "verdict" }, t.figures.map((f) => figure(f, "")), link(t.repoLabel, t.repoUrl)),
       ];
     },
 
     icai() {
-      const c = story.icai, scope = signal.instrument(), controls = el("div"), say = el("p", { class: "muted" }), notes = el("div", { class: "cols notes" });
-      const buttons = c.projects.map((p, i) => el("button", { type: "button", onclick: () => choose(i) }, el("h3", { text: p.title })));
-      function choose(i) {
-        const p = c.projects[i], b = p.bench, now = scope.now, line = (k) => b.captions[k] || "";
-        buttons.forEach((button, k) => button.setAttribute("aria-pressed", String(k === i)));
-        const toggle = (title, on, flip) => el("button", { class: "tab", type: "button", text: title, "aria-pressed": String(on), onclick: (e) => { e.currentTarget.setAttribute("aria-pressed", String(flip())); } });
-        if (p.kind === "ultrasound") {
-          const stage = (id) => { scope.show({ kind: p.kind, stage: id }); say.textContent = line(id); };
-          controls.replaceChildren(tabs(b.labels.map((title, id) => ({ id, title })), 2, stage, p.title)); stage(2);
-        } else if (p.kind === "biosignal") {
-          now.filters = new Set();
-          const tell = () => { scope.show({ kind: p.kind }); say.textContent = now.filters.size ? [...now.filters].sort().map(line).join(" ") : b.idle; };
-          controls.replaceChildren(el("div", { class: "tabs" }, b.labels.map((title, id) => toggle(title, false, () => { now.filters.has(id) ? now.filters.delete(id) : now.filters.add(id); tell(); return now.filters.has(id); })))); tell();
-        } else {
-          now.controller = true; scope.show({ kind: p.kind }); say.textContent = line(0);
-          controls.replaceChildren(el("div", { class: "tabs" }, toggle(b.labels[0], true, () => { now.controller = !now.controller; if (now.controller) scope.stand(); say.textContent = line(now.controller ? 0 : 1); return now.controller; }), el("button", { class: "tab", type: "button", text: b.labels[1], onclick: scope.push })));
-        }
-        notes.replaceChildren(el("div", { class: "fact" }, p.figure ? el("div", { class: "strong", text: p.figure.value }) : el("div", { class: "strong", text: p.tools.join(", ") }), el("p", { class: "small muted", text: p.figure ? p.figure.caption + ". " + p.tools.join(", ") + "." : p.course }), p.figure ? el("p", { class: "small muted", text: p.course }) : null),
-          p.facts.map((f) => el("div", { class: "fact" }, el("div", { class: "strong", text: f.title }), el("p", { class: "small muted", text: f.detail }))));
-        small.textContent = b.note;
-      }
-      const small = el("p", { class: "small muted" });
-      choose(Math.max(0, c.projects.findIndex((p) => p.kind === "ultrasound")));
-      return [head(c.headline, true), lead(c.note), el("div", { class: "channels" }, buttons), el("div", { class: "desk-row" }, controls, say), el("div", { class: "scope" }, scope.canvas), small, notes];
+      const all = ROOMS.lab.finds[0], shelf = icai.shelf("subjects", photo.LIST.subjects, "The shelves in the lab, with one book for each subject of the degree");
+      return [head(ROOMS.lab.title, true), lead(story.icai.note), icai.bench(), icai.course(),
+        el("div", { class: "row" }, el("div", { class: "c8" }, shelf.box), el("div", { class: "c4" }, say(all, shelf.row, shelf.say)))];
     },
 
     desk() {
-      const d = story.desk;
-      return [head(d.headline, true), lead(d.summary), desk.build(), el("div", { class: "cols learned" }, d.learned.map((l) => el("div", null, el("h3", { text: l.title }), el("p", { class: "muted", text: l.detail }))))];
+      const d = story.desk, [trick, night, tests, roles] = ROOMS.study.stops, told = state(), pic = photo.picture("trick", "A machine on a desk by the sea: emails travel along a belt through three gates"), mails = window.AGENTS.emails;
+      const clips = mails.map((_, i) => photo.clip(pic.box, "trick" + i, (t) => write(told, t))), buttons = mails.map((m, i) => chip(m.name, () => run(i), false)), yes = chip("Yes, add it", () => { yes.hidden = true; clips[3].play(null); }); yes.hidden = true; yes.classList.add("main"); write(told, "Pick an email.");
+      const run = (i) => { buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i))); yes.hidden = true; const c = clips[i]; c.marks.ask ? c.play(0, c.marks.ask, () => { yes.hidden = false; }) : c.play(0); };
+      const film = (name, alt, label) => { const p = photo.picture(name, alt, "(max-width: 820px) 100vw, 60vw"), c = photo.clip(p.box, name); return [p.box, chip(label, () => c.play(0))]; }, [nightBox, nightRun] = film("night", "The screen in the study, with the brief for the morning", "Run the night"), [testBox, testRun] = film("tests", "Eleven envelopes in a rack, one for each invented email", "Run the test");
+      return [head(ROOMS.study.title, true), el("div", { class: "wide play" }, pic.box),
+        el("article", { class: "stop" }, el("div", null, el("h3", { text: trick.title }), trick.text.map((t) => el("p", { text: t }))), el("div", null, el("div", { class: "tabs" }, buttons), told, yes), el("div", null, window.AGENTS.talk.slice(1).map(([, t]) => el("p", { class: "muted", text: t })), dive.button(trick.dive))),
+        el("div", { class: "row" }, el("div", { class: "c7" }, nightBox), el("div", { class: "c5" }, say(night, nightRun))), desk.build(),
+        el("div", { class: "row turn" }, el("div", { class: "c5" }, say(tests, testRun)), el("div", { class: "c7" }, testBox)),
+        el("div", { class: "row" }, el("div", { class: "c7" }, photo.picture("roles", "An armchair, a notebook and a pen in the study", "(max-width: 820px) 100vw, 60vw").box), el("div", { class: "c5" }, say(roles))),
+        el("details", { class: "more" }, el("summary", { text: "What I learned building it" }), el("div", { class: "cols learned" }, d.learned.map((l) => el("div", null, el("h4", { text: l.title }), el("p", { class: "muted", text: l.detail })))))];
     },
 
     tutoring() {
-      const t = story.tutoring, lesson = el("div", { class: "lesson" });
-      signal.circle(lesson, words.circle);
-      return [head(t.headline, true), lesson, el("div", { class: "cols who" }, t.facts.map((f) => fact(f.title, f.detail)))];
+      const R = ROOMS.room, [rowing, medals, sports, pi, chess, board, globe, giving] = R.stops, half = "(max-width: 820px) 100vw, 60vw", tile = (size, box, s, ...controls) => el("figure", { class: size }, box, el("figcaption", null, say(s, controls)));
+      const pic = (name, alt) => photo.picture(name, alt, half), row = (...b) => el("div", { class: "tabs" }, b);
+      // Medals: a ring around the ones for each sport.
+      const M = photo.LIST.medals, wall = pic("medals", "Medals hang from a rail on the bedroom wall"), rings = M.at.map(([k, x, y]) => el("i", { class: "ring", "data-k": k, style: `left:${x * 100}%;top:${y * 100}%` })), sport = state(), pick = (k) => { sorts.forEach((b, n) => b.setAttribute("aria-pressed", String(n === k))); wall.show(k === M.chips.length - 1 ? "trophies" : "medals"); rings.forEach((r) => r.classList.toggle("on", +r.dataset.k === k && k < M.chips.length - 1)); write(sport, M.chips[k][1]); }, sorts = M.chips.map(([name], k) => chip(name, () => pick(k), false)); wall.box.append(...rings); write(sport, "Pick a sport to see which are which.");
+      const corner = pic("sports", "Skis, golf clubs, a skateboard and a football in the corner of the bedroom"), moves = [["Kickflip", "kickflip"], ["Ski 360", "ski"], ["Putt", "putt"], ["Football", "football"]].map(([label, name]) => { const c = photo.clip(corner.box, name); return chip(label, () => c.play(0)); });
+      const desk2 = pic("pi", "A laptop and a Raspberry Pi on the desk"), piSay = state(), hi = photo.clip(desk2.box, "hi", (t) => write(piSay, t));
+      // Chess: one press, one move.
+      const table = pic("chess", "A chess board in the middle of a game"), chessSay = state(), game = photo.clip(table.box, "chess"); let n = 0; const told = () => write(chessSay, n > 32 ? "Checkmate." : n ? `Move ${Math.ceil(n / 2)} of 17` : ""), move = () => { const was = n ? game.marks[n] : game.marks.start; if (n > 32) return again(); n++; game.play(was, game.marks[n], n > 32 ? told : null); if (n < 33) told(); }, again = () => { n = 0; game.play(0, game.marks.start); told(); };
+      const white = pic("board", "A whiteboard: why is the area under a curve an integral?"), boardSay = state(), bars = photo.clip(white.box, "board", (t) => write(boardSay, t)); let step = 0; const thin = chip("Make them thinner", () => { step = step > 3 ? 0 : step + 1; bars.play(step ? bars.marks[step - 1] : 0, bars.marks[step]); write(thin, step > 3 ? "Start again" : "Make them thinner"); }); write(boardSay, photo.LIST.clips.board.says[0][1]);
+      // The globe turns one way round: Madrid, Basel, Brussels, Madrid.
+      const ball = pic("globe", "A globe on the desk, with pins in Madrid, Basel and Brussels"), turn = photo.clip(ball.box, "globe"); let at = 0; const cities = ["Madrid", "Basel", "Brussels"].map((c, k) => chip(c, () => { cities.forEach((b, i) => b.setAttribute("aria-pressed", String(i === k))); const to = turn.marks[c]; if (to === at || (!at && c === "Madrid")) return; if (to > at) turn.play(at, to); else turn.play(at, turn.end, () => turn.play(0, to, null, 1.5), 1.5); at = to === turn.end ? 0 : to; }, c === "Madrid"));
+      const old = R.finds[0], shelf = icai.shelf("stories", photo.LIST.stories, "A bookshelf with old stories, history and novels", "Press a book to take it out.");
+      const room = photo.picture("bedroom", "A bedroom with medals, skis, golf clubs, a chess board and a window onto a forest"), light = tabs([{ id: "light", title: "Day" }, { id: "dark", title: "Night" }], look.scheme, (scheme) => look.set({ scheme }), "Time of day"); look.onChange(() => light.mark(look.scheme)); room.box.append(light);
+      return [head(R.title, true), el("div", { class: "wide" }, room.box),
+        el("div", { class: "album" }, tile("c5", pic("rowing", "A framed gold medal: Swiss champion, rowing, under 17, 2019").box, rowing), tile("c7", wall.box, medals, row(sorts), sport), tile("c7", corner.box, sports, row(moves)), tile("c5", table.box, chess, row(chip("Next move", move), chip("Start again", again)), chessSay),
+          tile("c5", desk2.box, pi, row(chip("Say hi", () => hi.play(0))), piSay), tile("c7", white.box, board, row(thin), boardSay), tile("c4", ball.box, globe, row(cities)), tile("c4", pic("giving", "A cork board with four notes").box, giving), tile("c4", shelf.box, old, shelf.row, shelf.say))];
     },
 
     next() {
