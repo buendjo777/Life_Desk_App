@@ -67,6 +67,9 @@ A small map jumps between them, and a two-minute tour shows the main points.
 | 37 | The device opens in the order of the walk, and the last chapter is called About me. | The first label people read was the last chapter. | Closed, half open and open. |
 | 38 | Smoother, with the same detail. How sharp a chapter can be is measured behind the curtain instead of tried out in front of you. Shadows of things that stand still are kept, far things use light copies, two scenes that fade take turns, and screens are painted only while somebody sees them. | It stuttered now and then. | A visit with a moving camera on an M1 Mac, counting late pictures: opening 12% to 0.2%, lab 21% to 0.5%, study 9% to 0%, bedroom 13% to 0.4%, thesis 28% to 1.2%. Close-ups before and after look the same. |
 | 39 | This second round, online. | I said yes. | Every button in every chapter pressed, on a computer and at phone size, and the whole walk in Safari's engine. |
+| 40 | Medals and cups for my own sports, and my chess rating. Books people know on the bedroom shelves: Cervantes, Orwell, Greece and Rome, Hannibal and Scipio, Alexander, Cortés. All 36 subjects of my degree on the lab shelves, one book each. | The bedroom could have been anybody's, and few of the books would ring a bell. | The subjects checked against my transcript. Every book pressed. |
+| 41 | The lab's screens, the vehicle, the flight search, the test emails and their sentences moved into files that both versions share. | Two copies would drift apart. | Every button pressed again in both versions. |
+| 42 | The plain page rebuilt around photographs of the 3D rooms, with the same projects, words and deeper layers, by day and by night. | It looked like a different, older portfolio. | On a computer and at phone size, by day and by night, with every button pressed. |
 
 ## How a picture is made
 1. **Shapes** come from code (`Shape` in `engine.js`) or from a scan packed by `scripts/pack.py`.
@@ -78,9 +81,25 @@ A small map jumps between them, and a two-minute tour shows the main points.
 7. **Each picture joins the ones before it**, so detail adds up over a fraction of a second. Things that move are followed, so they stay sharp too.
 8. A slower computer gets fewer pixels, not fewer frames.
 
+## The plain page
+It is the fast way through the same story, for a phone or a hurry. It has no 3D engine. Its pictures are photographs taken inside the 3D rooms, on my computer, once.
+
+1. `scripts/photos.mjs` opens a room in Google Chrome without a window, puts the camera where a photographer would, and leaves out what the page draws itself: screens, letters, the vehicle.
+2. The bench is one photograph 6.4 metres wide. The scroll moves the camera along it.
+3. The vehicle is worked out live with the code of the 3D lab, and drawn from 208 small pictures of it, one for each direction and lean. The light it gives off, its shadow and the wall in front of it are put on top.
+4. The device and the zoom are films that turn with the scroll. A coarse version loads first.
+5. `scripts/photos.py` packs everything into `web/photos/`, by day and by night.
+
+```bash
+node scripts/photos.mjs lab dark && node scripts/photos.mjs lab light     # one set: bench, course, lab, study, room, film, device or words
+python3 scripts/photos.py lab                                             # packs it
+```
+After changing a room, take its set again, or the two versions will not look the same.
+
 ## Files
 | File | What it holds |
 |---|---|
+| `web/world/bench.js`, `agents.js` | What the bench shows and the test emails. The plain page uses them too, with `vehicle.js`, `flights.js` and `dives.js` |
 | `web/world/shell.*` | The page around the chapters: map, tour, curtain between chapters |
 | `web/world/opening.*` | The device that comes apart |
 | `web/world/lab.js`, `vehicle.js`, `flights.js`, `dives.js` | The five projects and their subjects |
@@ -91,13 +110,14 @@ A small map jumps between them, and a two-minute tour shows the main points.
 | `web/world/engine.js` | The 3D engine |
 | `web/world/pack/` | Scans, surfaces, skies and baked light |
 | `scripts/worlds.py`, `pack.py`, `night.py`, `views.mjs`, `patient.mjs`, `bake.mjs`, `rounds.py` | Build the page, pack the scans, make the night view, draw the forest and the city, shape the patient, work out the light, pack the generator's output |
+| `web/`, `scripts/photos.mjs`, `photos.py` | The plain page, and the scripts that take and pack its photographs |
 | `docs/` | The website as it is online: the 3D portfolio, and the page version in `docs/page/` |
 
 To change a room: edit its file, run `python3 scripts/worlds.py`, then `node scripts/bake.mjs room` (about four minutes), then `worlds.py` again. To put it online: `python3 scripts/worlds.py docs`, then commit and push to `main`.
 
 ## Rules for the words
 - Plain and short: the idea first, then what I did, then where it is used.
-- Nothing invented. Drawings and invented examples say so. The bedroom is a generic one: its medals and cups stand for many, not for exact prizes.
+- Nothing invented. Drawings and invented examples say so. The bedroom is a generic one. The medals and cups are for my sports, but how many hang there, and which are gold or silver, is only drawing.
 - The thesis result that did not work out is told in its chapter's deeper layer, not hidden.
 
 ## Credits
