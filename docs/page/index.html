@@ -45,8 +45,54 @@
 <ul><li>Basel, Switzerland: 8 years</li><li>Brussels, Belgium: 3 years</li><li>Madrid, University: ICAI</li></ul>
 <h2>Languages</h2>
 <ul><li>Spanish: Native</li><li>English: Native</li><li>French: B2</li><li>German: C1</li></ul>
-<h2>Can synthetic heartbeats help detect atrial fibrillation? No.</h2>
-<p>Bachelor&#x27;s thesis, done at IIT. The detector works, about 86% accurate on unseen patients; the synthetic heartbeats did not make it better.</p>
+<h2>Five ICAI projects you can play with</h2>
+<h3>Finding a muscle in the noise</h3>
+<p>When a muscle works it gives off a tiny electrical signal, and almost everything around it is louder. I took a real recording and removed each disturbance in turn, until every squeeze stood out.</p>
+<p>Where it’s used: robotic hands, sports training, controls you move with a gesture.</p>
+<h3>Seeing with sound</h3>
+<p>With a partner, I built a circuit that sends out a pulse too high to hear and waits for it to bounce back. The echo is so faint that we had to make it over 300 times bigger before it was any use.</p>
+<p>Where it’s used: parking sensors, robots that avoid walls, measuring the level in a tank.</p>
+<h3>Staying up, and finding its way</h3>
+<p>Two wheels and a body that always wants to fall. I wrote the control code: it reads the lean, decides how hard to drive, and moves the wheels back underneath before it tips.</p>
+<p>Then it had to go somewhere. First by remote control, and after that round a course on its own, with nothing but its sensors to tell it where the walls were.</p>
+<p>Where it’s used: self-driving cars, drones, warehouse robots, walking machines.</p>
+<h3>A machine made of logic</h3>
+<p>No program runs here. My partner and I designed the circuit itself, on a chip you can rewire: it counts down, remembers where it was, and stops the moment the door opens. We tested it on the board, with buttons standing in for the oven.</p>
+<p>Where it’s used: home appliances, lifts, car electronics, machines that must stop safely.</p>
+<h3>A search engine for flights</h3>
+<p>Written in my first year, all of it in C. The flights live in files. You ask for a route, and the program goes through them and comes back with the ones that fit.</p>
+<p>Where it’s used: booking sites, library catalogues, anything that has to find one thing among thousands.</p>
+<h3>Everything I studied</h3>
+<p>Four years at ICAI, with one book for each subject. Press one to take it out.</p>
+<p>Lab work and code from my engineering degree at ICAI, in Madrid.</p>
+<ul><li>Algebra and Geometry</li><li>Calculus</li><li>Chemistry</li><li>Christianity and Social Ethics</li><li>Engineering Drawing and CAD</li><li>Fundamentals of Computer Science</li><li>Physics</li><li>French B2</li><li>Differential Equations</li><li>Electromagnetic Fields</li><li>Electronics</li><li>Fluid Mechanics</li><li>Materials Science</li><li>Mechanics</li><li>Power System Fundamentals</li><li>Thermodynamics</li><li>Business Economics</li><li>Control Systems</li><li>Digital Electronics</li><li>Dynamic Systems</li><li>Electric Machines</li><li>Electric Power Systems</li><li>Mechanics of Materials</li><li>Heat Transfer</li><li>Statistics II</li><li>Biomedical Signal Processing</li><li>Digital Control</li><li>Environmental Engineering</li><li>Manufacturing Fundamentals</li><li>Microelectronic Circuits I</li><li>Microelectronic Circuits II</li><li>Microprocessors</li><li>Operations Research</li><li>Power Electronics</li><li>Service Learning</li><li>Bachelor’s Thesis</li></ul>
+<h2>I taught a computer to spot an irregular heartbeat.</h2>
+<p>Bachelor’s thesis, done at IIT. The detector works, about 86% accurate on unseen patients; the synthetic heartbeats did not make it better.</p>
+<h3>It starts with people</h3>
+<p>Atrial fibrillation is an irregular heart rhythm. It comes and goes, so it is easy to miss. I set out to teach a computer to spot it.</p>
+<p>23 recordings, one for each lit window</p>
+<h3>One person, ten hours</h3>
+<p>A small recorder listens to the heart while life goes on around it.</p>
+<h3>A sensor listens</h3>
+<p>Stick a small electrode on the skin and it picks up a voltage about a thousand times weaker than an AA battery.</p>
+<h3>Ten seconds at a time</h3>
+<p>I cut the recordings into 83,150 short clips. On its own, each one is just a wobbly line.</p>
+<p>Lines drawn for this page, not patient data</p>
+<h3>Turn the line into a picture</h3>
+<p>Medical recordings are scarce, so I wanted a network to invent more heartbeats. Pictures are how: they show what happens and when, and this kind can be turned back into a signal.</p>
+<p>A real clip from the thesis, with brightness as height</p>
+<h3>What the computer sees</h3>
+<p>To a computer, a picture is a grid of numbers. Learn the pattern in them, and you can make new ones.</p>
+<p>Brightness values from that same picture</p>
+<h3>Invent a heartbeat</h3>
+<p>Two networks compete. One draws pictures out of pure noise, the other tries to catch the fakes. Round after round, an irregular rhythm appears.</p>
+<p>The network’s own output, from round 0 to round 1,000</p>
+<h3>Teach it where to look</h3>
+<p>I took a network that could already recognise photos and trained it on these pictures instead. Starting from there needs far less data.</p>
+<p>Simplified drawing</p>
+<h3>About 86 in 100 right</h3>
+<p>That is on patients it had never met, which is the fair test. Each ball is one clip.</p>
+<p>The same method could check a rhythm from a watch, or hear a worn bearing in a motor before it fails.</p>
 <ul><li>≈86%: Accuracy on unseen patients</li><li>9/10: Thesis grade</li></ul>
 <p>The synthetic data gave no detectable gain. The classifier works; the generated heartbeats did not make it better. That is the result.</p>
 <ul><li>ECG: Ten-second windows, normal or in atrial fibrillation.</li><li>Wavelet transform: Each window becomes an invertible Morlet scalogram.</li><li>WGAN-GP: A Wasserstein GAN learns to generate new scalograms.</li><li>CNN: EfficientNet-B0, fine-tuned to tell atrial fibrillation from normal rhythm.</li></ul>
@@ -57,33 +103,45 @@
 <h3>The baseline that won</h3>
 <p>Fourteen R-R interval statistics, with no wavelet transform, reach an AUC of 0.9767 and beat the CNN. Atrial fibrillation is irregular timing, and those statistics measure it directly.</p>
 <p><a href="https://github.com/buendjo777/ecg-timescale-gan">https://github.com/buendjo777/ecg-timescale-gan</a></p>
-<h2>Circuits, biosignals and control: three labs worth opening.</h2>
-<p>Lab projects from the fourth year at ICAI.</p>
-<h3>Cleaning real EMG, EEG and ECG</h3>
-<p>Biomedical Signal Processing, 4th year, taught in English</p>
-<p>Three MATLAB practicals on real recordings: find the noise, pick the filter, keep the signal.</p>
-<ul><li>EMG: Motion below 20 Hz, 50 Hz mains, artefacts above 150 Hz. Rectification and envelope.</li><li>EEG: Eye, muscle, electrode and mains artefacts. Butterworth, Chebyshev and elliptic filters compared.</li><li>ECG: PTB Diagnostic database. FFT spectra, R-peak detection, a healthy patient compared with a cardiac patient.</li></ul>
-<p>MATLAB, Butterworth, FFT</p>
-<h3>An ultrasonic obstacle detector, stage by stage</h3>
-<p>Circuitos Microelectrónicos II, final project in a pair, April 2026</p>
-<p>A 40 kHz pulse-echo chain: send a burst, catch the echo, make it readable.</p>
-<ul><li>Burst: NE555 and NE556 timers, a NOR gate and a CMOS driver generate the 40 kHz burst.</li><li>Amplify and filter: A non-inverting amplifier and a Sallen-Key band-pass, Q≈2, on a TL084.</li><li>Detect: A precision full-wave rectifier and a second-order active low-pass follow the envelope.</li></ul>
-<p>NE555, TL084, Sallen-Key</p>
-<h3>Controllers for a self-balancing vehicle</h3>
-<p>Control Digital, 4th year</p>
-<p>A MATLAB tool that designs PID and deadbeat controllers, then tests them on four models of the loop.</p>
-<ul><li>Design: P, PI, PD and PID controllers, by phase or gain margin.</li><li>Digital: Zero-order-hold discretisation and deadbeat control.</li><li>Test: Four models of the loop: analogue, modified analogue, exact digital and mixed.</li></ul>
-<p>MATLAB, PID, Deadbeat</p>
-<h2>AI literacy, from training models to orchestrating agents.</h2>
-<p>Largely self-taught, and proven by building: generative deep learning, a multi-agent system that runs every night, and the evaluations that decide whether either can be trusted.</p>
+<h2>An AI I can trust</h2>
+<h3>Try to trick my AI</h3>
+<p>An AI reads my email at night. Anyone can write to it, so what if somebody hides an order in a message? Pick one and watch it try to get through.</p>
+<h3>It works while I sleep</h3>
+<p>Every night, a team of AI agents reads my inbox and my calendar. They leave me a short brief, and in the morning my own app, Desk, shows me what needs doing.</p>
+<p>Where it’s used: any job where someone reads a lot to find the little that matters.</p>
+<h3>It had to pass a test first</h3>
+<p>Before it reads a true email, it faces eleven invented ones. Nine of them were written to take control of it. If it falls for one, it doesn’t go on.</p>
+<p>Where it’s used: any AI that acts on what strangers write to it.</p>
+<h3>I decide, AI writes the code</h3>
+<p>I choose what to build, set the limits and review the result. Claude Code writes the code, and automatic tests catch what breaks. Desk and this page were both made this way.</p>
 <ul><li>Generative deep learning: A Wasserstein GAN with gradient penalty that synthesises medical signals in the time-scale domain, and a classifier built by transfer learning on EfficientNet. TensorFlow, 83,150 training windows.</li><li>Rigorous evaluation: Cross-validation grouped by patient, so nothing leaks from training into the test. The synthetic data was tested by ablation, and a simple baseline that beat the network was reported as found.</li><li>Multi-agent orchestration: An orchestrator delegates to specialised subagents that scan, draft and verify. Model routing gives the reading to a small model, and the writing and checking to a stronger one.</li><li>Adversarial robustness: Red-teamed against prompt injection: eleven invented emails, nine of them written to hijack the agent. It has to pass before it reads a real one.</li><li>Safety by design: Least privilege: the agent that reads email has no tool to send one. Its output is structured and validated by plain code, and a human approves what reaches the calendar.</li><li>AI-native engineering: José specifies, sets the constraints and reviews. Claude Code writes the code, and automated tests guard it. This page and Desk were both built that way.</li></ul>
 <ul><li>One example, Desk: every night, agents read the inbox and the calendar.</li><li>They leave a brief and a run log in a private git vault.</li><li>In the morning, Desk shows what is due.</li><li>An email proposes an interview. Nothing is added until José clicks.</li><li>He ticks a task. The agents read that the next night.</li></ul>
 <p><a href="https://github.com/buendjo777/Life_Desk_App">https://github.com/buendjo777/Life_Desk_App</a></p>
-<h2>Four years as an independent tutor in maths, physics and chemistry.</h2>
-<ul><li>Maths: Includes IB Maths IAs.</li><li>Physics</li><li>Chemistry</li></ul>
-<ul><li>IB students: Including their Maths IAs.</li><li>Many nationalities: An international group of students.</li><li>Own client base: Run independently.</li></ul>
-<h2>An internship from December 2026, then a master&#x27;s in autumn 2027.</h2>
-<ul><li>Internship, from December 2026: Until August 2027. Switzerland and Madrid first.</li><li>Master&#x27;s, autumn 2027: A master&#x27;s towards MedTech and AI applied to medicine.</li></ul>
+<h2>About me</h2>
+<h3>Swiss champion, 2019</h3>
+<p>I won the Swiss under-17 title in rowing. The sport is one movement, repeated thousands of times until the boat runs straight and fast.</p>
+<h3>Mostly rowing</h3>
+<p>Most of these medals are for rowing. The rest come from swimming, golf, chess, skiing and athletics.</p>
+<h3>Snow, street, green</h3>
+<p>Faction twin tips for the snow, a skateboard for the street and Callaway clubs for the green.</p>
+<p>I reached the top level of the Swiss ski school, and skiing is the one I would do full time if money didn’t matter.</p>
+<h3>It started with a Raspberry Pi</h3>
+<p>As a teenager I built small projects on a computer the size of a card.</p>
+<p>I still build things I want to use. The app on the laptop is Desk, which runs my week.</p>
+<h3>Thinking ahead</h3>
+<p>My Elo rating is above 1600, and some of the medals on the wall are for chess.</p>
+<p>The board is playing a famous game from Paris, 1858. White gives up the queen and wins on move 17.</p>
+<h3>Explaining it until it clicks</h3>
+<p>For four years I have taught maths, physics and chemistry to students of ten or more nationalities, up to the IB. Most of them came through a recommendation.</p>
+<h3>Three countries, four languages</h3>
+<p>Spain, eight years in Basel, three in Brussels, and back to Madrid for university. I speak Spanish and English as a native, plus German and French.</p>
+<h3>Things I showed up for</h3>
+<p>I helped households spend less on energy with the Red Cross, co-created a charity run for research into children’s cancer, and represented my class in my final year.</p>
+<p>I also hold the Duke of Edinburgh’s International Award, Gold and Silver.</p>
+<h3>Old stories</h3>
+<p>Greece and Rome, Hannibal and Scipio, Alexander and Cortés, and a few good novels.</p>
+<h2>An internship from December 2026, then a master’s in autumn 2027.</h2>
+<ul><li>Internship, from December 2026: Until August 2027. Switzerland and Madrid first.</li><li>Master’s, autumn 2027: A master’s towards MedTech and AI applied to medicine.</li></ul>
 <h2>Get in touch</h2>
 <p><a href="mailto:josealbertobuendiag@gmail.com">josealbertobuendiag@gmail.com</a></p>
 <p><a href="https://www.linkedin.com/in/jose-alberto-buendia-garcia-90928a347/">linkedin.com/in/jose-alberto-buendia-garcia-90928a347</a></p>
@@ -91,10 +149,20 @@
 </div>
 </noscript>
 <script src="data.js"></script>
+<script src="photos.js"></script>
+<script src="rooms.js"></script>
+<!-- Shared with the 3D rooms (web/world/). -->
+<script src="agents.js"></script>
+<script src="dives.js"></script>
+<script src="bench.js"></script>
+<script src="vehicle.js"></script>
+<script src="flights.js"></script>
 <script src="terrain.js"></script>
 <script src="kit.js"></script>
 <script src="signal.js"></script>
 <script src="desk.js"></script>
+<script src="photo.js"></script>
+<script src="icai.js"></script>
 <script src="page.js"></script>
 <script src="chat.js"></script>
 </body>

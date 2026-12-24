@@ -83,8 +83,8 @@ window.STORY = {
   },
   "thesis": {
     "rail": "Thesis",
-    "headline": "Can synthetic heartbeats help detect atrial fibrillation? No.",
-    "context": "Bachelor's thesis, done at IIT. The detector works, about 86% accurate on unseen patients; the synthetic heartbeats did not make it better.",
+    "headline": "I taught a computer to spot an irregular heartbeat.",
+    "context": "Bachelor’s thesis, done at IIT. The detector works, about 86% accurate on unseen patients; the synthetic heartbeats did not make it better.",
     "strip": {
       "normal": "Normal rhythm",
       "af": "Atrial fibrillation",
@@ -172,7 +172,7 @@ window.STORY = {
       ],
       "play": "Play",
       "hint": "Drag through training.",
-      "caption": "The generator's own output on the same noise as training goes on, real and imaginary parts. Figures saved by the training run.",
+      "caption": "The generator’s own output on the same noise as training goes on, real and imaginary parts. Figures saved by the training run.",
       "finding": "It learned scalogram-like texture, not valid transforms. Inverted and transformed again, real windows agree with themselves at 0.9986; generated ones at 0.9439.",
       "figures": [
         {
@@ -218,9 +218,9 @@ window.STORY = {
     }
   },
   "icai": {
-    "rail": "ICAI",
+    "rail": "ICAI projects",
     "headline": "Circuits, biosignals and control: three labs worth opening.",
-    "note": "Lab projects from the fourth year at ICAI.",
+    "note": "Lab work and code from my engineering degree at ICAI, in Madrid.",
     "hint": "← → to turn, Return to open, Esc to close",
     "openLabel": "Open the bench",
     "closeLabel": "Close",
@@ -345,13 +345,13 @@ window.STORY = {
             "A PID loop reads the tilt and moves the wheels back under it.",
             "Without control, it falls."
           ],
-          "note": "A toy model drawn by this app. Not the vehicle's code."
+          "note": "A toy model drawn by this app. Not the vehicle’s code."
         }
       }
     ]
   },
   "desk": {
-    "rail": "AI",
+    "rail": "AI literacy",
     "headline": "AI literacy, from training models to orchestrating agents.",
     "summary": "Largely self-taught, and proven by building: generative deep learning, a multi-agent system that runs every night, and the evaluations that decide whether either can be trusted.",
     "figures": [
@@ -468,7 +468,7 @@ window.STORY = {
               0.866,
               0.0372
             ],
-            "text": "Green: last night's run worked."
+            "text": "Green: last night’s run worked."
           }
         ]
       },
@@ -611,7 +611,7 @@ window.STORY = {
     ]
   },
   "tutoring": {
-    "rail": "Tutoring",
+    "rail": "About me",
     "headline": "Four years as an independent tutor in maths, physics and chemistry.",
     "figures": [
       {
@@ -660,7 +660,7 @@ window.STORY = {
   },
   "next": {
     "rail": "Next",
-    "headline": "An internship from December 2026, then a master's in autumn 2027.",
+    "headline": "An internship from December 2026, then a master’s in autumn 2027.",
     "goals": [
       {
         "title": "Internship",
@@ -668,9 +668,9 @@ window.STORY = {
         "detail": "Until August 2027. Switzerland and Madrid first."
       },
       {
-        "title": "Master's",
+        "title": "Master’s",
         "value": "Autumn 2027",
-        "detail": "A master's towards MedTech and AI applied to medicine."
+        "detail": "A master’s towards MedTech and AI applied to medicine."
       }
     ],
     "contactTitle": "Get in touch",
@@ -705,7 +705,7 @@ window.STORY = {
           "to": "2027-09"
         },
         {
-          "label": "Master's",
+          "label": "Master’s",
           "from": "2027-09",
           "to": "2028-01",
           "open": true
