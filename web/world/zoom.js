@@ -9,7 +9,7 @@
     ["Signal", "Ten seconds at a time", "I cut the recordings into 83,150 short clips. On its own, each one is just a wobbly line.", "Lines drawn for this page, not patient data"],
     ["Picture", "Turn the line into a picture", "Medical recordings are scarce, so I wanted a network to invent more heartbeats. Pictures are how: they show what happens and when, and this kind can be turned back into a signal.", "A real clip from the thesis, with brightness as height"],
     ["Numbers", "What the computer sees", "To a computer, a picture is a grid of numbers. Learn the pattern in them, and you can make new ones.", "Brightness values from that same picture"],
-    ["Generator", "Invent a heartbeat", "Two networks compete. One draws pictures out of pure noise, the other tries to catch the fakes. Round after round, an irregular rhythm appears.", "The network's own output, from round 0 to round 1,000"],
+    ["Generator", "Invent a heartbeat", "Two networks compete. One draws pictures out of pure noise, the other tries to catch the fakes. Round after round, an irregular rhythm appears.", "The network’s own output, from round 0 to round 1,000"],
     ["Network", "Teach it where to look", "I took a network that could already recognise photos and trained it on these pictures instead. Starting from there needs far less data.", "Simplified drawing"],
     ["Answer", "About 86 in 100 right", "That is on patients it had never met, which is the fair test. Each ball is one clip.", "The same method could check a rhythm from a watch, or hear a worn bearing in a motor before it fails."]];
   const N = TEXT.length, view = document.getElementById("view"), world = W3.make(view, { pixels: 2.3e6 }), still = matchMedia("(prefers-reduced-motion: reduce)");
