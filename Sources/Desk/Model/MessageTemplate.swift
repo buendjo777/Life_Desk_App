@@ -1,7 +1,7 @@
 import Foundation
 import NaturalLanguage
 
-/// The messages to parents: filling a template in, and learning a better template from Jose's edits.
+/// The messages to parents: filling a template in, and learning that student's own template from Jose's edits.
 /// All of it is plain rules on this Mac. Nothing about a student leaves `tutoring/`.
 enum MessageTemplate {
     struct Values {
@@ -13,27 +13,73 @@ enum MessageTemplate {
         var hours = 0.0
         var amount = 0.0
         var method = ""
+        /// In a message about several months: each one's own figures, oldest first. The figures above are then the totals.
+        var parts: [Part] = []
+
+        struct Part {
+            var months: [String]
+            var lessons: Int
+            var hours: Double
+            var amount: Double
+        }
+
+        fileprivate var whole: Part { Part(months: months, lessons: lessons, hours: hours, amount: amount) }
     }
 
     // MARK: Filling in
+
+    /// `{month}`, `{lessons}`, `{hours}` and `{amount}` are the whole message; `{month1}`, `{amount1}` and so on are its
+    /// first month. `{MONTH}` is the month in capitals.
 
     static func fill(_ template: String, _ v: Values) -> String {
         var text = template
         // No parent on file: "Hi {parent}!" becomes "Hi!".
         if v.parent.isEmpty { text = text.replacingOccurrences(of: " {parent}", with: "") }
-        for (many, one) in plurals {
-            if v.lessons == 1 { text = text.replacingOccurrences(of: "{lessons} \(many)", with: "{lessons} \(one)") }
-            if v.hours == 1 { text = text.replacingOccurrences(of: "{hours} \(many)", with: "{hours} \(one)") }
-        }
-        for (key, value) in [("{parent}", v.parent), ("{student}", v.student), ("{month}", v.months.first ?? ""), ("{lessons}", String(v.lessons)),
-                             ("{hours}", Parse.number(v.hours)), ("{amount}", Parse.number(v.amount)), ("{method}", v.method)] {
-            text = text.replacingOccurrences(of: key, with: value)
+        for (key, value) in [("{parent}", v.parent), ("{student}", v.student), ("{method}", v.method)] { text = text.replacingOccurrences(of: key, with: value) }
+        for (n, part) in [("", v.whole)] + v.parts.enumerated().map({ (String($0 + 1), $1) }) {
+            for (many, one) in plurals {
+                if part.lessons == 1 { text = text.replacingOccurrences(of: "{lessons\(n)} \(many)", with: "{lessons\(n)} \(one)") }
+                if part.hours == 1 { text = text.replacingOccurrences(of: "{hours\(n)} \(many)", with: "{hours\(n)} \(one)") }
+            }
+            let month = part.months.first ?? ""
+            for (key, value) in [("month", month), ("MONTH", month.uppercased()), ("lessons", String(part.lessons)),
+                                 ("hours", Parse.number(part.hours)), ("amount", Parse.number(part.amount))] {
+                text = text.replacingOccurrences(of: "{\(key)\(n)}", with: value)
+            }
         }
         return text
     }
 
     private static let plurals = [("lessons", "lesson"), ("classes", "class"), ("sessions", "session"), ("hours", "hour"),
                                   ("clases", "clase"), ("sesiones", "sesión"), ("horas", "hora"), ("heures", "heure")]
+
+    /// The first message about several months, made from the one for a single month: the totals stay in the text, and
+    /// each month gets a line. Once Jose has copied one, that family has its own.
+    static func spread(_ template: String, over months: Int) -> String {
+        var text = template
+        for (one, many) in severalMonths { text = text.replacingOccurrences(of: "\(one) {month}", with: "\(many) {month}") }
+        var lines = text.components(separatedBy: "\n")
+        func numbered(_ line: String) -> [String] {
+            (1...months).map { n in line.replacing(/\{(month|MONTH|lessons|hours|amount)\}/) { "{\($0.output.1)\(n)}" } }
+        }
+        // A line that opens with the month is written once for each.
+        if let index = lines.firstIndex(where: { $0.contains(/^\{(?:month|MONTH)\}\s*:/) }) {
+            lines.replaceSubrange(index...index, with: numbered(lines[index]))
+            return lines.joined(separator: "\n")
+        }
+        let word = text.firstMatch(of: /\{lessons\} (\p{L}+)/).map { String($0.output.1) } ?? "lessons"
+        let each = numbered("{MONTH}: {lessons} \(word)\(text.contains("{hours}") ? " ({hours} h)" : ""), {amount} €")
+        if let total = lines.firstIndex(where: { $0.lowercased().hasPrefix("total") }) {
+            lines.insert(contentsOf: each + [""], at: total)
+        } else {
+            let index = lines.firstIndex { $0.contains("{amount}") } ?? lines.firstIndex { $0.contains("{month}") } ?? lines.count - 1
+            lines.insert(contentsOf: [""] + each, at: index + 1)
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    private static let severalMonths = [("the month of", "the months of"), ("month of", "months of"), ("del mes de", "de los meses de"), ("el mes de", "los meses de"),
+                                        ("du mois de", "des mois de"), ("le mois de", "les mois de"), ("im Monat", "in den Monaten"), ("den Monat", "die Monate")]
 
     // MARK: Learning
 
@@ -46,11 +92,11 @@ enum MessageTemplate {
         var leftOut: [String] = []
     }
 
-    /// Turns the message Jose copied back into a template. Sentences he left alone stay as they are. A sentence he
-    /// changed or added becomes the new wording, with the figures and names put back as placeholders. One that only
-    /// fits this message (a date, another figure, "he", "her exam") is left out, and the old sentence stays.
+    /// Turns the message Jose copied back into that student's template. Sentences he left alone stay as they are. A
+    /// sentence he changed or added becomes the new wording, with the figures and names put back as placeholders. One
+    /// that is only true this time (a date, another figure, "sorry about Tuesday") is left out, and the old sentence stays.
     /// `fresh`: the message is in another language, so nothing of the old template is kept.
-    static func learn(_ edited: String, from template: String, _ v: Values, others: [String] = [], fresh: Bool = false) -> Learned {
+    static func learn(_ edited: String, from template: String, _ v: Values, fresh: Bool = false) -> Learned {
         let typed = edited.trimmingCharacters(in: .whitespacesAndNewlines)
         var values = v
         // The method may hold a full stop, so it goes back first: sentences are split after it.
@@ -63,10 +109,16 @@ enum MessageTemplate {
         // A greeting he changed gets its `{parent}` back before anything else is read.
         if let first = units.first, !written.contains(first.text) { (units[0].text, parent) = greeting(first.text, v) }
         let known = [v.parent, parent ?? ""].filter { !$0.isEmpty }
+        // The month the lines are about, in a message with several; and how far down the old template he is.
+        var month: Int?, next = 0
         let new = units.map { unit -> Unit in
-            // Unchanged: exactly the sentence it came from.
-            if let index = written.firstIndex(of: unit.text) { return Unit(text: old[index].text, gap: unit.gap) }
-            return Unit(text: placeholders(unit.text, v, parents: known), gap: unit.gap)
+            // Unchanged: exactly the sentence it came from. Two months may read the same, so the next one down comes first.
+            if let index = written.indices.first(where: { $0 >= next && written[$0] == unit.text }) ?? written.firstIndex(of: unit.text) {
+                next = index + 1
+                month = old[index].text.matches(of: monthMark).last.map { Int($0.output.1) } ?? month
+                return Unit(text: old[index].text, gap: unit.gap)
+            }
+            return Unit(text: placeholders(unit.text, v, parents: known, about: &month), gap: unit.gap)
         }
 
         var result = Learned(template: template, parent: parent)
@@ -81,10 +133,10 @@ enum MessageTemplate {
                 if let first = came.first { kept.append(new[first]) }
                 continue
             }
-            let personal = Set(came.filter { isPersonal(new[$0].text, others: others) })
+            let passing = Set(came.filter { isPassing(new[$0].text) })
             var waiting = Array(gone)
             for index in came {
-                guard personal.contains(index) else {
+                guard passing.contains(index) else {
                     kept.append(new[index])
                     continue
                 }
@@ -99,7 +151,7 @@ enum MessageTemplate {
                 }
             }
             // He wrote only passing remarks over these sentences: they come back too.
-            if personal.count == came.count {
+            if passing.count == came.count {
                 for index in waiting { kept.append(old[index]) }
             }
         }
@@ -193,21 +245,53 @@ enum MessageTemplate {
         return (text[hello] + " {parent}" + rest, written == v.parent ? nil : written)
     }
 
-    private static func placeholders(_ text: String, _ v: Values, parents: [String]) -> String {
+    /// A month's place in the text: `{month}` is all of them, `{MONTH2}` the second.
+    private static var monthMark: Regex<(Substring, Substring)> { /\{(?:month|MONTH)(\d*)\}/ }
+
+    /// `about`: the month the text above is about, when the message has several. It moves on with the months named here.
+    private static func placeholders(_ text: String, _ v: Values, parents: [String], about month: inout Int?) -> String {
         var text = text
         for parent in parents { text = replace(text, word: parent, with: "{parent}") }
         text = replace(text, word: v.student, with: "{student}")
-        // "noviembre" may open a sentence with a capital.
-        for month in v.months.flatMap({ [$0, $0.prefix(1).uppercased() + $0.dropFirst()] }) { text = replace(text, word: month, with: "{month}") }
+        for (n, part) in [("", v.whole)] + v.parts.enumerated().map({ (String($0 + 1), $1) }) {
+            // "noviembre" may open a sentence with a capital, or head a list in capitals.
+            for name in part.months where !name.isEmpty {
+                for spelled in [name, name.prefix(1).uppercased() + name.dropFirst()] { text = replace(text, word: spelled, with: "{month\(n)}") }
+                text = replace(text, word: name.uppercased(), with: "{MONTH\(n)}")
+            }
+        }
+        // "November: 1 lesson" or "1 lesson in November": the figures stand after their month's name, or before it.
+        let marks = text.matches(of: monthMark)
+        let lead = marks.first.map { figures(String(text[..<$0.range.lowerBound]), v, nil) } ?? ""
+        let before = month == nil && lead.replacing(/\{\w+\}/, with: "").contains(where: \.isNumber)
+        var result = "", start = text.startIndex
+        for mark in marks {
+            let named = Int(mark.output.1)
+            result += figures(String(text[start..<mark.range.lowerBound]), v, before ? named : month)
+            (month, start) = (named, mark.range.lowerBound)
+        }
+        return result + figures(String(text[start...]), v, month)
+    }
+
+    /// Puts the placeholders of `month` in, then the totals'.
+    private static func figures(_ text: String, _ v: Values, _ month: Int?) -> String {
+        var text = text
+        if let month, v.parts.indices.contains(month - 1) { text = figures(text, v.parts[month - 1], "\(month)") }
+        return figures(text, v.whole, "")
+    }
+
+    private static func figures(_ text: String, _ part: Values.Part, _ n: String) -> String {
         let number = "(\\d+(?:[.,]\\d+)?)"
+        var text = text
         // "50 €/h" is a rate, not the total.
-        text = figure(text, "\(number)(?=\\s*(?:€|euros?\\b|EUR\\b)(?!\\s*(?:/|per\\b|an\\b|por\\b|la\\b)))", v.amount, "{amount}")
-        text = figure(text, "(?<=€)\\s?\(number)", v.amount, "{amount}")
-        text = figure(text, "\(number)(?=\\s*(?:h|hrs?|hours?|horas?|heures?)\\b)", v.hours, "{hours}")
-        text = figure(text, "\(number)(?=\\s+(?:lessons?|class(?:es)?|sessions?|clases?|sesi(?:ón|ones)|cours)\\b)", Double(v.lessons), "{lessons}")
+        text = figure(text, "\(number)(?=\\s*(?:€|euros?\\b|EUR\\b)(?!\\s*(?:/|per\\b|an\\b|por\\b|la\\b)))", part.amount, "{amount\(n)}")
+        text = figure(text, "(?<=€)\\s?\(number)", part.amount, "{amount\(n)}")
+        text = figure(text, "\(number)(?=\\s*(?:h|hrs?|hours?|horas?|heures?)\\b)", part.hours, "{hours\(n)}")
+        // "and 3 in December": the month's own name has just been cut off.
+        text = figure(text, "\(number)(?=\\s+(?:(?:lessons?|class(?:es)?|sessions?|clases?|sesi(?:ón|ones)|cours)\\b|(?:in|en|im)\\s*$))", Double(part.lessons), "{lessons\(n)}")
         // The template keeps the plural; `fill` writes the singular for one.
         for (many, one) in plurals {
-            for key in ["{lessons}", "{hours}"] { text = replace(text, word: "\(key) \(one)", with: "\(key) \(many)") }
+            for key in ["{lessons\(n)}", "{hours\(n)}"] { text = replace(text, word: "\(key) \(one)", with: "\(key) \(many)") }
         }
         return text
     }
@@ -218,7 +302,7 @@ enum MessageTemplate {
         return regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: NSRegularExpression.escapedTemplate(for: placeholder))
     }
 
-    /// Puts `placeholder` where `pattern` finds this very figure; any other figure stays, and marks the sentence as personal.
+    /// Puts `placeholder` where `pattern` finds this very figure; any other figure stays, and marks the sentence as passing.
     private static func figure(_ text: String, _ pattern: String, _ value: Double, _ placeholder: String) -> String {
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
         var text = text
@@ -231,16 +315,16 @@ enum MessageTemplate {
 
     // MARK: The filter
 
-    private static let personalWords: Set<String> = [
-        "he", "she", "him", "his", "her", "hers", "son", "daughter", "today", "tonight", "tomorrow", "yesterday", "week", "weekend",
+    private static let passingWords: Set<String> = [
+        "today", "tonight", "tomorrow", "yesterday", "week", "weekend",
         "christmas", "xmas", "easter", "holiday", "holidays", "year", "birthday", "exam", "exams", "mock", "mocks", "test", "trip", "sorry", "congratulations",
-        "él", "ella", "hijo", "hija", "hoy", "mañana", "ayer", "semana", "navidad", "navidades", "fiestas", "vacaciones", "año", "cumpleaños",
+        "hoy", "mañana", "ayer", "semana", "navidad", "navidades", "fiestas", "vacaciones", "año", "cumpleaños",
         "examen", "exámenes", "perdón", "perdona", "enhorabuena",
         "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
         "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo",
-        "sohn", "tochter", "heute", "gestern", "woche", "wochenende", "weihnachten", "ostern", "ferien", "geburtstag", "prüfung", "prüfungen", "klausur",
+        "heute", "gestern", "woche", "wochenende", "weihnachten", "ostern", "ferien", "geburtstag", "prüfung", "prüfungen", "klausur",
         "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag",
-        "fils", "fille", "demain", "hier", "semaine", "noël", "pâques", "vacances", "anniversaire", "examens",
+        "demain", "hier", "semaine", "noël", "pâques", "vacances", "anniversaire", "examens",
         "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche",
     ]
     /// Spelled with their capital where English and German have one: "may" is also a verb.
@@ -252,10 +336,19 @@ enum MessageTemplate {
         return Set(written + small + small.map(\.capitalized))
     }()
 
-    /// Only true of this student or this month, so it must not reach anyone else's message.
-    private static func isPersonal(_ text: String, others: [String]) -> Bool {
-        if text.contains(where: \.isNumber) { return true }
-        let words = words(text)
-        return words.contains { personalWords.contains($0.lowercased()) || monthWords.contains($0) || others.contains($0) }
+    /// Only true this time, so next month's message goes without it. What he writes about the student stays: the template is that family's.
+    private static func isPassing(_ text: String) -> Bool {
+        // An account, a phone number and a link are the same every month.
+        let text = text.replacing(/\{\w+\}|https?:\/\/\S+|\S+@\S+|\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{1,4}){3,8}\b|\+?\d(?: ?\d){7,}/, with: "")
+        return text.contains(where: \.isNumber) || text.contains(countInWords) || words(text).contains { passingWords.contains($0.lowercased()) || isMonth($0) }
+    }
+
+    /// "we only had one lesson".
+    private static var countInWords: Regex<Substring> {
+        /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|una?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|une|deux|trois|quatre|eine?|zwei|drei|vier) (?:lessons?|class(?:es)?|sessions?|hours?|clases?|sesi[oó]n(?:es)?|horas?|cours|heures?|stunden?)\b/.ignoresCase()
+    }
+
+    private static func isMonth(_ word: String) -> Bool {
+        monthWords.contains(word) || (word.count > 2 && word == word.uppercased() && monthWords.contains(word.capitalized))
     }
 }

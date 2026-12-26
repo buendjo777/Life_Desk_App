@@ -363,7 +363,7 @@ extension Derived {
             if day == 1 { balance += choice.other }
             if day == 5 {
                 let first = cal.monthKey(cal.add(months: -1, to: date)) == cal.monthKey(ahead.from)
-                balance += first ? ahead.owed + max(earnedThisMonth, choice.hours * ahead.hourPay * Self.weeksAMonth) : choice.hours * ahead.hourPay * Self.weeksAMonth
+                balance += first ? ahead.owed + max(0, max(earnedThisMonth, choice.hours * ahead.hourPay * Self.weeksAMonth) - askedThisMonth) : choice.hours * ahead.hourPay * Self.weeksAMonth
             }
             return (date, balance)
         }

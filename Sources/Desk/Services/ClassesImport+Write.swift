@@ -73,8 +73,10 @@ extension ClassesImport {
             let id = "\(row.month)-\(row.code)"
             guard let amount = row.amount ?? recorded[id]?.amount else { continue }
             let paid = settings.paidThrough.map { row.month <= $0 } == true ? monthEnd(row.month, cal: cal) : nil
-            // A settled month keeps the invoice Desk already has.
-            let payment = (rewriteAll || row.month >= firstOpen ? nil : recorded[id])
+            // A settled month keeps the invoice Desk already has. So does one asked for before its month was over: it stays
+            // at what the message said, and Desk shows the lessons since then as an invoice of their own.
+            let early = paid == nil && recorded[id]?.wentEarly(cal) == true
+            let payment = (early || !(rewriteAll || row.month >= firstOpen) ? recorded[id] : nil)
                 ?? Payment(month: row.month, initials: row.code, lessons: row.lessons, hours: row.hours, amount: amount,
                            sent: recorded[id]?.sent ?? paid, paid: recorded[id]?.paid ?? paid)
             keep(payment)

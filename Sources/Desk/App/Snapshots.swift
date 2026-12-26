@@ -34,6 +34,16 @@ enum Snapshots {
                 try render(RootView().environment(store), scheme: scheme,
                            to: folder.appendingPathComponent("comfortable-\(scheme == .dark ? "dark" : "light").png"))
             }
+            // Tutoring with this month opened, and one message for the two months a family has not paid.
+            for scheme in [ColorScheme.light, .dark] {
+                let store = desk()
+                store.tab = .tutoring
+                store.quantFolds["tutoring.early.\(store.d.currentMonth)"] = true
+                if let late = store.d.waitingForPayment.first(where: { !store.d.otherInvoices($0).isEmpty }), let next = store.d.otherInvoices(late).last {
+                    store.open(.message(next.id, reminder: false, merged: true))
+                }
+                try render(RootView().environment(store), scheme: scheme, to: folder.appendingPathComponent("message-\(scheme == .dark ? "dark" : "light").png"))
+            }
             // Search, with a few results.
             for scheme in [ColorScheme.light, .dark] {
                 let store = desk()

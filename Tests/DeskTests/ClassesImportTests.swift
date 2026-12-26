@@ -210,6 +210,13 @@ final class ClassesImportTests: XCTestCase {
         let archived = Parse.payments(try read(ClassesImport.paymentsArchiveFile), cal)
         XCTAssertEqual(archived.first { $0.id == "2025-11-NO" }?.paid, Parse.day("2025-12-04", cal))
         XCTAssertEqual(Parse.payments(try read(VaultData.paymentsFile), cal).map(\.id), ["2025-12-LM", "2026-01-NO"])
+
+        // December was asked for on the 20th, before its last lessons: that invoice stays at what the message said, and so does the one for the rest.
+        let asked = [Payment(month: "2025-12", initials: "LM", lessons: 1, hours: 0.5, amount: 25, sent: Parse.day("2025-12-20", cal)),
+                     Payment(month: "2025-12", initials: "LM", lessons: 1, hours: 0.5, amount: 25, sent: today, part: 2)]
+        try save(VaultData.paymentsFile, Parse.paymentsCSV(asked, cal))
+        try ClassesImport.write(sorted(), settings: settings, to: vault, today: today, cal: cal)
+        XCTAssertEqual(Parse.payments(try read(VaultData.paymentsFile), cal), asked)
     }
 
     func testRefusesAVaultWhereTutoringIsNotIgnored() throws {

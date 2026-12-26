@@ -89,7 +89,7 @@ No uppercase labels, no dots between words in Desk's own text. Titles from the v
 - **Projects:** active | gauge | waiting and frozen. Ideas below.
 - **Internship apps:** gauge | the deadlines after the nearest. Then the board.
 - **Uni apps:** programmes | gauge | the next step of each, to tick in place. Then the step grid and the contacts.
-- **Tutoring:** money | gauge | this week's lessons. Then waiting for payment, month end, the payments.
+- **Tutoring:** money | gauge | this week's lessons. Then waiting for payment, month end (this month opens under it, to send early), the payments. The message panel has one switch, for the student's other unpaid months.
 - **History:** best month and all time | gauge | by year. Then 24 months and by student.
 - **Finance:** balance and received | gauge | by category. Then money ahead, insights, budgets, fixed costs, the calendar, trips, months, places, payments.
 - **Health:** last night's signs, each on its usual range | gauge | activities. Then the nights, sessions, distance and streak, twelve weeks.

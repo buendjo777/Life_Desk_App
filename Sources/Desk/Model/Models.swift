@@ -379,13 +379,22 @@ struct Payment: Identifiable, Hashable {
     var amount: Double
     var sent: Date?
     var paid: Date?
-    var id: String { "\(month)-\(initials)" }
+    /// 2 and up: the lessons given after a message that went out before the month was over. They are an invoice of their own.
+    var part = 1
+    var id: String { "\(month)-\(initials)" + (part > 1 ? "-\(part)" : "") }
 
     enum Status: String {
         case notSent = "Not sent", sent = "Sent", paid = "Paid"
     }
 
     var status: Status { paid != nil ? .paid : sent != nil ? .sent : .notSent }
+
+    /// Sent before its month was over, so lessons may have followed. The months from before Desk are dated sent and paid
+    /// on their last day by the import, and are not early.
+    func wentEarly(_ cal: DeskCalendar) -> Bool {
+        guard let sent, cal.monthKey(sent) <= month else { return false }
+        return sent != paid || cal.monthKey(cal.add(days: 1, to: sent)) <= month
+    }
 }
 
 /// The only record with names and a phone number. It never leaves the Mac.
@@ -488,6 +497,6 @@ struct Tutoring {
     var notes: [String: [LessonNote]] = [:]
     var template = ""
     var reminderTemplate = ""
-    /// Students with a template of their own, by its path.
+    /// The students' own wording, by its path in `tutoring/messages/`. The two above are only what a first message starts from.
     var ownTemplates: [String: String] = [:]
 }

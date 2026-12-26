@@ -73,9 +73,11 @@ private struct InvoiceRow<Actions: View>: View {
             }
             HStack(spacing: t.sp8) { actions }
         }
+        // The next row's line stands clear of the buttons.
+        .padding(.bottom, t.isInstrument ? t.sp12 : 0)
         .block()
         // The message opens beside the invoice it is for.
-        .detailsStandBeside(store.inspector == .message(payment.id, reminder: reminder))
+        .detailsStandBeside([false, true].contains { store.inspector == .message(payment.id, reminder: reminder, merged: $0) })
     }
 }
 
@@ -100,7 +102,8 @@ struct WaitingPayments: View {
     }
 }
 
-/// Month end: a finished month not yet sent. Write message, then Mark sent.
+/// Month end: a finished month not yet sent. Write message, then Mark sent. This month opens under it, for the families
+/// Jose writes to before it is over.
 struct MonthEnd: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
@@ -109,18 +112,26 @@ struct MonthEnd: View {
         let d = store.d
         VStack(alignment: .leading, spacing: t.rowGap) {
             SectionHeader(title: "Month end")
+            let month = d.monthName(d.currentMonth, pattern: "LLLL"), soFar = d.thisMonthSoFar
             if d.monthEnd.isEmpty {
-                EmptyState(line: "Every finished month has been sent.",
-                           hint: "\(d.monthName(d.currentMonth, pattern: "LLLL")) appears here on the 1st.")
+                EmptyState(line: "Every finished month has been sent.", hint: soFar.isEmpty ? "\(month) appears here on the 1st." : nil)
             }
-            ForEach(d.monthEnd) { payment in
-                InvoiceRow(payment: payment, detail: "\(Derived.plural(payment.lessons, "lesson")), \(Derived.hoursText(payment.hours))", reminder: false) {
-                    Button("Write message") { store.open(.message(payment.id, reminder: false)) }.buttonStyle(.deskPrimary)
-                    Button("Mark sent") { store.markSent(payment) }.buttonStyle(.deskSecondary)
+            ForEach(d.monthEnd) { row($0) }
+            if !soFar.isEmpty {
+                QuantFold(id: "tutoring.early.\(d.currentMonth)", title: "Send \(month) now",
+                          under: "\(Derived.plural(soFar.count, "student")), \(d.money(soFar.map(\.amount).reduce(0, +))) so far") {
+                    VStack(spacing: t.rowGap) { ForEach(soFar) { row($0) } }.padding(.top, t.sp4)
                 }
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private func row(_ payment: Payment) -> some View {
+        InvoiceRow(payment: payment, detail: store.d.invoiceDetail(payment), reminder: false) {
+            Button("Write message") { store.open(.message(payment.id, reminder: false)) }.buttonStyle(.deskPrimary)
+            Button("Mark sent") { store.markSent([payment]) }.buttonStyle(.deskSecondary)
+        }
     }
 }
 
@@ -257,37 +268,57 @@ struct StudentInspector: View {
     }
 }
 
-/// The message to a parent, in the side panel: a box to edit, and Copy. Copy also keeps the wording for next time.
+/// The message to a parent, in the side panel: a box to edit, and Copy. Copy also keeps the wording for that student's next
+/// one. When the student has not paid another month either, a switch asks for all of it in one message.
 struct MessageInspector: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var t
     let payment: Payment
     let reminder: Bool
+    let merged: Bool
     @State private var text = ""
     @State private var copied = false
     /// After the first Copy: the sentences that stay out of the template.
     @State private var leftOut: [String]?
     @FocusState private var typing: Bool
 
-    private var item: DeskItem { .message(payment.id, reminder: reminder) }
+    private var item: DeskItem { .message(payment.id, reminder: reminder, merged: merged) }
 
     var body: some View {
-        let d = store.d
-        InspectorTitle(text: "\(d.studentName(payment.initials)), \(d.monthName(payment.month))")
-        box(d.tutoringMessage(for: payment, reminder: reminder) ?? "")
+        let d = store.d, invoices = d.invoices(for: payment, merged: merged), others = d.otherInvoices(payment)
+        InspectorTitle(text: "\(d.studentName(payment.initials)), \(d.monthNames(invoices)) \(invoices.last?.month.prefix(4) ?? "")")
+        if !others.isEmpty { also(others) }
+        box(d.tutoringMessage(for: payment, reminder: reminder, merged: merged) ?? "")
         HStack(spacing: t.sp8) {
             Button(copied ? "Copied" : "Copy") { copy() }
                 .buttonStyle(.deskPrimary)
                 .disabled(text.isEmpty && !store.isSnapshot)
-            if payment.status == .notSent {
-                Button("Mark sent") { store.markSent(payment) }.buttonStyle(.deskSecondary)
+            if invoices.contains(where: { $0.status == .notSent }) {
+                Button("Mark sent") { store.markSent(invoices) }.buttonStyle(.deskSecondary)
             }
         }
         if let leftOut, !leftOut.isEmpty {
             Text(verbatim: "Only in this message: " + leftOut.map { "“\($0)”" }.joined(separator: " "))
                 .style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
         }
-        Text(verbatim: "Copy also saves your wording for the next messages.").style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
+        Text(verbatim: "Copy also keeps your wording for \(d.studentName(payment.initials).prefix { $0 != " " }), and for nobody else.")
+            .style(\.small, \.inkMuted).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The option to ask for the other unpaid months in the same message.
+    private func also(_ others: [Payment]) -> some View {
+        let d = store.d, title = "Include \(d.monthNames(others))"
+        let sent = others.compactMap(\.sent).max().map { "sent \(d.cal.shortDay($0)), not paid" } ?? "not sent yet"
+        return HStack(spacing: t.sp10) {
+            VStack(alignment: .leading, spacing: t.sp2) {
+                Text(verbatim: title).style(\.rowTitle, \.ink)
+                Text(verbatim: "\(Derived.plural(others.map(\.lessons).reduce(0, +), "lesson")), \(d.money(others.map(\.amount).reduce(0, +))), \(sent)").style(\.small, \.inkMuted)
+            }
+            Spacer(minLength: 0)
+            Toggle(isOn: Binding(get: { merged }, set: { store.open(.message(payment.id, reminder: reminder, merged: $0)) })) { EmptyView() }
+                .toggleStyle(PlateSwitch()).labelsHidden()
+                .accessibilityLabel(title)
+        }
     }
 
     @ViewBuilder private func box(_ draft: String) -> some View {
@@ -314,7 +345,7 @@ struct MessageInspector: View {
 
     private func copy() {
         Links.copy(text)
-        leftOut = store.learnMessage(text, payment: payment, reminder: reminder)
+        leftOut = store.learnMessage(text, payment: payment, reminder: reminder, merged: merged)
         copied = true
         Task {
             try? await Task.sleep(for: .seconds(t.doneStays))

@@ -86,8 +86,11 @@ extension Derived {
     /// What finished months still owe: invoices sent and not paid, and months not yet sent.
     var owedAmount: Double { pendingAmount + monthEnd.map(\.amount).reduce(0, +) }
 
-    /// Still to come this year: what is owed plus this month so far.
-    var toComeThisYear: Double { owedAmount + earnedThisMonth }
+    /// Still to come this year: what is owed, plus this month so far where no message has asked for it yet.
+    var toComeThisYear: Double { owedAmount + thisMonthSoFar.map(\.amount).reduce(0, +) }
+
+    /// What messages have asked for this month already, paid or not.
+    var askedThisMonth: Double { allPayments.filter { $0.month == currentMonth && $0.status != .notSent }.map(\.amount).reduce(0, +) }
 
     /// Sent and not yet paid, oldest first.
     var waitingForPayment: [Payment] {
@@ -126,7 +129,50 @@ extension Derived {
                                       amount: row.amount ?? row.hours * student.rate, sent: nil, paid: nil))
             }
         }
+        // Lessons given after a message that went out before the month was over.
+        for early in allPayments where early.month < currentMonth && early.part == 1 && early.wentEarly(cal) {
+            if let entry = tutoringMonth(early.month).first(where: { $0.student.initials == early.initials }), let rest = unasked(early.month, entry) { result.append(rest) }
+        }
         return result.sorted { ($0.month, $0.initials) < ($1.month, $1.initials) }
+    }
+
+    /// This month's lessons so far that no message has asked for: Jose may send these before the month is over.
+    var thisMonthSoFar: [Payment] { thisMonth.compactMap { unasked(currentMonth, $0) } }
+
+    /// A student's month less what messages have asked for already; `nil` when nothing is left.
+    private func unasked(_ month: String, _ entry: StudentMonth) -> Payment? {
+        let asked = allPayments.filter { $0.month == month && $0.initials == entry.student.initials && $0.status != .notSent }
+        func left(_ all: Double, _ of: (Payment) -> Double) -> Double { max(0, ((all - asked.map(of).reduce(0, +)) * 100).rounded() / 100) }
+        let rest = Payment(month: month, initials: entry.student.initials, lessons: max(0, entry.lessons - asked.map(\.lessons).reduce(0, +)),
+                           hours: left(entry.hours, \.hours), amount: left(entry.amount, \.amount), part: (asked.map(\.part).max() ?? 0) + 1)
+        return rest.amount > 0 ? rest : nil
+    }
+
+    /// What the message about `payment` asks for: that invoice, or everything the student has not paid yet, this month so far included.
+    func invoices(for payment: Payment, merged: Bool) -> [Payment] {
+        merged ? ([payment] + otherInvoices(payment)).sorted { ($0.month, $0.part) < ($1.month, $1.part) } : [payment]
+    }
+
+    /// The student's other unpaid invoices, oldest first.
+    func otherInvoices(_ payment: Payment) -> [Payment] {
+        (waitingForPayment + monthEnd + thisMonthSoFar).filter { $0.initials == payment.initials && $0.id != payment.id }
+            .sorted { ($0.month, $0.part) < ($1.month, $1.part) }
+    }
+
+    /// "November", "November and December".
+    func monthNames(_ payments: [Payment], locale: String = "en_GB") -> String {
+        let names = Set(payments.map(\.month)).sorted().map { monthName($0, pattern: "LLLL", locale: locale) }
+        let and = ["es": "y", "fr": "et", "de": "und"][String(locale.prefix(2))] ?? "and"
+        return names.count < 2 ? names.first ?? "" : names.dropLast().joined(separator: ", ") + " \(and) " + (names.last ?? "")
+    }
+
+    /// "2 lessons, 2 h", and for a month that is not over what is still planned.
+    func invoiceDetail(_ payment: Payment) -> String {
+        let given = "\(Self.plural(payment.lessons, "lesson")), \(Self.hoursText(payment.hours))"
+        if payment.part > 1 { return "\(given) since your last message" }
+        guard payment.month == currentMonth, let entry = thisMonth.first(where: { $0.student.initials == payment.initials }) else { return given }
+        let planned = ((entry.plannedHours - entry.hours) * 100).rounded() / 100
+        return "\(given) so far" + (planned > 0 ? ", \(Self.hoursText(planned)) planned" : "")
     }
 
     /// Newest month first, the archive included.
@@ -143,49 +189,56 @@ extension Derived {
 
     func student(_ initials: String) -> Student? { data.tutoring.students.first { $0.initials == initials } }
 
-    /// The template a student's message starts from: their own, kept when it is in another language, or the shared one.
-    func messageTemplate(_ initials: String, reminder: Bool) -> (path: String, text: String) {
-        let own = VaultData.messageFile(initials, reminder: reminder)
-        if let text = data.tutoring.ownTemplates[own] { return (own, text) }
-        return reminder ? (VaultData.reminderTemplateFile, data.tutoring.reminderTemplate) : (VaultData.templateFile, data.tutoring.template)
+    /// What a student's message starts from: their own wording, or the general message until Jose has written to that
+    /// family once. The path is always their own. A message about several months has its own wording too; the first one is
+    /// made from the one for a single month.
+    func messageTemplate(_ initials: String, reminder: Bool, months: Int = 1) -> (path: String, text: String, own: Bool) {
+        let path = VaultData.messageFile(initials, reminder: reminder, months: months)
+        if let text = data.tutoring.ownTemplates[path] { return (path, text, true) }
+        if months > 1 {
+            let one = messageTemplate(initials, reminder: reminder)
+            return (path, one.text.isEmpty ? "" : MessageTemplate.spread(one.text, over: months), one.own)
+        }
+        return (path, reminder ? data.tutoring.reminderTemplate : data.tutoring.template, false)
     }
 
-    func messageValues(for payment: Payment, language: String? = nil) -> MessageTemplate.Values {
-        let contact = data.tutoring.contacts[payment.initials]
-        let known = contact?.student.trimmingCharacters(in: .whitespaces) ?? ""
+    /// The template of the message about these invoices, and what goes in it. Lessons given after an early message count with their month.
+    private func message(_ invoices: [Payment], reminder: Bool) -> (template: (path: String, text: String, own: Bool), values: MessageTemplate.Values) {
+        let months = Dictionary(grouping: invoices, by: \.month).sorted { $0.key < $1.key }.map(\.value), initials = invoices[0].initials
+        let template = messageTemplate(initials, reminder: reminder, months: months.count)
+        // A student's own wording writes the month in its own language.
+        let language = template.own ? MessageTemplate.language(template.text) : nil
         let locales = [language ?? data.settings.tutoringLocale, data.settings.tutoringLocale, "en_GB", "es_ES", "fr_FR", "de_DE"]
-        return .init(parent: contact?.parent.trimmingCharacters(in: .whitespaces) ?? "",
-                     student: known.isEmpty ? String(studentName(payment.initials).prefix { $0 != " " }) : known,
-                     months: locales.map { monthName(payment.month, pattern: "LLLL", locale: $0) },
-                     lessons: payment.lessons, hours: payment.hours, amount: payment.amount, method: student(payment.initials)?.paysBy ?? "")
+        func part(_ list: [Payment]) -> MessageTemplate.Values.Part {
+            .init(months: locales.map { monthNames(list, locale: $0) }, lessons: list.map(\.lessons).reduce(0, +),
+                  hours: list.map(\.hours).reduce(0, +), amount: (list.map(\.amount).reduce(0, +) * 100).rounded() / 100)
+        }
+        let contact = data.tutoring.contacts[initials], all = part(invoices)
+        let known = contact?.student.trimmingCharacters(in: .whitespaces) ?? ""
+        return (template, .init(parent: contact?.parent.trimmingCharacters(in: .whitespaces) ?? "",
+                                student: known.isEmpty ? String(studentName(initials).prefix { $0 != " " }) : known,
+                                months: all.months, lessons: all.lessons, hours: all.hours, amount: all.amount,
+                                method: student(initials)?.paysBy ?? "", parts: months.count > 1 ? months.map(part) : []))
     }
 
     /// The monthly message or the reminder, filled in. `nil` without a template.
-    func tutoringMessage(for payment: Payment, reminder: Bool) -> String? {
-        let template = messageTemplate(payment.initials, reminder: reminder)
-        guard !template.text.isEmpty else { return nil }
-        return MessageTemplate.fill(template.text, messageValues(for: payment, language: ownLanguage(template)))
+    func tutoringMessage(for payment: Payment, reminder: Bool, merged: Bool = false) -> String? {
+        let (template, values) = message(invoices(for: payment, merged: merged), reminder: reminder)
+        return template.text.isEmpty ? nil : MessageTemplate.fill(template.text, values)
     }
 
-    /// A student's own template writes the month in its own language.
-    private func ownLanguage(_ template: (path: String, text: String)) -> String? {
-        data.tutoring.ownTemplates[template.path] == nil ? nil : MessageTemplate.language(template.text)
-    }
-
-    /// What Jose's edits to a message teach: the file to write, its new text, and what stayed out of it.
-    func learned(from edited: String, payment: Payment, reminder: Bool) -> (path: String, learned: MessageTemplate.Learned) {
-        let template = messageTemplate(payment.initials, reminder: reminder)
-        let values = messageValues(for: payment, language: ownLanguage(template))
-        let others = data.tutoring.contacts.filter { $0.key != payment.initials }.map(\.value.student).filter { $0.count > 2 && $0 != values.student }
+    /// What Jose's edits to a message teach about that student's messages: the file to write, its new text (`nil` when it stays as it is), and what stayed out of it.
+    func learned(from edited: String, payment: Payment, reminder: Bool, merged: Bool = false) -> (path: String, text: String?, learned: MessageTemplate.Learned) {
+        let (template, values) = message(invoices(for: payment, merged: merged), reminder: reminder)
         let (before, after) = (MessageTemplate.language(template.text), MessageTemplate.language(edited))
-        // Another language: this student's own template from now on, and nobody else's.
+        // Another language: nothing of the old wording is kept.
         let fresh = template.text.isEmpty || (before != nil && after != nil && before != after)
-        return (fresh ? VaultData.messageFile(payment.initials, reminder: reminder) : template.path,
-                MessageTemplate.learn(edited, from: template.text, values, others: others, fresh: fresh))
+        let learned = MessageTemplate.learn(edited, from: template.text, values, fresh: fresh)
+        return (template.path, learned.template == template.text ? nil : learned.template, learned)
     }
 
     /// An invoice by its id ("2026-11-AB"), recorded or still to come.
-    func payment(_ id: String) -> Payment? { (allPayments + monthEnd).first { $0.id == id } }
+    func payment(_ id: String) -> Payment? { (allPayments + monthEnd + thisMonthSoFar).first { $0.id == id } }
 
     /// A lesson in the week rail: logged in the Classes note, or on the tutoring calendar.
     struct WeekLesson: Identifiable {

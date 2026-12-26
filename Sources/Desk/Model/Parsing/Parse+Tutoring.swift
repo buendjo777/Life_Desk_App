@@ -16,7 +16,7 @@ extension Parse {
 
     static let paymentsHeader = "month,initials,lessons,hours,amount,sent,paid"
 
-    /// `payments.csv`: `month,initials,lessons,hours,amount,sent,paid`.
+    /// `payments.csv`: `month,initials,lessons,hours,amount,sent,paid`, and an eighth cell for a second invoice in the same month.
     static func payments(_ text: String, _ cal: DeskCalendar) -> [Payment] {
         splitLines(text).dropFirst().compactMap { line in
             let cells = line.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
@@ -25,10 +25,12 @@ extension Parse {
                   hours.isFinite, amount.isFinite else { return nil }
             return Payment(
                 month: cells[0], initials: cells[1], lessons: lessons, hours: hours, amount: amount,
-                sent: cells.count > 5 ? day(cells[5], cal) : nil, paid: cells.count > 6 ? day(cells[6], cal) : nil
+                sent: cells.count > 5 ? day(cells[5], cal) : nil, paid: cells.count > 6 ? day(cells[6], cal) : nil, part: part(cells)
             )
         }
     }
+
+    private static func part(_ cells: [String]) -> Int { cells.count > 7 ? max(1, Int(cells[7]) ?? 1) : 1 }
 
     static let lessonsHeader = "month,initials,student,lessons,hours,rate,amount"
     static let lessonDatesHeader = "date,initials,hours"
@@ -83,8 +85,8 @@ extension Parse {
 
     static func paymentsCSV(_ payments: [Payment], _ cal: DeskCalendar) -> String {
         let rows = payments.map { p in
-            [p.month, p.initials, String(p.lessons), number(p.hours), number(p.amount),
-             p.sent.map(cal.isoDay) ?? "", p.paid.map(cal.isoDay) ?? ""].joined(separator: ",")
+            ([p.month, p.initials, String(p.lessons), number(p.hours), number(p.amount),
+              p.sent.map(cal.isoDay) ?? "", p.paid.map(cal.isoDay) ?? ""] + (p.part > 1 ? [String(p.part)] : [])).joined(separator: ",")
         }
         return ([paymentsHeader] + rows).joined(separator: "\n") + "\n"
     }
@@ -97,7 +99,7 @@ extension Parse {
         if lines.isEmpty { lines = [paymentsHeader] }
         func isRow(_ line: String) -> Bool {
             let cells = line.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
-            return cells.count >= 2 && cells[0] == payment.month && cells[1] == payment.initials
+            return cells.count >= 2 && cells[0] == payment.month && cells[1] == payment.initials && part(cells) == payment.part
         }
         if let index = lines.firstIndex(where: isRow) {
             lines[index] = row

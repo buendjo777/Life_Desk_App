@@ -130,8 +130,10 @@ struct VaultData {
     static let templateFile = "tutoring/template.md"
     static let reminderTemplateFile = "tutoring/template-reminder.md"
     static let messagesFolder = "tutoring/messages"
-    /// A student's own template, used when Jose writes to that family in another language.
-    static func messageFile(_ initials: String, reminder: Bool) -> String { "\(messagesFolder)/\(initials)\(reminder ? "-reminder" : "").md" }
+    /// A student's own wording: the monthly message, the reminder, and each of them for several months at once.
+    static func messageFile(_ initials: String, reminder: Bool, months: Int = 1) -> String {
+        "\(messagesFolder)/\(initials)\(reminder ? "-reminder" : "")\(months > 1 ? "-\(months)-months" : "").md"
+    }
     /// The demo vault's optional numbers for the Portfolio tab.
     static let portfolioFile = "desk/portfolio.json"
 

@@ -20,8 +20,8 @@ enum DeskItem: Hashable {
     case target(String)
     case person(String)
     case student(String)
-    /// The message about an invoice, by the invoice's id.
-    case message(String, reminder: Bool)
+    /// The message about an invoice, by the invoice's id. `merged`: it asks for the student's other unpaid months too.
+    case message(String, reminder: Bool, merged: Bool = false)
     /// A week of the quant plan, by its place in it, and one of its items. They open on the page, not in the inspector.
     case quantWeek(Int), quantItem(String)
 }
@@ -935,12 +935,12 @@ final class Store {
         }
     }
 
-    /// After Copy: what Jose changed becomes the template for the next messages, and a name he greeted is kept as
-    /// that student's parent. Returns the sentences left out because they only fit this message.
-    func learnMessage(_ edited: String, payment: Payment, reminder: Bool) -> [String] {
-        guard !edited.isEmpty, edited != d.tutoringMessage(for: payment, reminder: reminder) else { return [] }
-        let (path, learned) = d.learned(from: edited, payment: payment, reminder: reminder)
-        if learned.template != reader.text(path)?.trimmingCharacters(in: .whitespacesAndNewlines) { edit(path) { _ in learned.template + "\n" } }
+    /// After Copy: what Jose changed becomes that student's own wording, and a name he greeted is kept as their parent.
+    /// Returns the sentences left out because they are only true this time.
+    func learnMessage(_ edited: String, payment: Payment, reminder: Bool, merged: Bool = false) -> [String] {
+        guard !edited.isEmpty, edited != d.tutoringMessage(for: payment, reminder: reminder, merged: merged) else { return [] }
+        let (path, text, learned) = d.learned(from: edited, payment: payment, reminder: reminder, merged: merged)
+        if let text { edit(path) { _ in text + "\n" } }
         if let parent = learned.parent { updateContact(payment.initials, parent: parent) }
         return learned.leftOut
     }
@@ -988,27 +988,30 @@ final class Store {
 
     // MARK: Tutoring (tutoring/payments.csv: local, never committed)
 
-    /// Changes one row of `payments.csv` in place; every other line is kept as it is.
-    private func upsert(_ payment: Payment) {
+    /// Changes these rows of `payments.csv` in place; every other line is kept as it is.
+    private func upsert(_ payments: [Payment]) {
         // The import rewrites payments.csv; a click during it could be lost.
         guard !importing else {
             banner = "Desk is reading the Classes note. Try again in a few seconds."
             return
         }
         let cal = cal
-        edit(VaultData.paymentsFile) { Parse.upsertPayment(payment, in: $0, cal) }
+        edit(VaultData.paymentsFile) { payments.reduce($0) { Parse.upsertPayment($1, in: $0, cal) } }
     }
 
-    func markSent(_ payment: Payment) {
-        var payment = payment
-        payment.sent = d.today
-        upsert(payment)
+    /// One message may ask for several months. One that was sent before keeps its day.
+    func markSent(_ payments: [Payment]) {
+        upsert(payments.filter { $0.sent == nil }.map { payment in
+            var payment = payment
+            payment.sent = d.today
+            return payment
+        })
     }
 
     func markPaid(_ payment: Payment) {
         var payment = payment
         payment.paid = d.today
-        upsert(payment)
+        upsert([payment])
     }
 
     // MARK: The Classes note (Notes → tutoring/, Live only)

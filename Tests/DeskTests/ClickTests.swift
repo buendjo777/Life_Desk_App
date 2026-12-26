@@ -513,8 +513,8 @@ final class ClickTests: XCTestCase {
         XCTAssertGreaterThan(line.minY, 600, "out of the way")
         XCTAssertEqual(heard(window).filter { $0.role == "AXButton" && $0.frame.minY > line.maxY }.map(\.words), [], "nothing stands under it")
         XCTAssertFalse(says(lecture))
-        // With the motion on, as he has it: the page glides there.
-        store.prefs.motion = true
+        // With the motion on, as he has it: the page glides there. macOS moves nothing while the display sleeps.
+        store.prefs.motion = CGDisplayIsAsleep(CGMainDisplayID()) == 0
         store.quantFolds[FinishedExam.fold] = true
         settle(until: { heard(window).first { $0.words.hasPrefix(name) }.map { $0.frame.minY < 200 } ?? false })
         XCTAssertLessThan(try row(window, name).minY, 200)

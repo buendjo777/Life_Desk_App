@@ -221,3 +221,11 @@ It also noted that Internship apps shows four count cards (Open, Applied, Interv
 - **Checked:** 315 tests green (1 opt-in skipped), no warnings. Every other tab and the pop-up draw as before, at 1440x900 and at 1100x600, in light and dark. The page by eye in a week that is done, in later parts of the plan and after its last week, and with an exam still ahead.
 - **Snapshots:** `quant-exam-*` draw the page with the exam open.
 - **Not checked:** clicks in the installed app. The click tests press the same buttons in a window of their own.
+
+## 26 Dec — Tutoring: a wording per student, this month early, two months in one message
+
+- **Cause:** Copy wrote every edit into the shared `template.md`, so the last family's message became the start of everyone's.
+- **How it works:** `Derived.messageTemplate` looks for `messages/<initials>[-reminder][-N-months].md`, then falls back to the general one. The first message for several months is made by `MessageTemplate.spread` from the one for a single month.
+- **Figures in a merged message** belong to the month named before them (or right after them, in "1 lesson in November"); anything else is checked against the total. A figure that matches nothing keeps its sentence out of the template.
+- **Early invoices:** `Payment.part` tells two invoices of one month apart. `Derived.unasked` is a month less what was asked for already; "still to come" and the balance ahead count an early invoice once.
+- **Checked:** the tests, and the demo in light and dark at 1204 × 795 and 1440 × 900 (`message-*.png` is a new picture).
